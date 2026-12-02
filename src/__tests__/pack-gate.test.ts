@@ -1,5 +1,5 @@
-// The pack gate is this package's prepack script, so `npm pack` and
-// `npm publish` both run it. This suite runs the same command, with the same
+// The pack gate is the last step of this package's prepack script, after the
+// build, so `npm pack` and `npm publish` both run it on the built package. This suite runs the same command, with the same
 // arguments, in two scratch packages in one run: one planted with one line per
 // expression the gate refuses, which must be refused with exactly those three
 // hits, and one carrying near misses, which must pass. A third test runs the
@@ -19,6 +19,9 @@ import { pathToFileURL } from 'node:url';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const GATE_COMMAND = 'node scripts/pack-gate.mjs';
+// The prepack script: build dist/, which is not committed, then run the gate
+// on the pack that holds it.
+const PREPACK = `npm run build && ${GATE_COMMAND}`;
 // The command and the module it imports the expressions from.
 const GATE_FILES = ['pack-gate.mjs', 'pack-gate-expressions.mjs'];
 
@@ -68,7 +71,8 @@ function prepackOf(root: string): unknown {
 }
 
 // A scratch package carrying `files`, whose prepack script is this
-// repository's prepack script verbatim, beside a copy of the gate it runs.
+// repository's prepack script verbatim, beside a copy of the gate it runs. Its
+// build script does nothing: the scratch package has nothing to compile.
 function scratchPackage(name: string, files: Record<string, string>): string {
   const root = makeTemp(`pack-gate-${name}-`);
   const prepack = prepackOf(REPO_ROOT);
@@ -76,7 +80,7 @@ function scratchPackage(name: string, files: Record<string, string>): string {
     name: `pack-gate-${name}`,
     version: '0.0.0',
     files: Object.keys(files),
-    scripts: prepack === undefined ? {} : { prepack },
+    scripts: prepack === undefined ? {} : { build: 'node -e 0', prepack },
   };
   fs.writeFileSync(path.join(root, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   for (const [rel, content] of Object.entries(files)) fs.writeFileSync(path.join(root, rel), content);
@@ -140,8 +144,8 @@ const couldNotRun = (stderr: string): string[] =>
 const OLD_NODE = '22.0.0';
 
 describe('the pack gate refuses a planted pack and passes a clean one', () => {
-  it('the prepack script is the gate command, so npm pack, npm publish and this suite run the same arguments', () => {
-    expect(prepackOf(REPO_ROOT)).toBe(GATE_COMMAND);
+  it('the prepack script builds and then runs the gate command, so npm pack, npm publish and this suite run the same arguments', () => {
+    expect(prepackOf(REPO_ROOT)).toBe(PREPACK);
   });
 
   it(
