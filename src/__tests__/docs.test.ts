@@ -341,6 +341,28 @@ describe('2.3.0 release notes', () => {
     expect(section).toContain((error as TypeError).message);
   });
 
+  it('name in their opening every Node.js version they give, and say the run head and day are not recorded', () => {
+    const text = notes();
+    const opening = text.slice(0, text.indexOf('\n## '));
+    const versions = [...new Set([...text.matchAll(/Node\.js\s+(v\d+\.\d+\.\d+)/g)].map((m) => m[1]))];
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) expect(opening).toMatch(new RegExp(`Node\\.js\\s+${version.replace(/\./g, '\\.')}`));
+    expect(opening).toMatch(/five\s+of\s+the\s+2\.2\.3\s+results/);
+    expect(opening).toMatch(/do\s+not\s+record\s+the\s+head\s+commit\s+or\s+the\s+day/);
+  });
+
+  it('give each known-issue check date as not checked since, and link contract AC-005 to SECURITY.md', () => {
+    const known = notes().slice(notes().indexOf('## Known issues'));
+    const checks = [...known.matchAll(/\(checked ([^)]*)\)/g)].map((m) => m[1]);
+    expect(checks.length).toBeGreaterThan(0);
+    for (const check of checks) expect(check).toMatch(/^\d{4}-\d{2}-\d{2}, not checked since$/);
+    expect(notes()).not.toMatch(/contract AC-005\)/);
+    expect(notes()).toContain(
+      '[contract AC-005](https://github.com/opena2a-org/aicomply/blob/main/SECURITY.md#reference-ids)',
+    );
+    expect(readFileSync(join(ROOT, 'SECURITY.md'), 'utf8')).toMatch(/^## Reference IDs$/m);
+  });
+
   it('open with the change of exit code for no input', () => {
     expect(headings()[0]).toBe('## Exit code change: no input exits 2');
   });
