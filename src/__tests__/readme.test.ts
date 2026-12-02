@@ -18,7 +18,7 @@ import { dirname, join } from 'path';
 import { compileFunction } from 'vm';
 import * as pkg from '../index';
 import { comply } from '../index';
-import { renderHuman } from '../cli';
+import { BINARY_NOTE, renderHuman } from '../cli';
 import * as regexLayer from '../classifier/regex';
 import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
@@ -428,6 +428,17 @@ describe('README', () => {
     expect(sentence).toMatch(/e-?mail address/i);
     expect(sentence).toMatch(/phone number/i);
     expect(sentence.search(/e-?mail address/i)).toBeLessThan(sentence.indexOf('a request phrased'));
+  });
+
+  it('gives the note the CLI prints on the line of a binary file', () => {
+    // The CLI prints BINARY_NOTE on the report line of an input whose text holds
+    // a NUL character; the Binary files section once said it printed no note.
+    const heading = lineOf(/^## Binary files$/, 1, DETECTION_LINES);
+    expect(heading).toBeGreaterThan(0);
+    const next = lineOf(/^#/, heading + 1, DETECTION_LINES);
+    const section = DETECTION_LINES.slice(heading, next === -1 ? undefined : next - 1).join('\n');
+    expect(section).toContain(`\`${BINARY_NOTE}\``);
+    expect(section).not.toMatch(/\bno note\b/i);
   });
 
   it('names passwords in connection strings in what it does not detect', () => {
