@@ -74,7 +74,7 @@ def _parse_args(argv: list[str]) -> _ParsedArgs:
         elif arg in ("--version", "-V"):
             parsed.version = True
         else:
-            raise _UsageError(f"unknown option '{arg}'")
+            raise _UsageError(f"unknown option '{arg}'. Try 'aicomply --help'.")
     return parsed
 
 
