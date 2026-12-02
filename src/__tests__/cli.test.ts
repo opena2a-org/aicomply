@@ -12,7 +12,7 @@ import { devNull, tmpdir } from 'os';
 import { join } from 'path';
 import { PassThrough, Readable } from 'stream';
 import { serialize } from 'v8';
-import { decodeInput, filesGlob, locate, run } from '../cli';
+import { UTF8_CHUNK_BYTES, decodeInput, filesGlob, locate, run } from '../cli';
 import { classifyWithRegex } from '../classifier/regex';
 import { PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS, type PatternDefinition } from '../classifier/regex/patterns';
@@ -279,6 +279,26 @@ describe('aicomply CLI', () => {
         rmSync(f, { force: true });
       }
     }
+  });
+
+  // Node 22 throws from toString('utf8') for a large input whose text fits in
+  // one string; the throw is simulated here, so the test holds on any Node.
+  it('decodes a large UTF-8 input in chunks when toString throws', () => {
+    const emoji = Buffer.from('\u{1F600}');
+    const data = Buffer.concat([Buffer.from('a'), Buffer.alloc(UTF8_CHUNK_BYTES * 2, emoji), Buffer.from(' 123-45-6789\n')]);
+    const real = Buffer.prototype.toString;
+    const spy = jest.spyOn(Buffer.prototype, 'toString').mockImplementation(function (this: Buffer, ...a: any[]) {
+      if (this.length > UTF8_CHUNK_BYTES) throw new Error('too large');
+      return real.apply(this, a as any);
+    });
+    let text: string;
+    try {
+      text = decodeInput(data);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(text).toBe(real.call(data, 'utf8'));
+    expect(text.endsWith('\u{1F600} 123-45-6789\n')).toBe(true);
   });
 
   it('says a file whose text is longer than the longest string is too large to decode', async () => {

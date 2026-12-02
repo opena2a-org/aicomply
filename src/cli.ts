@@ -21,6 +21,7 @@
  */
 
 import { constants as bufferConstants } from 'buffer';
+import { StringDecoder } from 'string_decoder';
 import { fstatSync, readFileSync, statSync, type Stats } from 'fs';
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
@@ -423,9 +424,42 @@ export function decodeInput(data: Buffer): string {
   // Kept, the UTF-8 mark was column 1 of the first line, so each finding on
   // that line was one column right of where an editor shows it.
   if (data.length >= 3 && b0 === 0xef && b1 === 0xbb && b2 === 0xbf) {
-    return data.toString('utf8', 3);
+    return decodeUtf8(data.subarray(3));
   }
-  return data.toString('utf8');
+  return decodeUtf8(data);
+}
+
+/** Bytes decoded at a time when one toString call cannot decode them all. */
+export const UTF8_CHUNK_BYTES = 2 ** 24;
+
+/**
+ * UTF-8 to one string. On Node 22, toString('utf8') throws for a large input
+ * whose text fits in one string (629145596 bytes of U+1F600, which is 314572798
+ * code units, where Node 26 decodes it), so on a throw the bytes are decoded a
+ * chunk at a time, a split sequence carried to the next chunk, and the pieces
+ * joined. Text longer than the longest string still throws.
+ */
+function decodeUtf8(data: Buffer): string {
+  try {
+    return data.toString('utf8');
+  } catch (err) {
+    if (data.length <= UTF8_CHUNK_BYTES) throw err;
+  }
+  const decoder = new StringDecoder('utf8');
+  const pieces: string[] = [];
+  let length = 0;
+  const add = (piece: string): void => {
+    length += piece.length;
+    if (length > bufferConstants.MAX_STRING_LENGTH) {
+      throw new RangeError(`the text is longer than the longest string`);
+    }
+    pieces.push(piece);
+  };
+  for (let i = 0; i < data.length; i += UTF8_CHUNK_BYTES) {
+    add(decoder.write(data.subarray(i, i + UTF8_CHUNK_BYTES)));
+  }
+  add(decoder.end());
+  return pieces.join('');
 }
 
 /**
