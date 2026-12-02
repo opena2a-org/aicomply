@@ -48,7 +48,7 @@ Every pattern match carries a `view` field (`normalized` / `compact` / `decoded-
 
 ## Binary files
 
-The CLI decodes each file as text: in the encoding of the UTF-32, UTF-16 or UTF-8 byte order mark it starts with, and as UTF-8 when it starts with none, each byte sequence that does not decode becoming U+FFFD. A binary file, such as an executable, is decoded and scanned the same way, and the CLI prints no note that it is binary. A value written in it as text is reported: an SSN line between two blocks of random bytes is a `VIOLATION`. A binary file that holds no such value is `CLEAN`.
+The CLI decodes each file as text: in the encoding of the UTF-32, UTF-16 or UTF-8 byte order mark it starts with, and as UTF-8 when it starts with none, each byte sequence that does not decode becoming U+FFFD. A binary file, such as an executable, is decoded and scanned the same way, and a file whose text holds a NUL character has `binary, scanned as text;` on its line in the report, before its findings or `no finding`. A value written in it as text is reported: an SSN line between two blocks of random bytes is a `VIOLATION`. A binary file that holds no such value is `CLEAN`. The zero bytes of UTF-16 or UTF-32 text read with its byte order mark are part of its characters, so such a file is not binary. `--json` gives a binary file as any other.
 
 ## What this package does NOT detect
 
