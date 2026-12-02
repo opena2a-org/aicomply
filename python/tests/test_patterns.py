@@ -138,6 +138,30 @@ def test_slack_token_ids_of_10_and_of_13_digits():
     assert [value for value, *_ in _credentials(f"SLACK={short} {long}")] == [short, long]
 
 
+_SLACK_HEX = "abcdef0123456789" * 2
+
+
+def _slack_four_segment(kind: str = "p", first: str = "1" * 10, secret: str = _SLACK_HEX) -> str:
+    """A FAKE Slack token in the four-segment shape a user token has."""
+    return "-".join(["".join(["xo", "x"]) + kind, first, "2" * 13, "3" * 13, secret])
+
+
+def test_slack_user_token_in_the_four_segment_shape_is_reported():
+    user = _slack_four_segment()
+    line = f"SLACK_TOKEN={user}"
+    assert _credentials(line) == [(user, 12, len(line), 0.98)]
+    for kind in "bapr" + "s":
+        for first in ("2", "1" * 12):
+            token = _slack_four_segment(kind, first)
+            assert [value for value, *_ in _credentials(f"token {token}")] == [token]
+    assert classify_with_regex(f"token {user}").verdict == "VIOLATION"
+
+
+def test_slack_four_segment_token_whose_secret_is_not_32_hex_digits_is_not_reported():
+    for secret in (_SLACK_HEX[1:], _SLACK_HEX + "a", _SLACK_HEX[1:] + "g"):
+        assert _credentials(f"SLACK_TOKEN={_slack_four_segment(secret=secret)}") == []
+
+
 def test_slack_token_is_masked_in_the_classifier_result():
     result = classify_with_regex(f"SLACK={_SLACK_BOT}")
     assert result.verdict == "VIOLATION"

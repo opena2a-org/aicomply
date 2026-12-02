@@ -280,6 +280,33 @@ describe('credential patterns', () => {
       expect(credentials(`SLACK=${short} ${long}`).map(m => m.value)).toEqual([short, long]);
     });
 
+    // FAKE placeholder in the four-segment shape a user token has: xox, a type
+    // letter, an id, two ids of 10 to 13 digits and 32 hex digits.
+    const fourSegment = (type = 'p', first = '1'.repeat(10), secret = 'abcdef0123456789'.repeat(2)) =>
+      [['xo', 'x'].join('') + type, first, '2'.repeat(13), '3'.repeat(13), secret].join('-');
+
+    it('reports a user token in the four-segment shape, for each token type, and with a one-digit first id', () => {
+      const user = fourSegment();
+      const line = `SLACK_TOKEN=${user}`;
+      expect(credentials(line)).toEqual([
+        { type: 'CREDENTIAL', value: user, start: 12, end: line.length, confidence: 0.98 },
+      ]);
+      for (const type of ['b', 'a', 'p', 'r', 's']) {
+        for (const first of ['2', '1'.repeat(12)]) {
+          const tok = fourSegment(type, first);
+          expect(credentials(`token ${tok}`).map(m => m.value)).toEqual([tok]);
+        }
+      }
+      expect(classifyWithRegex(`token ${user}`).verdict).toBe('VIOLATION');
+    });
+
+    it('does not report a four-segment token whose secret is not 32 hex digits', () => {
+      const hex = 'abcdef0123456789'.repeat(2);
+      for (const secret of [hex.slice(1), `${hex}a`, `${hex.slice(1)}g`]) {
+        expect(credentials(`SLACK_TOKEN=${fourSegment('p', '1'.repeat(10), secret)}`)).toEqual([]);
+      }
+    });
+
     it('masks the value in the classifier result', () => {
       const result = classifyWithRegex(`SLACK=${bot}`);
       expect(result.verdict).toBe('VIOLATION');
