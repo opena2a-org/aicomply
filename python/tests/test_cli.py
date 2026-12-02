@@ -82,6 +82,17 @@ def test_unknown_option_exit_2(capsys):
     assert "unknown option" in capsys.readouterr().err
 
 
+def test_unknown_option_points_to_help_as_unknown_command_does(tmp_path, capsys):
+    card = tmp_path / "card.txt"
+    card.write_text("x\n")
+    assert run(["scan", "--bogus", str(card)]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        "aicomply: unknown option '--bogus'. Try 'aicomply --help'.\n",
+    )
+
+
 def test_scan_clean_file_exit_0(tmp_path, capsys):
     f = tmp_path / "clean.txt"
     f.write_text("The weather is nice. Order 300843 shipped.")
@@ -1292,7 +1303,9 @@ def test_dash_argument_without_double_dash_is_still_an_option(tmp_path, monkeypa
     (tmp_path / "-dash.txt").write_text("The weather is nice today.")
     monkeypatch.chdir(tmp_path)
     assert run(["scan", "-dash.txt"]) == 2
-    assert capsys.readouterr().err == "aicomply: unknown option '-dash.txt'\n"
+    assert capsys.readouterr().err == (
+        "aicomply: unknown option '-dash.txt'. Try 'aicomply --help'.\n"
+    )
 
 
 def test_help_documents_double_dash(capsys):

@@ -68,7 +68,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     else if (arg === '--version' || arg === '-V') parsed.version = true;
     else {
       // Unknown flag -- surface it rather than silently ignoring.
-      throw new UsageError(`unknown option '${arg}'`);
+      throw new UsageError(`unknown option '${arg}'. Try 'aicomply --help'.`);
     }
   }
   return parsed;

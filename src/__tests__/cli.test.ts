@@ -218,6 +218,17 @@ describe('aicomply CLI', () => {
     expect(cap.err.join('')).toContain("unknown command 'frobnicate'");
   });
 
+  it('unknown option exits 2 and points to --help, as an unknown command does', async () => {
+    const cap = capture();
+    const code = await run(['scan', '--bogus', join(dir, 'card.txt')]);
+    cap.restore();
+    expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+      code: 2,
+      out: '',
+      err: "aicomply: unknown option '--bogus'. Try 'aicomply --help'.\n",
+    });
+  });
+
   it('missing file exits 2', async () => {
     const cap = capture();
     const code = await run(['scan', join(dir, 'does-not-exist.txt')]);
@@ -643,7 +654,10 @@ describe('aicomply CLI', () => {
       const cap = capture();
       const code = await inDir(() => run(['scan', '-dash.txt']));
       cap.restore();
-      expect({ code, err: cap.err.join('') }).toEqual({ code: 2, err: "aicomply: unknown option '-dash.txt'\n" });
+      expect({ code, err: cap.err.join('') }).toEqual({
+        code: 2,
+        err: "aicomply: unknown option '-dash.txt'. Try 'aicomply --help'.\n",
+      });
     });
 
     it('is documented in --help and scan --help', async () => {
