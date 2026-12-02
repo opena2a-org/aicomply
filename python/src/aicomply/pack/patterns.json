@@ -195,7 +195,7 @@
     {
       "id": "slack-token",
       "class": "CREDENTIAL",
-      "source": "\\b(xox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[a-zA-Z0-9]{24})\\b",
+      "source": "\\b(xox[baprs]-(?:[0-9]{10,13}-[0-9]{10,13}-[a-zA-Z0-9]{24}|[0-9]{1,13}-[0-9]{10,13}-[0-9]{10,13}-[a-fA-F0-9]{32}))\\b",
       "flags": "",
       "validator": "none",
       "context": {
@@ -204,7 +204,7 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "Slack xox token (xoxb- for a bot, xoxp- for a user, and xoxa-, xoxr- and xoxs-): two ids of 10-13 digits and 24 letters and digits, each after a -. The slack form of the @opena2a/credential-patterns catalog with the pack's capture group between word boundaries, as for the GitHub classic token: the token has a fixed shape, so a longer run is not one."
+      "note": "Slack xox token (xoxb- for a bot, xoxp- for a user, and xoxa-, xoxr- and xoxs-): two ids of 10-13 digits and 24 letters and digits, each after a -, or, in the four-segment shape a user token has, an id of 1-13 digits, two ids of 10-13 digits and 32 hex digits, each after a -. The slack form of the @opena2a/credential-patterns catalog with the pack's capture group between word boundaries, as for the GitHub classic token: the token has a fixed shape, so a longer run is not one."
     },
     {
       "id": "bearer-token",

@@ -87,7 +87,6 @@ const DERIVED: Array<[string, string, Shape]> = [
   ['openai-legacy-key', 'openai-legacy', 'run-boundary'],
   ['github-pat-classic', 'github-pat', 'token'],
   ['google-api-key', 'google', 'run'],
-  ['slack-token', 'slack', 'token'],
 ];
 
 /**
@@ -107,6 +106,12 @@ const DIFFERS: Array<[string, string, string, string]> = [
     'github-fine',
     'github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}',
     'the pack takes 82 characters of A-Z, a-z, 0-9 and _ after the prefix, wherever the _ falls',
+  ],
+  [
+    'slack-token',
+    'slack',
+    'xox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[a-zA-Z0-9]{24}',
+    'the pack also takes the four-segment shape a user token has: an id, two ids and 32 hex digits',
   ],
 ];
 
@@ -145,8 +150,10 @@ describe('the CREDENTIAL rules and the @opena2a/credential-patterns catalog', ()
     expect(packSource('google-api-key')).toBe(derive(catalogEntry('google').source, 'run'));
   });
 
-  it('carries the catalog slack form between word boundaries, byte for byte', () => {
-    expect(packSource('slack-token')).toBe(derive(catalogEntry('slack').source, 'token'));
+  it('carries the catalog slack form between word boundaries, and the four-segment user token shape beside it', () => {
+    const [prefix, rest] = catalogEntry('slack').source.split(/-(.*)/s);
+    const fourSegment = '[0-9]{1,13}-[0-9]{10,13}-[0-9]{10,13}-[a-fA-F0-9]{32}';
+    expect(packSource('slack-token')).toBe(derive(`${prefix}-(?:${rest}|${fourSegment})`, 'token'));
   });
 
   it.each(DIFFERS)('compared %s with the current catalog entry %s', (_packId, catalogId, source) => {
