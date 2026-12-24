@@ -29,6 +29,7 @@ from aicomply.cli import (
     _render_human,
     _render_json,
     _Source,
+    _terminal_text,
     _verdict_line,
     main,
     run,
@@ -1223,6 +1224,158 @@ def test_a_batch_none_of_which_could_be_scanned_names_each_input(_batch, tmp_pat
         assert run(["scan", *files, "--json"]) == 2
         captured = capsys.readouterr()
         assert (captured.out, captured.err) == ("", err)
+
+
+# A name with a line break or another control character took several lines of the
+# report. The expected text is in the golden file the TS CLI's tests read too, so
+# the two tools print the same text for the same name.
+_TERMINAL_GOLDEN = json.loads(
+    (_REPO_ROOT / "src" / "__tests__" / "fixtures" / "terminal-text.json").read_text(
+        encoding="utf-8"
+    )
+)
+_CONTROL_NAME = _TERMINAL_GOLDEN["runs"][0]["name"]
+_RAW = re.compile(
+    r"[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]"
+)
+_STATE_CONTENT = {
+    "clean": "nothing here\n",
+    "flagged": "SSN 078-05-1120\n",
+    "binary": "a\0b\n",
+    "empty": "",
+}
+
+
+@pytest.fixture
+def _run_with(tmp_path, monkeypatch, capsys):
+    """Runs the CLI in a new directory that holds ok.txt and a name in a state."""
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+
+    def run_with(name: str, state: str, args: list[str]) -> tuple[int, str, str]:
+        if state != "missing" and sys.platform == "win32" and _RAW.search(name):
+            pytest.skip("no file can be created with this name")
+        work = tmp_path / f"names-{len(list(tmp_path.iterdir()))}"
+        work.mkdir()
+        (work / "ok.txt").write_text("nothing sensitive here\n")
+        if state == "directory":
+            (work / name).mkdir()
+        elif state != "missing":
+            (work / name).write_text(_STATE_CONTENT[state])
+        monkeypatch.chdir(work)
+        code = run([name if arg == "{name}" else arg for arg in args])
+        captured = capsys.readouterr()
+        return code, captured.out, captured.err
+
+    return run_with
+
+
+@pytest.mark.parametrize("golden", _TERMINAL_GOLDEN["runs"], ids=lambda golden: golden["title"])
+def test_a_name_on_the_terminal_is_the_golden_text(_run_with, golden):
+    code, out, err = _run_with(golden["name"], golden["state"], golden["args"])
+    assert (code, err) == (golden["code"], golden["stderr"])
+    if golden["line"] is None:
+        assert out == ""
+    else:
+        assert golden["line"] in out.split("\n")
+    assert _RAW.search(out + err) is None
+    # An ordinary name in the same state gives the same exit code and as many lines.
+    plain_code, plain_out, plain_err = _run_with("plain.txt", golden["state"], golden["args"])
+    assert plain_code == code
+    assert (out.count("\n"), err.count("\n")) == (plain_out.count("\n"), plain_err.count("\n"))
+
+
+@pytest.mark.parametrize("state", ["missing", "clean", "empty", "directory"])
+def test_json_carries_the_exact_name(_run_with, state):
+    code, out, _ = _run_with(_CONTROL_NAME, state, ["scan", "ok.txt", "{name}", "--json"])
+    payload = json.loads(out)
+    assert [entry["source"] for entry in payload] == ["ok.txt", _CONTROL_NAME]
+    if state == "directory":
+        assert f"aicomply scan '{_CONTROL_NAME}'/*.txt" in payload[1]["error"]
+    assert code == (2 if state in ("missing", "directory") else 0)
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="mode 000 does not stop this user reading the file",
+)
+def test_the_name_of_a_file_it_may_not_read_is_escaped(tmp_path, capsys):
+    f = tmp_path / "no\nread.txt"
+    f.write_text("x\n")
+    f.chmod(0o000)
+    try:
+        assert run(["scan", str(f)]) == 2
+    finally:
+        f.chmod(0o644)
+    assert capsys.readouterr().err == (
+        f"aicomply: cannot read '{tmp_path}/no\\nread.txt': permission denied\n"
+    )
+
+
+# Python gives a stray surrogate for each byte of a name that is not valid UTF-8,
+# and UTF-8 has no code for one, so writing it raised.
+@pytest.mark.skipif(sys.platform == "win32", reason="names are not bytes on Windows")
+def test_a_name_that_is_not_utf8_is_reported(tmp_path):
+    (tmp_path / "ok.txt").write_text("nothing sensitive here\n")
+    name = os.fsdecode(b"bad\xff.txt")
+    assert name == "bad\udcff.txt"
+
+    def scan(*flags: str) -> tuple[int, str, str]:
+        result = subprocess.run(
+            [sys.executable, "-m", "aicomply", "scan", "ok.txt", b"bad\xff.txt", *flags],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": _PACKAGE_PARENT, "PYTHONUTF8": "1",
+                 "PYTHONIOENCODING": "utf-8:strict"},
+            timeout=60,
+            check=False,
+        )
+        return result.returncode, result.stdout.decode(), result.stderr.decode()
+
+    code, out, err = scan()
+    assert (code, err) == (2, "")
+    assert "  UNREADABLE bad\\udcff.txt   cannot read (check the path)" in out.split("\n")
+    assert scan("-q") == (
+        2,
+        "INCOMPLETE\n",
+        "aicomply: cannot read 'bad\\udcff.txt' (check the path). Try 'aicomply --help'.\n",
+    )
+    code, out, err = scan("--json")
+    assert (code, err) == (2, "")
+    assert '"source": "bad\\udcff.txt"' in out
+    assert json.loads(out)[1]["source"] == name
+
+
+def test_the_message_of_an_unexpected_error_is_escaped(monkeypatch, capsys):
+    def fail(_argv: list[str]) -> int:
+        raise RuntimeError("cannot open 'a\nb\x1b[2K'")
+
+    monkeypatch.setattr(aicomply.cli, "run", fail)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 2
+    assert capsys.readouterr().err == "aicomply: cannot open 'a\\nb\\u001b[2K'\n"
+
+
+@pytest.mark.parametrize("entry", _TERMINAL_GOLDEN["strings"], ids=lambda e: ascii(e["shown"]))
+def test_terminal_text_is_the_golden_text(entry):
+    assert _terminal_text(entry["value"]) == entry["shown"]
+
+
+def test_terminal_text_escapes_exactly_its_set_and_never_cuts():
+    short = {8: "\\b", 9: "\\t", 10: "\\n", 12: "\\f", 13: "\\r"}
+    escaped = {
+        *range(0x20), *range(0x7F, 0xA0), 0x61C, 0x200E, 0x200F,
+        *range(0x2028, 0x202F), *range(0x2066, 0x206A), *range(0xD800, 0xE000),
+    }
+    wrong = [
+        hex(code)
+        for code in range(0x11000)
+        if _terminal_text(chr(code))
+        != (short.get(code, f"\\u{code:04x}") if code in escaped else chr(code))
+    ]
+    assert wrong == []
+    assert _terminal_text("i" * 1000) == "i" * 1000
 
 
 # The glob is pasted into a shell, so the shell has to read the directory's name

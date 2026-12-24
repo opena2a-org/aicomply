@@ -27,6 +27,7 @@ import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
 import { PATTERN_TYPES } from './classifier/regex/pack';
+import { terminalText } from './show-string';
 import type { ComplyResult, Violation } from './types';
 import { packageVersion } from './version';
 
@@ -69,7 +70,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     else if (arg === '--version' || arg === '-V') parsed.version = true;
     else {
       // Unknown flag -- surface it rather than silently ignoring.
-      throw new UsageError(`unknown option '${arg}'. Try 'aicomply --help'.`);
+      throw new UsageError(`unknown option '${terminalText(arg)}'. Try 'aicomply --help'.`);
     }
   }
   return parsed;
@@ -307,6 +308,7 @@ function unreadStdin(): 'content' | 'stream' | undefined {
 }
 
 interface Source {
+  /** The name as it was given: --json prints it so, the report through terminalText(). */
   label: string;
   content: string;
   /** How many bytes the input delivered. An input of 0 bytes is not classified. */
@@ -320,7 +322,9 @@ interface Source {
   /**
    * Set for a named file that could not be read or decoded, which is not
    * scanned: `reason` is what the report and --json give for it, and
-   * `message` the usage error when no input could be scanned.
+   * `message` the usage error when no input could be scanned. `reason` can
+   * hold the name as it was given, which the report escapes; in `message` it
+   * is escaped already, as the message can hold line breaks of its own.
    */
   unreadable?: { reason: string; message: string };
 }
@@ -336,6 +340,7 @@ function unreadableSource(label: string, reason: string, message: string): Sourc
  */
 function unreadableFile(file: string, err: unknown): Source {
   const code = (err as NodeJS.ErrnoException).code;
+  const shown = terminalText(file);
   // The path exists, so "check the path" would send the user the wrong way.
   // EISDIR is what reading a directory fails with, ENOENT a missing path;
   // the stat covers a directory whose read fails with another code.
@@ -344,8 +349,8 @@ function unreadableFile(file: string, err: unknown): Source {
     return unreadableSource(
       file,
       `a directory, and directories are not scanned; name the files in it: aicomply scan ${glob}`,
-      `'${file}' is a directory, and directories are not scanned. Name the files in it:\n` +
-        `  aicomply scan ${glob}`,
+      `'${shown}' is a directory, and directories are not scanned. Name the files in it:\n` +
+        `  aicomply scan ${terminalText(glob)}`,
     );
   }
   let why: string;
@@ -360,15 +365,15 @@ function unreadableFile(file: string, err: unknown): Source {
     // the files, so it gets written after -- as well (`aicomply scan --
     // -notes.txt -q`), where it is an input. That is a usage error, not an
     // input to list as unreadable: the scan would run without the option.
-    throw new UsageError(`cannot read '${file}': after -- every argument is an input; put ${file} before --`);
+    throw new UsageError(`cannot read '${shown}': after -- every argument is an input; put ${shown} before --`);
   } else {
     return unreadableSource(
       file,
       'cannot read (check the path)',
-      `cannot read '${file}' (check the path). Try 'aicomply --help'.`,
+      `cannot read '${shown}' (check the path). Try 'aicomply --help'.`,
     );
   }
-  return unreadableSource(file, `cannot read: ${why}`, `cannot read '${file}': ${why}`);
+  return unreadableSource(file, `cannot read: ${why}`, `cannot read '${shown}': ${why}`);
 }
 
 function isDirectory(path: string): boolean {
@@ -583,7 +588,7 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
     const content = tryDecode(data);
     if (content === undefined) {
       const why = tooLargeToDecode(data);
-      sources.push(unreadableSource(file, `cannot scan: ${why}`, `cannot scan '${file}': ${why}`));
+      sources.push(unreadableSource(file, `cannot scan: ${why}`, `cannot scan '${terminalText(file)}': ${why}`));
       continue;
     }
     sources.push({ label: file, content, bytes: data.length, binary: isBinary(content) });
@@ -613,7 +618,9 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
   if (sources.every((s) => s.bytes === 0)) {
     const lines = sources.flatMap((s) => (s.unreadable ? [s.unreadable.message] : []));
     const empty = sources.flatMap((s, i) =>
-      s.unreadable ? [] : [i < realFiles.length ? `${s.label} is 0 bytes` : `${s.label} delivered 0 bytes`],
+      s.unreadable
+        ? []
+        : [i < realFiles.length ? `${terminalText(s.label)} is 0 bytes` : `${s.label} delivered 0 bytes`],
     );
     if (empty.length > 0) lines.push(`no input: ${empty.join(', ')}`);
     if (pipeUnread) lines.push(STDIN_NOT_READ);
@@ -894,23 +901,24 @@ export function renderHuman(sources: Source[], results: ComplyResult[]): void {
   for (let i = 0; i < sources.length; i++) {
     const src = sources[i];
     const res = results[i];
+    const label = terminalText(src.label);
     if (src.unreadable) {
       // It was not scanned, so it gets no layer's verdict and adds none to the
       // total; the verdict line counts it.
-      out.write(`  ${UNREADABLE_VERDICT.padEnd(10)} ${src.label}   ${src.unreadable.reason}\n\n`);
+      out.write(`  ${UNREADABLE_VERDICT.padEnd(10)} ${label}   ${terminalText(src.unreadable.reason)}\n\n`);
       continue;
     }
     if (src.bytes === 0) {
       // No layer ran on it, so it gets no layer's verdict and adds none to the
       // total.
-      out.write(`  ${EMPTY_VERDICT.padEnd(10)} ${src.label}   0 bytes, nothing to classify\n\n`);
+      out.write(`  ${EMPTY_VERDICT.padEnd(10)} ${label}   0 bytes, nothing to classify\n\n`);
       continue;
     }
     if (guardActive(res)) anyGuard = true;
     const verdict = verdicts[i] as InputVerdict;
 
     // Each verdict is at most 10 characters, the width of the column.
-    out.write(`  ${verdict.padEnd(10)} ${src.label}${src.binary ? `   ${BINARY_NOTE}` : ''}`);
+    out.write(`  ${verdict.padEnd(10)} ${label}${src.binary ? `   ${BINARY_NOTE}` : ''}`);
     const gap = src.binary ? ' ' : '   ';
     if (verdict === 'CLEAN') {
       out.write(`${gap}no finding in the ${PATTERN_TYPES.length} pattern classes (aicomply --help lists them)\n\n`);
@@ -1088,7 +1096,7 @@ async function runInner(argv: string[]): Promise<number> {
     return args.command === undefined && !args.help ? 2 : 0;
   }
   if (args.command !== 'scan') {
-    process.stderr.write(`aicomply: unknown command '${args.command}'. Try 'aicomply --help'.\n`);
+    process.stderr.write(`aicomply: unknown command '${terminalText(args.command)}'. Try 'aicomply --help'.\n`);
     return 2;
   }
 
@@ -1172,7 +1180,8 @@ if (require.main === module) {
   run(process.argv.slice(2))
     .then((code) => exitWhenFlushed(code))
     .catch((err) => {
-      process.stderr.write(`aicomply: ${err instanceof Error ? err.message : String(err)}\n`);
+      // The message is the runtime's, and can quote a path.
+      process.stderr.write(`aicomply: ${terminalText(err instanceof Error ? err.message : String(err))}\n`);
       exitWhenFlushed(2);
     });
 }

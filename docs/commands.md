@@ -49,6 +49,9 @@ Verdict: VIOLATION  ·  1 finding across 2 inputs; 1 input could not be read. Bl
 stderr names each file that could not be read and why, as in
 `aicomply: cannot read '/nonexistent.txt' (check the path). Try 'aicomply --help'.`
 
+A control character in a file name is shown in escaped form (a line break as `\n`) in
+the report and on stderr, and `--json` carries the name exactly.
+
 The findings of the inputs that were read decide the exit code: `1` when one is
 flagged. When none is, the run exits `2`, as the scan reached no verdict on the file it
 could not read; the verdict is `INCOMPLETE`, and the report's verdict line says how many

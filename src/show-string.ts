@@ -1,8 +1,21 @@
 /** The most characters of a caller's string an error message shows. */
 const MAX_SHOWN_LENGTH = 64;
 
-/** Control characters, the two line separators, quotes and the backslash. */
-const SPECIAL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029"'\\]/g;
+/**
+ * Control characters, the two line separators and the direction controls
+ * (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), as the inside
+ * of a character class.
+ */
+const NOT_PRINTED = String.raw`\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069`;
+
+/** The characters above, quotes and the backslash. */
+const SPECIAL = new RegExp(String.raw`[${NOT_PRINTED}"'\\]`, 'g');
+
+/**
+ * The characters above and each surrogate that is not half of a pair: with the
+ * `u` flag a pair is one character, which the range does not hold.
+ */
+const TERMINAL_SPECIAL = new RegExp(String.raw`[${NOT_PRINTED}\ud800-\udfff]`, 'gu');
 
 const ESCAPES: Readonly<Record<string, string>> = {
   '\b': '\\b',
@@ -12,15 +25,32 @@ const ESCAPES: Readonly<Record<string, string>> = {
   '\r': '\\r',
 };
 
+/** One UTF-16 code unit in JSON's escape notation. */
+function escapeUnit(character: string): string {
+  return ESCAPES[character] ?? `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+}
+
 /**
- * A string a caller passed, as an error message shows it. Control characters
- * and line separators are written in JSON's escape notation (`\n`, `\u0000`),
- * so the value cannot break the message across lines. That includes U+007F to
- * U+009F, U+2028 and U+2029, which JSON.stringify() leaves as they are. A
- * value longer than 64 characters is cut to its first 64, followed by `...`
- * and its length, so the message does not grow with the value. With a `quote`,
- * the value is enclosed in it, and that quote and backslashes inside are
- * escaped.
+ * A string from the command line, such as a file name, as the CLI writes it to
+ * the terminal: whole, without quotes, on one line. Control characters, line
+ * separators, direction controls and a surrogate that is not half of a pair
+ * are written in JSON's escape notation (`\n`, `\u001b`); every other
+ * character is left as it is. The Python CLI's _terminal_text() returns the
+ * same text.
+ */
+export function terminalText(value: string): string {
+  return value.replace(TERMINAL_SPECIAL, escapeUnit);
+}
+
+/**
+ * A string a caller passed, as an error message shows it. Control characters,
+ * line separators and direction controls are written in JSON's escape notation
+ * (`\n`, `\u0000`), so the value cannot break the message across lines. That
+ * includes U+007F to U+009F, U+2028, U+2029 and the direction controls, which
+ * JSON.stringify() leaves as they are. A value longer than 64 characters is
+ * cut to its first 64, followed by `...` and its length, so the message does
+ * not grow with the value. With a `quote`, the value is enclosed in it, and
+ * that quote and backslashes inside are escaped.
  */
 export function showString(value: string, quote: '' | '"' | "'" = ''): string {
   let shown = value;
@@ -33,7 +63,7 @@ export function showString(value: string, quote: '' | '"' | "'" = ''): string {
     if (character === '"' || character === "'" || character === '\\') {
       return quote !== '' && (character === quote || character === '\\') ? `\\${character}` : character;
     }
-    return ESCAPES[character] ?? `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    return escapeUnit(character);
   });
   return shown.length < value.length
     ? `${quote}${escaped}...${quote} (length ${value.length})`

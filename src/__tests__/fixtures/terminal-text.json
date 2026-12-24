@@ -1,0 +1,472 @@
+{
+  "strings": [
+    {
+      "value": "",
+      "shown": ""
+    },
+    {
+      "value": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "shown": "a\\nb\\rc\\u001b[2Kd\\u202ee.txt"
+    },
+    {
+      "value": "\b\t\n\f\r",
+      "shown": "\\b\\t\\n\\f\\r"
+    },
+    {
+      "value": "\u0000\u0007\u000b\u001f\u007f\u0080\u009b\u009f",
+      "shown": "\\u0000\\u0007\\u000b\\u001f\\u007f\\u0080\\u009b\\u009f"
+    },
+    {
+      "value": "a\u2028b\u2029c",
+      "shown": "a\\u2028b\\u2029c"
+    },
+    {
+      "value": "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069",
+      "shown": "\\u061c\\u200e\\u200f\\u202a\\u202b\\u202c\\u202d\\u202e\\u2066\\u2067\\u2068\\u2069"
+    },
+    {
+      "value": "x\udcffy",
+      "shown": "x\\udcffy"
+    },
+    {
+      "value": "x\ud83dy",
+      "shown": "x\\ud83dy"
+    },
+    {
+      "value": "\udcff\udcfe",
+      "shown": "\\udcff\\udcfe"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "shown": "\ud83d\ude00"
+    },
+    {
+      "value": " ~\u00a0\u061b\u200d\u2010\u2027\u202f\u2065\u206a\ue000",
+      "shown": " ~\u00a0\u061b\u200d\u2010\u2027\u202f\u2065\u206a\ue000"
+    },
+    {
+      "value": "it's \"C:\\new\\table\"",
+      "shown": "it's \"C:\\new\\table\""
+    }
+  ],
+  "runs": [
+    {
+      "title": "a missing file in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE a\\nb\\rc\\u001b[2Kd\\u202ee.txt   cannot read (check the path)",
+      "stderr": ""
+    },
+    {
+      "title": "a clean file in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a flagged file in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "flagged",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 1,
+      "line": "  VIOLATION  a\\nb\\rc\\u001b[2Kd\\u202ee.txt   1 finding",
+      "stderr": ""
+    },
+    {
+      "title": "a binary file in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "binary",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   binary, scanned as text; no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a 0-byte file in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  EMPTY      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   0 bytes, nothing to classify",
+      "stderr": ""
+    },
+    {
+      "title": "a directory in the report",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE a\\nb\\rc\\u001b[2Kd\\u202ee.txt   a directory, and directories are not scanned; name the files in it: aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt",
+      "stderr": ""
+    },
+    {
+      "title": "a missing file alone",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: cannot read 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a directory alone",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt\n"
+    },
+    {
+      "title": "a 0-byte file alone",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: a\\nb\\rc\\u001b[2Kd\\u202ee.txt is 0 bytes\n"
+    },
+    {
+      "title": "a missing file with --quiet",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "--quiet"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: cannot read 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a directory with --quiet",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "--quiet"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt\n"
+    },
+    {
+      "title": "an unknown option",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "--bo\ngus"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: unknown option '--bo\\ngus'. Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "an unknown command",
+      "name": "a\nb\rc\u001b[2Kd\u202ee.txt",
+      "state": "missing",
+      "args": [
+        "fro\nb"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: unknown command 'fro\\nb'. Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "an ordinary name, clean",
+      "name": "plain.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      plain.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "an ordinary name, 0 bytes",
+      "name": "plain.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: plain.txt is 0 bytes\n"
+    },
+    {
+      "title": "an ordinary name, missing",
+      "name": "plain.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE plain.txt   cannot read (check the path)",
+      "stderr": ""
+    },
+    {
+      "title": "an ordinary name, missing with --quiet",
+      "name": "plain.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "-q"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: cannot read 'plain.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "an ordinary name, a directory",
+      "name": "plain.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE plain.txt   a directory, and directories are not scanned; name the files in it: aicomply scan plain.txt/*.txt",
+      "stderr": ""
+    },
+    {
+      "title": "a name with spaces, clean",
+      "name": "two more words.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      two more words.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a name with spaces, 0 bytes",
+      "name": "two more words.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: two more words.txt is 0 bytes\n"
+    },
+    {
+      "title": "a name with spaces, missing",
+      "name": "two more words.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE two more words.txt   cannot read (check the path)",
+      "stderr": ""
+    },
+    {
+      "title": "a name with spaces, missing with --quiet",
+      "name": "two more words.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "-q"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: cannot read 'two more words.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a name with spaces, a directory",
+      "name": "two more words.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE two more words.txt   a directory, and directories are not scanned; name the files in it: aicomply scan 'two more words.txt'/*.txt",
+      "stderr": ""
+    },
+    {
+      "title": "a name with non-ASCII letters, clean",
+      "name": "r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a name with non-ASCII letters, 0 bytes",
+      "name": "r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt is 0 bytes\n"
+    },
+    {
+      "title": "a name with non-ASCII letters, missing",
+      "name": "r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt   cannot read (check the path)",
+      "stderr": ""
+    },
+    {
+      "title": "a name with non-ASCII letters, missing with --quiet",
+      "name": "r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "-q"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: cannot read 'r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a name with non-ASCII letters, a directory",
+      "name": "r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt   a directory, and directories are not scanned; name the files in it: aicomply scan 'r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt'/*.txt",
+      "stderr": ""
+    },
+    {
+      "title": "a name of 200 characters, clean",
+      "name": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a name of 200 characters, 0 bytes",
+      "name": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt is 0 bytes\n"
+    },
+    {
+      "title": "a name of 200 characters, missing",
+      "name": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   cannot read (check the path)",
+      "stderr": ""
+    },
+    {
+      "title": "a name of 200 characters, missing with --quiet",
+      "name": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}",
+        "-q"
+      ],
+      "code": 2,
+      "line": "INCOMPLETE",
+      "stderr": "aicomply: cannot read 'pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a name of 200 characters, a directory",
+      "name": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   a directory, and directories are not scanned; name the files in it: aicomply scan pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt/*.txt",
+      "stderr": ""
+    }
+  ]
+}

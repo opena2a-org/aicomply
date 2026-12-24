@@ -45,6 +45,12 @@ describe('showString()', () => {
     expect(showString(unescapedByJson)).toBe('\\u007f\\u0080\\u009f\\u2028\\u2029');
   });
 
+  it('escapes the direction controls', () => {
+    expect(showString('\u061c\u200e\u200f\u202a\u202e\u2066\u2069')).toBe(
+      '\\u061c\\u200e\\u200f\\u202a\\u202e\\u2066\\u2069',
+    );
+  });
+
   it('cuts a value before escaping it, and counts the length of the value as passed', () => {
     expect(showString('\n'.repeat(65))).toBe(`${'\\n'.repeat(64)}... (length 65)`);
   });
