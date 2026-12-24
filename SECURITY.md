@@ -295,6 +295,9 @@ skipped and only the regex layer runs.
   separate domains; do not assume one signature verifies in the other system.
 - **Session vault.** AES-256-GCM with a per-session 256-bit key derived in
   memory only. Keys are never persisted; process exit destroys the key.
+  `destroy()` drops every entry and zeroes the key; after it the vault holds
+  nothing, `store()` throws, and `retrieve()`, `delete()` and `size()` return
+  null, false and 0 without using the key.
 - **Hash collisions and prefix-truncation.** Not applicable to V1 (no Merkle
   proofs or signed commitments are produced by AIComply itself).
 
