@@ -27,7 +27,17 @@ export interface GuardResponse {
 }
 
 export interface GuardClientOptions {
+  /**
+   * Path of the Unix domain socket to connect to: a non-empty string.
+   * There is no default. When it is left out, the client has no socket,
+   * unless the `MOCK_GUARD_SOCKET` env var names one and NODE_ENV is
+   * `test` or `development`.
+   */
   socketPath?: string;
+  /**
+   * How long to wait for the connection, and then for the reply: a finite
+   * number of milliseconds above 0. Defaults to 5000ms.
+   */
   timeoutMs?: number;
 }
 

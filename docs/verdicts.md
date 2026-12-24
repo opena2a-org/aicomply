@@ -14,7 +14,7 @@ Every result also carries a `classifierResults` mirror with each layer's raw ver
 const result = await comply({ content });
 
 result.classifierResults.regex; // { classifier: 'regex', verdict, violations }
-result.classifierResults.guard; // defined when GuardClient was reachable
+result.classifierResults.guard; // defined when the Guard answered
 result.layers;                  // ['normalize', 'regex'], plus 'guard' when a Guard result was accepted
 result.pack;                    // { version, sha256 }: the pattern pack the regex layer ran
 result.unevaluatedPatterns;     // set when the regex engine could not run a pattern: the pattern ids
