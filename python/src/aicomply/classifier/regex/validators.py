@@ -100,6 +100,22 @@ def _validate_npi(match: str) -> bool:
 
 
 _EMPTY_ASSIGNMENT_TARGET = re.compile(r"[A-Z][A-Z0-9_]*=", re.ASCII)
+_PADDED_BASE32 = re.compile(r"[A-Z2-7]+=", re.ASCII)
+
+
+def _is_padded_base32(value: str) -> bool:
+    """True for upper-case base32 text that one ``=`` pads to whole blocks of 8.
+
+    It must hold at least one digit (``2``-``7``). A key name rarely meets all of
+    this: most carry an underscore, and one without is seldom of that length with
+    a digit in it. Random base32 text of 23 characters or more has a digit more
+    than 99% of the time.
+    """
+    return (
+        len(value) % 8 == 0
+        and _PADDED_BASE32.fullmatch(value) is not None
+        and any("2" <= ch <= "7" for ch in value)
+    )
 
 
 def _not_empty_assignment_target(value: str) -> bool:
@@ -109,9 +125,10 @@ def _not_empty_assignment_target(value: str) -> bool:
     next used to report the second key's name as a secret. Keyed on UPPER_SNAKE
     plus a single trailing ``=``: base64 values are mixed-case, so a legitimate
     value ending in one padding character is untouched, and an all-caps hex
-    secret (no trailing ``=``) still reports.
+    secret (no trailing ``=``) still reports. Base32 is all-caps too, so a value
+    ``_is_padded_base32`` accepts is a value, not a key.
     """
-    return _EMPTY_ASSIGNMENT_TARGET.fullmatch(value) is None
+    return _EMPTY_ASSIGNMENT_TARGET.fullmatch(value) is None or _is_padded_base32(value)
 
 
 def _contains_digit(value: str) -> bool:

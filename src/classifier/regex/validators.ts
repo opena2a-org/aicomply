@@ -125,10 +125,22 @@ function validateNpi(match: string): boolean {
  * variable naming convention and not a secret shape. Base64 values are
  * mixed-case, so a legitimate value ending in one padding character
  * (`Ab3dEf6hIj9kLm2nOp5qRs8=`) is untouched, and an all-caps hex secret
- * (`DEADBEEFCAFEBABE1234`, no trailing `=`) still reports.
+ * (`DEADBEEFCAFEBABE1234`, no trailing `=`) still reports. Base32 is all-caps
+ * too, so a value `isPaddedBase32` accepts is a value, not a key.
  */
 function notEmptyAssignmentTarget(value: string): boolean {
-  return !/^[A-Z][A-Z0-9_]*=$/.test(value);
+  return !/^[A-Z][A-Z0-9_]*=$/.test(value) || isPaddedBase32(value);
+}
+
+/**
+ * True for upper-case base32 text (`A`-`Z`, `2`-`7`) that one `=` pads to whole
+ * blocks of 8, holding at least one digit. A key name rarely meets all three:
+ * most carry an underscore, and one without is seldom of that length with a
+ * digit in it. Random base32 text of 23 characters or more has a digit more
+ * than 99% of the time.
+ */
+function isPaddedBase32(value: string): boolean {
+  return value.length % 8 === 0 && /^[A-Z2-7]+=$/.test(value) && /[2-7]/.test(value);
 }
 
 /**

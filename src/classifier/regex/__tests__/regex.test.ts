@@ -432,6 +432,30 @@ describe('a KEY=VALUE pair is not the VALUE of the key above it', () => {
     expect(matches.some(m => m.value === padded)).toBe(true);
   });
 
+  // FAKE base32 text: the digits 1 to 9 and 0, encoded, cut to end in one =.
+  const base32 = ['GEZDGNBV', 'GY3TQOJQ', 'GEZDGNBV', 'GY3TQOJ='];
+
+  it('flags an upper-case base32 value with a single = pad', () => {
+    for (const value of [base32.join(''), base32.slice(1).join('')]) {
+      expect(scanPatterns(`api_key=${value}`).map(m => [m.type, m.value])).toEqual([['CREDENTIAL', value]]);
+      expect(scanPatterns(`api_key:\n  ${value}\n`).map(m => m.value)).toEqual([value]);
+    }
+  });
+
+  it('does not flag a next key that is not whole base32 blocks holding a digit', () => {
+    const nextKeys = [
+      'ANTHROPIC_API_KEY=',
+      'OAUTH2_CLIENT_SECRET_KEY=', // an underscore is outside the base32 alphabet
+      'GOOGLEMAPSPLATFORMAPIKEY=', // 24 letters, no digit
+      'GOOGLEMAPSPLATFORMAPIKE=', // 23 letters, the length of base32 text, but no digit
+      'OAUTH1CLIENTSECRETVALUE=', // 1 is outside the base32 alphabet
+      'OAUTH2CLIENTSECRETVALUES=', // 24 characters, which no single = pads
+    ];
+    for (const next of nextKeys) {
+      expect(scanPatterns(`OPENAI_API_KEY=\n${next}\nPORT=3000\n`)).toEqual([]);
+    }
+  });
+
   it('still flags a genuine value on the line after its key', () => {
     // A key whose value legitimately sits on the next line is a real
     // exposure; only a NAME=VALUE pair must be rejected.
@@ -451,6 +475,33 @@ describe('environment-variable references are not credentials (opena2a#254)', ()
     // contains '.', so it captured the 26-char `process.env.OPENAI_API_KEY`.
     const matches = scanPatterns('const apiKey = process.env.OPENAI_API_KEY;');
     expect(matches.filter(m => m.type === 'CREDENTIAL')).toHaveLength(0);
+  });
+
+  // FAKE token text, not a credential.
+  const token = ['Zx9fK2mQ8vL4', 'tR7wY1nB6cD3pQ'].join('');
+
+  it('flags a token-shaped value written after an env accessor', () => {
+    for (const accessor of ['process.env.', 'globalThis.process.env.', 'import.meta.env.', 'Deno.env.']) {
+      for (const value of [token, 'd41d8cd98f00b204e9800998ecf8427e', `sk_live_${token}`]) {
+        for (const line of [`api_key=${accessor}${value}`, `Authorization: Bearer ${accessor}${value}`]) {
+          expect(scanPatterns(line).map(m => [m.type, m.value])).toEqual([['CREDENTIAL', accessor + value]]);
+        }
+      }
+    }
+  });
+
+  it('does not flag an env accessor followed by a variable name, in any usual case', () => {
+    const names = [
+      'OPENAI_API_KEY', 'AWS_S3_KEY2', '_PRIVATE_KEY', 'APIKEY',
+      'openai_api_key', 'npm_config_registry', 'aws_s3_key',
+      'apikey', 'openaiApiKey', 'AzureWebJobsStorage', 'apiKey2', 'REACT_APP_apiKey',
+    ];
+    for (const name of names) {
+      for (const accessor of ['process.env.', 'import.meta.env.', 'Deno.env.']) {
+        expect(scanPatterns(`api_key=${accessor}${name}`)).toEqual([]);
+        expect(scanPatterns(`Authorization: Bearer ${accessor}${name}`)).toEqual([]);
+      }
+    }
   });
 
   it('does not flag the bracket, import.meta, python or java reference forms', () => {

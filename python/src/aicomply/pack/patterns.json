@@ -4,8 +4,8 @@
   "referenceForms": [
     {
       "id": "env-dotted-accessor",
-      "source": "^(?:globalThis\\.)?(?:process\\.env|import\\.meta\\.env|Deno\\.env)\\.[A-Za-z_][A-Za-z0-9_]*$",
-      "note": "process.env.X, import.meta.env.VITE_X, Deno.env.X"
+      "source": "^(?:globalThis\\.)?(?:process\\.env|import\\.meta\\.env|Deno\\.env)\\.(?:[A-Z_][A-Z0-9_]*|[a-z][a-z0-9]*(?:_[a-z0-9]+)+|(?:[A-Z][A-Z0-9]*_)*[A-Za-z][a-z]*(?:[A-Z][a-z]+)*[0-9]{0,3})$",
+      "note": "process.env.X, import.meta.env.VITE_X, Deno.env.X, where X has the shape of a variable name: UPPER_SNAKE, lower_snake with an underscore, or words in lower, camel or Pascal case with at most 3 digits at the end, optionally after an UPPER_ prefix. Any other identifier, such as one that mixes cases and digits, may be a token written after the accessor and is reported."
     },
     {
       "id": "env-bracket-accessor",
@@ -232,7 +232,7 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "api_key=, secret_key=, access_token= assignments. = is admitted only as trailing base64 padding: a = followed by more characters is a second assignment. The separator keeps \\s* so a value on the line below its key (YAML block style) still reports; the validator rejects the case where the captured value is the next line's empty KEY=."
+      "note": "api_key=, secret_key=, access_token= assignments. = is admitted only as trailing base64 padding: a = followed by more characters is a second assignment. The separator keeps \\s* so a value on the line below its key (YAML block style) still reports; the validator rejects the case where the captured value is the next line's empty KEY=, and keeps upper-case base32 text that a single = pads."
     },
     {
       "id": "iban",
