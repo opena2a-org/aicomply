@@ -464,9 +464,10 @@ describe('Threat-model bounds (scope decisions)', () => {
     expect(nfkcStep).toBeUndefined();
   });
 
-  it('does NOT strip soft hyphen (U+00AD, out of scope for v1.0)', () => {
-    const r = normalize('s­sn­:­ 123-45-6789');
-    expect(r.normalizedContent.includes('­')).toBe(true);
+  it('strips soft hyphen U+00AD injected between digits of an SSN', () => {
+    const r = stripZeroWidth('1\u{00AD}2\u{00AD}3\u{00AD}-45-6789');
+    expect(r.output).toBe('123-45-6789');
+    expect(r.removedCount).toBe(3);
   });
 
   it('caps Base64 recursion at depth 2 (depth-3 wrapping not extracted)', () => {

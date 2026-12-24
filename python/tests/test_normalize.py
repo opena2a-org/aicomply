@@ -33,6 +33,12 @@ def test_strip_zero_width():
     assert r.removed_count == 2
 
 
+def test_strip_soft_hyphen():
+    r = strip_zero_width("1\u00ad2\u00ad3\u00ad-45-6789")
+    assert r.output == "123-45-6789"
+    assert r.removed_count == 3
+
+
 def test_compact_form_strips_intra_token_whitespace_only():
     r = build_compact_form("1 0 9-8 9-7 2 6 2")
     assert r.compact == "109-89-7262"
