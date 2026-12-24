@@ -11,11 +11,15 @@
  *   - Max recursion depth: 2 (a Base64 string containing a Base64 string is
  *     extracted, but a third level is not). Defeats trivial wrapping, refuses
  *     to chase arbitrary deep encodings.
- *   - Min candidate length: 24 chars. Below this the false-positive rate on
- *     prose (which contains short Base64-shaped substrings constantly) is
- *     unacceptable.
+ *   - Min candidate length: 24 chars for Base64. Below this the
+ *     false-positive rate on prose (which contains short Base64-shaped
+ *     substrings constantly) is unacceptable. A URL candidate shorter than 24
+ *     chars is kept only when, once its percent-escapes are taken out, at
+ *     least one ASCII digit is left ("ssn=123%2D45%2D6789" is 19 chars);
+ *     "a%20b%20c" has none and is dropped.
  *   - Charset gate: Base64 candidates must match /^[A-Za-z0-9+/=]+$/ with
- *     valid padding. URL candidates must contain at least 2 percent-escapes.
+ *     valid padding. URL candidates must contain at least 2 percent-escapes,
+ *     whatever their length.
  *   - Output gate: decoded result must be ASCII-printable (>= 90% of bytes
  *     in 0x20-0x7E or whitespace). Binary decodes are rejected.
  */
@@ -41,6 +45,12 @@ const PERCENT_ESCAPE_RE = /%[0-9A-Fa-f]{2}/g;
 function countPercentEscapes(s: string): number {
   const m = s.match(PERCENT_ESCAPE_RE);
   return m ? m.length : 0;
+}
+
+// The digits of an escape ("%20", "%2D") are not counted: the run must hold a
+// digit of its own.
+function hasDigitOutsideEscapes(s: string): boolean {
+  return /[0-9]/.test(s.replace(PERCENT_ESCAPE_RE, ''));
 }
 
 function isAsciiPrintable(s: string): boolean {
@@ -121,8 +131,8 @@ function findCandidates(input: string): CandidateMatch[] {
 
   URL_PATTERN.lastIndex = 0;
   while ((m = URL_PATTERN.exec(input)) !== null) {
-    if (m[0].length < MIN_CANDIDATE_LENGTH) continue;
     if (countPercentEscapes(m[0]) < 2) continue;
+    if (m[0].length < MIN_CANDIDATE_LENGTH && !hasDigitOutsideEscapes(m[0])) continue;
     out.push({ text: m[0], start: m.index, end: m.index + m[0].length, source: 'decoded-url' });
   }
 
