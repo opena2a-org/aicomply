@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import json
 import os
@@ -1376,6 +1377,193 @@ def test_terminal_text_escapes_exactly_its_set_and_never_cuts():
     ]
     assert wrong == []
     assert _terminal_text("i" * 1000) == "i" * 1000
+
+
+# A read error on stdin gave empty text and a count of 0, so beside a named file
+# stdin was listed as EMPTY, which does not decide the verdict, and the run
+# could exit 0. stdin is now listed as UNREADABLE, as a named file that cannot
+# be read is. The TS CLI tests check the same runs, with the same reason and
+# message.
+_STDIN_REASON = "cannot read: the read ended with an error"
+_STDIN_MESSAGE = "cannot read (stdin): the read ended with an error"
+_CLEAN_TEXT = b"nothing sensitive here\n"
+_FLAGGED_TEXT = b"SSN 078-05-1120\n"
+# The read fails after some clean text, and before the first byte.
+_BEFORE = pytest.mark.parametrize(
+    "before", [_CLEAN_TEXT, b""], ids=["after some clean text", "before the first byte"]
+)
+_INCOMPLETE_LINE = (
+    "Verdict: INCOMPLETE  ·  no findings, but 1 input could not be read."
+    " Scan the UNREADABLE input once it can be read.\n"
+)
+
+
+class _FailingRaw(io.RawIOBase):
+    """A byte stream that delivers ``before``, then raises OSError on each read."""
+
+    def __init__(self, before: bytes) -> None:
+        self._left = before
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int:
+        if not self._left:
+            raise OSError(errno.EIO, "Input/output error")
+        count = min(len(buffer), len(self._left))
+        buffer[:count] = self._left[:count]
+        self._left = self._left[count:]
+        return count
+
+
+def _fail_stdin(monkeypatch, before: bytes) -> None:
+    """Serve ``before`` as stdin from a pipe, then fail the read."""
+    stream = io.TextIOWrapper(io.BufferedReader(_FailingRaw(before)), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdin", stream)
+
+
+def _broken_stdin_file(tmp_path, name: str, data: bytes) -> str:
+    f = tmp_path / name
+    f.write_bytes(data)
+    return str(f)
+
+
+@_BEFORE
+def test_stdin_that_fails_as_the_only_input_ends_on_a_usage_error(before, monkeypatch, capsys):
+    for mode in _MODES:
+        _fail_stdin(monkeypatch, before)
+        assert run(["scan", *mode]) == 2, mode
+        captured = capsys.readouterr()
+        assert (captured.out, captured.err) == ("", f"aicomply: {_STDIN_MESSAGE}\n"), mode
+        assert "CLEAN" not in captured.err, mode
+
+
+@_BEFORE
+def test_stdin_that_fails_is_listed_as_unreadable_beside_a_clean_file(
+    before, tmp_path, monkeypatch, capsys
+):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    _fail_stdin(monkeypatch, before)
+    assert run(["scan", clean, "-"]) == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert f"  CLEAN      {clean}   " in captured.out
+    assert f"  UNREADABLE (stdin)   {_STDIN_REASON}\n\n" in captured.out
+    assert _INCOMPLETE_LINE in captured.out
+    assert "EMPTY" not in captured.out
+
+
+@_BEFORE
+def test_stdin_that_fails_beside_a_flagged_file_exits_1(before, tmp_path, monkeypatch, capsys):
+    dirty = _broken_stdin_file(tmp_path, "dirty.txt", _FLAGGED_TEXT)
+    _fail_stdin(monkeypatch, before)
+    assert run(["scan", dirty, "-"]) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert f"  VIOLATION  {dirty}   1 finding\n" in captured.out
+    assert f"  UNREADABLE (stdin)   {_STDIN_REASON}\n\n" in captured.out
+    assert (
+        "Verdict: VIOLATION  ·  1 finding across 1 input; 1 input could not be read. "
+        "Block, redact, or log before this content reaches an LLM.\n"
+    ) in captured.out
+
+
+@_BEFORE
+def test_stdin_that_fails_is_listed_in_json_with_the_reason(before, tmp_path, monkeypatch, capsys):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    _fail_stdin(monkeypatch, before)
+    assert run(["scan", clean, "-", "--json"]) == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert len(payload) == 2
+    assert (payload[0]["source"], payload[0]["verdict"]) == (clean, "CLEAN")
+    assert payload[1] == {
+        "source": "(stdin)",
+        "bytes": None,
+        "verdict": "UNREADABLE",
+        "error": _STDIN_REASON,
+        "guardActive": False,
+        "layers": [],
+        "findings": [],
+    }
+
+
+@_BEFORE
+def test_stdin_that_fails_with_quiet_is_named_on_stderr(before, tmp_path, monkeypatch, capsys):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    dirty = _broken_stdin_file(tmp_path, "dirty.txt", _FLAGGED_TEXT)
+    for f, verdict, code in ((clean, "INCOMPLETE", 2), (dirty, "VIOLATION", 1)):
+        _fail_stdin(monkeypatch, before)
+        assert run(["scan", f, "-", "-q"]) == code
+        captured = capsys.readouterr()
+        assert (captured.out, captured.err) == (f"{verdict}\n", f"aicomply: {_STDIN_MESSAGE}\n")
+
+
+def test_stdin_that_fails_beside_a_file_of_0_bytes_names_both(tmp_path, monkeypatch, capsys):
+    empty = _broken_stdin_file(tmp_path, "empty.txt", b"")
+    _fail_stdin(monkeypatch, _CLEAN_TEXT)
+    assert run(["scan", empty, "-"]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: {_STDIN_MESSAGE}\naicomply: no input: {empty} is 0 bytes\n",
+    )
+
+
+def test_text_that_would_be_flagged_before_the_failure_is_not_classified(
+    tmp_path, monkeypatch, capsys
+):
+    _fail_stdin(monkeypatch, _FLAGGED_TEXT)
+    assert run(["scan"]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("", f"aicomply: {_STDIN_MESSAGE}\n")
+
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    _fail_stdin(monkeypatch, _FLAGGED_TEXT)
+    assert run(["scan", clean, "-"]) == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert f"  UNREADABLE (stdin)   {_STDIN_REASON}\n\n" in captured.out
+    assert _INCOMPLETE_LINE in captured.out
+    assert "VIOLATION" not in captured.out
+    assert "SSN" not in captured.out
+    assert "1 finding" not in captured.out
+
+    _fail_stdin(monkeypatch, _FLAGGED_TEXT)
+    assert run(["scan", clean, "-", "--json"]) == 2
+    entry = json.loads(capsys.readouterr().out)[1]
+    assert (entry["source"], entry["bytes"], entry["verdict"], entry["findings"]) == (
+        "(stdin)",
+        None,
+        "UNREADABLE",
+        [],
+    )
+
+
+def test_stdin_with_no_byte_stream_is_unreadable_not_a_traceback(tmp_path, monkeypatch, capsys):
+    # An io.StringIO has no ``buffer``, so the read raises AttributeError.
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("nothing sensitive here\n"))
+    assert run(["scan", clean, "-", "-q"]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("INCOMPLETE\n", f"aicomply: {_STDIN_MESSAGE}\n")
+
+
+def test_stdin_that_ends_in_the_normal_way_is_a_complete_input(tmp_path, monkeypatch, capsys):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    _pipe_stdin(monkeypatch, _CLEAN_TEXT)
+    assert run(["scan", clean, "-"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert "  CLEAN      (stdin)   " in captured.out
+    assert "UNREADABLE" not in captured.out
+
+    _pipe_stdin(monkeypatch, _FLAGGED_TEXT)
+    assert run(["scan", clean, "-"]) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert "  VIOLATION  (stdin)   1 finding\n" in captured.out
 
 
 # The glob is pasted into a shell, so the shell has to read the directory's name

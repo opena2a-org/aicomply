@@ -36,7 +36,9 @@ cat transcript.log | aicomply scan --json
 ```
 
 Exit codes make it a drop-in CI gate: `0` CLEAN, `1` findings present, `2` usage error or
-no input (stdin is a terminal, or every input is 0 bytes). An input of 0 bytes beside
+no input (stdin is a terminal, or every input is 0 bytes). stdin whose read ends with an
+error is listed as `UNREADABLE`, as a named file that cannot be read is, and the run
+exits `2` unless another input is flagged. An input of 0 bytes beside
 others is not classified and does not decide the overall verdict or the exit code. The
 report and `--json` give it the same verdict, `EMPTY`. The report lists it as
 `EMPTY      empty.txt   0 bytes, nothing to classify`, and `--json` as

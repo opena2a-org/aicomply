@@ -275,21 +275,32 @@ def _is_binary(content: str) -> bool:
 _BINARY_NOTE = "binary, scanned as text;"
 
 
-def _read_stdin() -> tuple[str, int]:
-    """The text on stdin and the number of bytes that delivered it.
+# Why stdin could not be read, when its read ended with an error. The TS CLI
+# gives the same words.
+_STDIN_READ_FAILED = "the read ended with an error"
+
+
+def _read_stdin() -> tuple[str, int] | None:
+    """The text on stdin and the number of bytes that delivered it, or None
+    when the read ended with an error.
 
     Bytes that start with a UTF-32, UTF-16 or UTF-8 byte order mark are decoded
     in that encoding, without the mark, as in the TS CLI. Other bytes are decoded
     with the encoding of ``sys.stdin``, keeping line
     endings except on Windows, where they are translated as in universal-newlines
     mode. A byte sequence the encoding cannot decode becomes U+FFFD and the rest
-    is scanned, as Node's ``Buffer.toString('utf8')`` does in the TS CLI. A read
-    error leaves the text empty and the byte count 0.
+    is scanned, as Node's ``Buffer.toString('utf8')`` does in the TS CLI.
+
+    A read error is not the end of the input and not an empty input: it gives
+    None, whether it came before the first byte or after many, and the caller
+    lists stdin as unreadable. No byte read before the error is returned.
     """
+    # Whatever the read raises is a failed read, not a traceback: an OSError
+    # from the descriptor, or a stand-in ``sys.stdin`` with no byte stream.
     try:
         data = sys.stdin.buffer.read()
     except Exception:
-        return "", 0
+        return None
     text = io.TextIOWrapper(
         io.BytesIO(data),
         encoding=_bom_encoding(data) or sys.stdin.encoding,
@@ -362,7 +373,7 @@ def _stream_at_end_of_file() -> bool:
 
 @dataclass
 class _Unreadable:
-    # What the report and --json give for the file. It can hold the name as it
+    # What the report and --json give for the input. It can hold the name as it
     # was given, which the report escapes.
     reason: str
     # The usage error when no input could be scanned. The name in it is escaped
@@ -378,7 +389,8 @@ class _Source:
     content: str
     # How many bytes the input delivered. An input of 0 bytes is not classified.
     byte_count: int
-    # Set for a named file that could not be read, which is not scanned.
+    # Set for a named file that could not be read, and for stdin whose read
+    # ended with an error; neither is scanned.
     unreadable: _Unreadable | None = None
     # True when the decoded text holds a NUL character, as a binary file does.
     # Its bytes are still decoded as text and scanned; the report says so on
@@ -446,8 +458,9 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
     ``pipe_unread`` is true when stdin is a pipe or socket that is not read
     because files were named. A named file that cannot be read does not end
     the run: it is kept in its place as an unreadable source, and the other
-    inputs are scanned. When no input carries a byte to scan, the run ends on
-    a usage error that says why for each input.
+    inputs are scanned. The same holds for stdin when its read ends with an
+    error. When no input carries a byte to scan, the run ends on a usage error
+    that says why for each input.
     """
     real_files = [f for f in files if f != "-"]
     sources: list[_Source] = []
@@ -481,15 +494,32 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
                 "  aicomply scan ./file.txt\n"
                 '  echo "My SSN is 123-45-6789" | aicomply scan'
             )
-        content, byte_count = _read_stdin()
-        sources.append(
-            _Source(
-                label="(stdin)",
-                content=content,
-                byte_count=byte_count,
-                binary=_is_binary(content),
+        read = _read_stdin()
+        if read is None:
+            # A stream that broke is not a complete input, so nothing of it is
+            # classified or counted: stdin is listed as unreadable, as a named
+            # file that cannot be read is.
+            sources.append(
+                _Source(
+                    label="(stdin)",
+                    content="",
+                    byte_count=0,
+                    unreadable=_Unreadable(
+                        reason=f"cannot read: {_STDIN_READ_FAILED}",
+                        message=f"cannot read (stdin): {_STDIN_READ_FAILED}",
+                    ),
+                )
             )
-        )
+        else:
+            content, byte_count = read
+            sources.append(
+                _Source(
+                    label="(stdin)",
+                    content=content,
+                    byte_count=byte_count,
+                    binary=_is_binary(content),
+                )
+            )
 
     # comply() runs no layer on empty content and returns CLEAN, so a run in
     # which no input carried a byte would print a verdict nothing reached. An
@@ -661,8 +691,8 @@ def _verdict_line(
     """The report's last line, as in the TS CLI: ``worst`` is the verdict of
     the run, ``input_count`` the number of inputs that were read,
     ``not_evaluated_inputs`` the number of them with a pattern the regex
-    engine could not run, and ``unreadable_inputs`` the number of named files
-    that could not be read; each of the last two is given whenever it is not 0.
+    engine could not run, and ``unreadable_inputs`` the number of inputs that
+    could not be read; each of the last two is given whenever it is not 0.
     """
     if worst == "CLEAN":
         # CLEAN is also the verdict for an input no layer detects, so the line

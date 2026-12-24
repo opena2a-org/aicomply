@@ -7,8 +7,8 @@ The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a
 Exit code is `0` when every input is `CLEAN`, `1` when any input is flagged (`VIOLATION`
 or `DENY`), and `2` when the scan reached no verdict: on a usage error; on no input
 (stdin is a terminal, or every input is 0 bytes, as an empty `git diff` is); on a named
-file that cannot be read or decoded and none is flagged
-([An input that cannot be read](#an-input-that-cannot-be-read));
+file that cannot be read or decoded, or stdin whose read ends with an error, and none
+is flagged ([An input that cannot be read](#an-input-that-cannot-be-read));
 on a scan that ends on an internal error; and when an input is `INCOMPLETE` (the scan
 could not evaluate it in full) and none is flagged. A flagged input decides the exit
 even beside an `INCOMPLETE` or unreadable one. A gate passes on `0` only: `2` means the
@@ -43,6 +43,13 @@ $ aicomply scan clean.txt /nonexistent.txt card.txt
 ...
 Verdict: VIOLATION  ·  1 finding across 2 inputs; 1 input could not be read. Block, redact, or log before this content reaches an LLM.
 ```
+
+stdin whose read ends with an error is listed the same way, as
+`UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
+came before the first byte or after many. The bytes received before the error are not
+the whole input, so they are not scanned and not counted. With `--quiet` the line on
+stderr is `aicomply: cannot read (stdin): the read ended with an error`, and when stdin
+was the only input the run ends on a usage error with that line.
 
 `--json` gives the file `"verdict": "UNREADABLE"`, `"bytes": null`, `"layers": []`,
 `"findings": []` and the reason as `"error"`. `--quiet` prints only the verdict, so
