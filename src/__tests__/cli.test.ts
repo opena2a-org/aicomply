@@ -7,6 +7,7 @@
 import { constants as bufferConstants } from 'buffer';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import fs, { chmodSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync, rmSync } from 'fs';
+import { EventEmitter } from 'events';
 import { createServer, type Server } from 'net';
 import { devNull, tmpdir } from 'os';
 import { join } from 'path';
@@ -672,6 +673,218 @@ describe('aicomply CLI', () => {
       }
       expect(wrong).toEqual([]);
       expect(terminalText('i'.repeat(1000))).toBe('i'.repeat(1000));
+    });
+  });
+
+  // A stream error on stdin was handled as the end of the stream: the bytes
+  // received before it were scanned as the whole input, so a stream that
+  // broke part-way could be reported CLEAN. stdin is now listed as UNREADABLE,
+  // as a named file that cannot be read is. The Python CLI tests check the
+  // same runs, with the same reason and message.
+  describe('stdin whose read ends with an error', () => {
+    const REASON = 'cannot read: the read ended with an error';
+    const MESSAGE = 'cannot read (stdin): the read ended with an error';
+    const CLEAN_TEXT = 'nothing sensitive here\n';
+    const FLAGGED_TEXT = 'SSN 078-05-1120\n';
+    // The read fails after some clean text, and before the first byte.
+    const BEFORE: Array<[string, string]> = [
+      ['after some clean text', CLEAN_TEXT],
+      ['before the first byte', ''],
+    ];
+    const INCOMPLETE_LINE =
+      'Verdict: INCOMPLETE  ·  no findings, but 1 input could not be read. ' +
+      'Scan the UNREADABLE input once it can be read.\n';
+
+    /** Serve `before` as stdin, then fail the read; afterEach restores stdin. */
+    function failStdin(before: string): void {
+      function* chunks(): Generator<Buffer> {
+        if (before.length > 0) yield Buffer.from(before);
+        throw new Error('read EIO');
+      }
+      const stream = Readable.from(chunks());
+      jest.spyOn(process, 'stdin', 'get').mockReturnValue(stream as unknown as typeof process.stdin);
+    }
+
+    it.each(BEFORE)('ends on a usage error when stdin is the only input and fails %s', async (_name, before) => {
+      for (const mode of [[], ['--json'], ['--quiet']]) {
+        failStdin(before);
+        const cap = capture();
+        const code = await run(['scan', ...mode]);
+        cap.restore();
+        const err = cap.err.join('');
+        expect({ mode, code, out: cap.out.join(''), err }).toEqual({
+          mode,
+          code: 2,
+          out: '',
+          err: `aicomply: ${MESSAGE}\n`,
+        });
+        expect(err).not.toContain('CLEAN');
+      }
+    });
+
+    it.each(BEFORE)('lists stdin as UNREADABLE beside a clean file when it fails %s', async (_name, before) => {
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      failStdin(before);
+      const cap = capture();
+      const code = await run(['scan', clean, '-']);
+      cap.restore();
+      const out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 2, err: '' });
+      expect(out).toContain(`  CLEAN      ${clean}   `);
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain(INCOMPLETE_LINE);
+      expect(out).not.toContain('EMPTY');
+    });
+
+    it.each(BEFORE)('exits 1 beside a flagged file when it fails %s', async (_name, before) => {
+      const dirty = fixture('broken-stdin-dirty.txt', FLAGGED_TEXT);
+      failStdin(before);
+      const cap = capture();
+      const code = await run(['scan', dirty, '-']);
+      cap.restore();
+      const out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 1, err: '' });
+      expect(out).toContain(`  VIOLATION  ${dirty}   1 finding\n`);
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain(
+        'Verdict: VIOLATION  ·  1 finding across 1 input; 1 input could not be read. ' +
+          'Block, redact, or log before this content reaches an LLM.\n',
+      );
+    });
+
+    it.each(BEFORE)('gives --json the reason and no byte count when it fails %s', async (_name, before) => {
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      failStdin(before);
+      const cap = capture();
+      const code = await run(['scan', clean, '-', '--json']);
+      cap.restore();
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 2, err: '' });
+      const payload = JSON.parse(cap.out.join(''));
+      expect(payload).toHaveLength(2);
+      expect(payload[0]).toMatchObject({ source: clean, verdict: 'CLEAN' });
+      expect(payload[1]).toEqual({
+        source: '(stdin)',
+        bytes: null,
+        verdict: 'UNREADABLE',
+        error: REASON,
+        guardActive: false,
+        layers: [],
+        findings: [],
+      });
+    });
+
+    it.each(BEFORE)('--quiet prints INCOMPLETE and names stdin on stderr when it fails %s', async (_name, before) => {
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      const dirty = fixture('broken-stdin-dirty.txt', FLAGGED_TEXT);
+      for (const [file, verdict, exit] of [
+        [clean, 'INCOMPLETE', 2],
+        [dirty, 'VIOLATION', 1],
+      ] as const) {
+        failStdin(before);
+        const cap = capture();
+        const code = await run(['scan', file, '-', '-q']);
+        cap.restore();
+        expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+          code: exit,
+          out: `${verdict}\n`,
+          err: `aicomply: ${MESSAGE}\n`,
+        });
+      }
+    });
+
+    it('names stdin and the file of 0 bytes when no input could be scanned', async () => {
+      const empty = fixture('broken-stdin-empty.txt', '');
+      failStdin(CLEAN_TEXT);
+      const cap = capture();
+      const code = await run(['scan', empty, '-']);
+      cap.restore();
+      expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes\n`,
+      });
+    });
+
+    it('does not classify text that would be flagged when the read fails after it', async () => {
+      failStdin(FLAGGED_TEXT);
+      let cap = capture();
+      let code = await run(['scan']);
+      cap.restore();
+      expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: ${MESSAGE}\n`,
+      });
+
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      failStdin(FLAGGED_TEXT);
+      cap = capture();
+      code = await run(['scan', clean, '-']);
+      cap.restore();
+      const out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 2, err: '' });
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain(INCOMPLETE_LINE);
+      expect(out).not.toContain('VIOLATION');
+      expect(out).not.toContain('SSN');
+      expect(out).not.toContain('1 finding');
+
+      failStdin(FLAGGED_TEXT);
+      cap = capture();
+      code = await run(['scan', clean, '-', '--json']);
+      cap.restore();
+      expect(code).toBe(2);
+      expect(JSON.parse(cap.out.join(''))[1]).toMatchObject({
+        source: '(stdin)',
+        bytes: null,
+        verdict: 'UNREADABLE',
+        findings: [],
+      });
+    });
+
+    it('keeps the read failed when the stream delivers bytes or ends after the error', async () => {
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      // A stand-in that emits once the CLI has attached its listeners, which
+      // it does in one go: clean text, the error, flagged text, then the end.
+      const stream = new EventEmitter();
+      stream.once('newListener', () => {
+        setImmediate(() => {
+          stream.emit('data', Buffer.from(CLEAN_TEXT));
+          stream.emit('error', new Error('read EIO'));
+          stream.emit('data', Buffer.from(FLAGGED_TEXT));
+          stream.emit('end');
+          stream.emit('error', new Error('read EIO'));
+        });
+      });
+      jest.spyOn(process, 'stdin', 'get').mockReturnValue(stream as unknown as typeof process.stdin);
+      const cap = capture();
+      const code = await run(['scan', clean, '-']);
+      cap.restore();
+      const out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 2, err: '' });
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain(INCOMPLETE_LINE);
+      expect(out).not.toContain('VIOLATION');
+    });
+
+    it('reads a stream that ends in the normal way as a complete input', async () => {
+      const clean = fixture('broken-stdin-clean.txt', CLEAN_TEXT);
+      pipeStdin(CLEAN_TEXT);
+      let cap = capture();
+      let code = await run(['scan', clean, '-']);
+      cap.restore();
+      let out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 0, err: '' });
+      expect(out).toContain('  CLEAN      (stdin)   ');
+      expect(out).not.toContain('UNREADABLE');
+
+      pipeStdin(FLAGGED_TEXT);
+      cap = capture();
+      code = await run(['scan', clean, '-']);
+      cap.restore();
+      out = cap.out.join('');
+      expect({ code, err: cap.err.join('') }).toEqual({ code: 1, err: '' });
+      expect(out).toContain('  VIOLATION  (stdin)   1 finding\n');
     });
   });
 

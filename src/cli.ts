@@ -266,14 +266,47 @@ function exitCode(overall: InputVerdict): 0 | 1 | 2 {
   return overall === 'CLEAN' ? 0 : overall === 'INCOMPLETE' ? 2 : 1;
 }
 
-function readStdin(): Promise<Buffer> {
+/**
+ * What reading stdin gave: every byte up to the end of the stream, or
+ * `failed` when the read ended with an error. The bytes received before an
+ * error are not kept: they are not the whole input, so they are not scanned.
+ */
+type StdinRead = { failed: false; data: Buffer } | { failed: true };
+
+/**
+ * Reads stdin to its end. An error is not the end of the stream: it gives
+ * `failed`, whether it came before the first byte or after many. The first
+ * of `end` and `error` settles the read; an event that follows it changes
+ * nothing.
+ */
+function readStdin(): Promise<StdinRead> {
   return new Promise((resolve) => {
-    const chunks: Buffer[] = [];
-    process.stdin.on('data', (chunk: Buffer) => chunks.push(chunk));
-    process.stdin.on('end', () => resolve(Buffer.concat(chunks)));
-    process.stdin.on('error', () => resolve(Buffer.concat(chunks)));
+    let chunks: Buffer[] = [];
+    let settled = false;
+    process.stdin.on('data', (chunk: Buffer) => {
+      if (!settled) chunks.push(chunk);
+    });
+    process.stdin.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve({ failed: false, data: Buffer.concat(chunks) });
+    });
+    // The listener stays after the read is settled, so a second error is
+    // not thrown as an event nothing listens for.
+    process.stdin.on('error', () => {
+      if (settled) return;
+      settled = true;
+      chunks = [];
+      resolve({ failed: true });
+    });
   });
 }
+
+/**
+ * Why stdin could not be read, when its read ended with an error. The Python
+ * CLI gives the same words.
+ */
+const STDIN_READ_FAILED = 'the read ended with an error';
 
 /** stdin is scanned when no file is named or `-` is among the files. */
 function stdinRequested(files: string[]): boolean {
@@ -320,16 +353,17 @@ interface Source {
    */
   binary?: boolean;
   /**
-   * Set for a named file that could not be read or decoded, which is not
-   * scanned: `reason` is what the report and --json give for it, and
-   * `message` the usage error when no input could be scanned. `reason` can
-   * hold the name as it was given, which the report escapes; in `message` it
-   * is escaped already, as the message can hold line breaks of its own.
+   * Set for a named file that could not be read or decoded, and for stdin
+   * whose read ended with an error; neither is scanned: `reason` is what the
+   * report and --json give for it, and `message` the usage error when no
+   * input could be scanned. `reason` can hold the name as it was given, which
+   * the report escapes; in `message` it is escaped already, as the message can
+   * hold line breaks of its own.
    */
   unreadable?: { reason: string; message: string };
 }
 
-/** A named file that could not be read or decoded, as a source that is not scanned. */
+/** An input that could not be read or decoded, as a source that is not scanned. */
 function unreadableSource(label: string, reason: string, message: string): Source {
   return { label, content: '', bytes: 0, unreadable: { reason, message } };
 }
@@ -570,8 +604,9 @@ function tooLargeToDecode(data: Buffer): string {
  * when stdin is a pipe or socket that is not read because files were named.
  * A named file that cannot be read or decoded does not end the run: it is
  * kept in its place as an unreadable source, and the other inputs are
- * scanned. When no input carries a byte to scan, the run ends on a usage
- * error that says why for each input.
+ * scanned. The same holds for stdin when its read ends with an error. When
+ * no input carries a byte to scan, the run ends on a usage error that says
+ * why for each input.
  */
 async function collectSources(files: string[], pipeUnread: boolean): Promise<Source[]> {
   const realFiles = files.filter((f) => f !== '-');
@@ -603,9 +638,18 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
           '  echo "My SSN is 123-45-6789" | aicomply scan',
       );
     }
-    const data = await readStdin();
-    const content = decodeNamed(data, '(stdin)');
-    sources.push({ label: '(stdin)', content, bytes: data.length, binary: isBinary(content) });
+    const read = await readStdin();
+    if (read.failed) {
+      // A stream that broke is not a complete input, so what arrived before
+      // the error is not classified and not counted: stdin is listed as
+      // unreadable, as a named file that cannot be read is.
+      sources.push(
+        unreadableSource('(stdin)', `cannot read: ${STDIN_READ_FAILED}`, `cannot read (stdin): ${STDIN_READ_FAILED}`),
+      );
+    } else {
+      const content = decodeNamed(read.data, '(stdin)');
+      sources.push({ label: '(stdin)', content, bytes: read.data.length, binary: isBinary(content) });
+    }
   }
 
   // comply() runs no layer on empty content and returns CLEAN, so a run in
@@ -982,8 +1026,8 @@ export function renderHuman(sources: Source[], results: ComplyResult[]): void {
  * The report's last line. `worst` is the verdict of the run, `inputs` the
  * number of inputs that were read, `notEvaluated` the number of them with a
  * pattern the regex engine could not run, and `unreadable` the number of
- * named files that could not be read; each of the last two is given whenever
- * it is not 0.
+ * inputs that could not be read; each of the last two is given whenever it
+ * is not 0.
  */
 export function verdictLine(
   worst: InputVerdict,
