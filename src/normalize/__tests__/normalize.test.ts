@@ -6,8 +6,9 @@
  *   - NFKC compatibility folding for homoglyph defenses
  *   - Zero-width / bidi-control stripping
  *   - Compact-form (whitespace-removed) view for whitespace-injection defense
- *   - Bounded Base64 / URL-decoded extractions (depth ≤ 2, length ≥ 24 chars,
- *     ASCII-printable round-trip gate)
+ *   - Bounded Base64 / URL-decoded extractions (depth ≤ 2, length ≥ 24 chars
+ *     or, for a URL run, two percent-escapes and a digit; ASCII-printable
+ *     round-trip gate)
  *   - Offset-map preservation back to the original content
  *   - No-op behavior on clean ASCII input
  */
@@ -306,6 +307,27 @@ describe('Base64 / URL decode extraction', () => {
   it('rejects URL candidates with fewer than 2 percent-escapes', () => {
     // "a%20bcdefghijklmnopqrstuvwxyz" has only 1 escape.
     const exts = extractEncoded('a%20bcdefghijklmnopqrstuvwxyz');
+    const urlExt = exts.find((e) => e.source === 'decoded-url');
+    expect(urlExt).toBeUndefined();
+  });
+
+  it('decodes a short URL run that holds two percent-escapes and a digit', () => {
+    // 19 characters, below MIN_CANDIDATE_LENGTH.
+    const exts = extractEncoded('ssn=123%2D45%2D6789');
+    expect(exts).toHaveLength(1);
+    expect(exts[0]?.source).toBe('decoded-url');
+    expect(exts[0]?.decoded).toBe('ssn=123-45-6789');
+  });
+
+  it('rejects a short URL run that holds two percent-escapes and no digit', () => {
+    // The only digits are those of the escapes themselves.
+    const exts = extractEncoded('a%20b%20c');
+    const urlExt = exts.find((e) => e.source === 'decoded-url');
+    expect(urlExt).toBeUndefined();
+  });
+
+  it('rejects a short URL run that holds a digit and one percent-escape', () => {
+    const exts = extractEncoded('ssn=123-45%2D6789');
     const urlExt = exts.find((e) => e.source === 'decoded-url');
     expect(urlExt).toBeUndefined();
   });

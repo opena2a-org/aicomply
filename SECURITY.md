@@ -84,8 +84,9 @@ Covered mutation classes:
   only collapsed between digit/separator characters so prose word
   boundaries are preserved.
 - **Base64 / URL-encoded wrapping** of sensitive payloads - extracted as
-  decoded views (bounded depth 2, length ≥ 24 chars, ASCII-printable
-  round-trip gate).
+  decoded views (bounded depth 2, length ≥ 24 chars or, for a URL-encoded
+  run in the TypeScript runtime, two percent-escapes and a digit outside
+  them; ASCII-printable round-trip gate).
 
 Pattern matches carry a `view` field (`normalized` / `compact` /
 `decoded-base64` / `decoded-url`) and original-content anchoring so
