@@ -2,8 +2,8 @@
 
 These characters carry no semantic content for our detection patterns - stripping
 them is lossless for our purposes and defeats e.g. inserting U+200B between SSN
-digits. NOT stripped: U+00AD soft hyphen, combining marks (would break
-legitimate accented prose).
+digits. U+00AD soft hyphen is stripped too. NOT stripped: combining marks (would
+break legitimate accented prose).
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from .offset_map import OffsetMap, OffsetMapBuilder
 
 STRIP_CODE_POINTS = frozenset(
     {
+        0x00AD,
         0x200B,
         0x200C,
         0x200D,

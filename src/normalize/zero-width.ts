@@ -5,6 +5,7 @@
  * patterns - stripping them is lossless for our purposes.
  *
  * In-scope:
+ *   - U+00AD SOFT HYPHEN
  *   - U+200B ZERO WIDTH SPACE
  *   - U+200C ZERO WIDTH NON-JOINER
  *   - U+200D ZERO WIDTH JOINER
@@ -16,7 +17,6 @@
  *   - U+FEFF BYTE ORDER MARK / ZERO WIDTH NO-BREAK SPACE
  *
  * NOT stripped:
- *   - U+00AD SOFT HYPHEN - visible in some renderers.
  *   - Combining marks (U+0300–U+036F) - would break legitimate accented prose.
  */
 
@@ -24,6 +24,7 @@ import { OffsetMapBuilder, offsetMapToArray, type OffsetMap } from './offset-map
 import { TextBuilder } from './text-builder';
 
 const STRIP_CODE_POINTS: ReadonlySet<number> = new Set([
+  0x00ad,
   0x200b, 0x200c, 0x200d, 0x200e, 0x200f,
   0x202a, 0x202b, 0x202c, 0x202d, 0x202e,
   0x2060,
@@ -53,9 +54,9 @@ export function stripZeroWidth(input: string): ZeroWidthStripResult {
 
 /**
  * stripZeroWidth() with the map as an OffsetMap. Each stripped character is
- * one code unit at or above U+200B and outside the surrogate range, so the
- * input is read a code unit at a time, and each run between two stripped
- * characters goes to the output as one slice of the input.
+ * one code unit, U+00AD or one at or above U+200B, and outside the surrogate
+ * range, so the input is read a code unit at a time, and each run between two
+ * stripped characters goes to the output as one slice of the input.
  */
 export function zeroWidthStage(input: string): ZeroWidthStage {
   const output = new TextBuilder();
@@ -65,7 +66,7 @@ export function zeroWidthStage(input: string): ZeroWidthStage {
   let copied = 0;
   for (let i = 0; i < input.length; i += 1) {
     const unit = input.charCodeAt(i);
-    if (unit < 0x200b || !STRIP_CODE_POINTS.has(unit)) continue;
+    if ((unit < 0x200b && unit !== 0x00ad) || !STRIP_CODE_POINTS.has(unit)) continue;
     output.append(input.slice(copied, i));
     offsets.copy(copied, i - copied);
     removed += 1;
