@@ -465,3 +465,68 @@ def test_both_findings_of_a_key_two_patterns_capture_to_different_1000th_charact
     ]
     short = scan_patterns(f"Authorization: Bearer {_S}proj-" + "a" * 900)
     assert [m.type for m in short] == ["CREDENTIAL"]
+
+
+# FAKE base32 text: the digits 1 to 9 and 0, encoded, cut to end in one =.
+_BASE32 = ("GEZDGNBV", "GY3TQOJQ", "GEZDGNBV", "GY3TQOJ=")
+
+
+@pytest.mark.parametrize("value", ["".join(_BASE32), "".join(_BASE32[1:])])
+def test_reports_an_upper_case_base32_value_with_a_single_pad(value):
+    found = [(m.type, m.value) for m in scan_patterns(f"api_key={value}")]
+    assert found == [("CREDENTIAL", value)]
+    assert [m.value for m in scan_patterns(f"api_key:\n  {value}\n")] == [value]
+
+
+@pytest.mark.parametrize(
+    "next_key",
+    [
+        "ANTHROPIC_API_KEY=",
+        "OAUTH2_CLIENT_SECRET_KEY=",  # an underscore is outside the base32 alphabet
+        "GOOGLEMAPSPLATFORMAPIKEY=",  # 24 letters, no digit
+        "GOOGLEMAPSPLATFORMAPIKE=",  # 23 letters, the length of base32 text, but no digit
+        "OAUTH1CLIENTSECRETVALUE=",  # 1 is outside the base32 alphabet
+        "OAUTH2CLIENTSECRETVALUES=",  # 24 characters, which no single = pads
+    ],
+)
+def test_does_not_report_a_next_key_that_is_not_base32_text(next_key):
+    assert scan_patterns(f"OPENAI_API_KEY=\n{next_key}\nPORT=3000\n") == []
+
+
+# FAKE token text, not a credential.
+_TOKEN = "Zx9fK2mQ8vL4" + "tR7wY1nB6cD3pQ"
+
+
+@pytest.mark.parametrize("before", ["api_key=", "Authorization: Bearer "])
+@pytest.mark.parametrize(
+    "accessor", ["process.env.", "globalThis.process.env.", "import.meta.env.", "Deno.env."]
+)
+@pytest.mark.parametrize(
+    "value", [_TOKEN, "d41d8cd98f00b204e9800998ecf8427e", f"sk_live_{_TOKEN}"]
+)
+def test_reports_a_token_shaped_value_after_an_env_accessor(before, accessor, value):
+    found = [(m.type, m.value) for m in scan_patterns(before + accessor + value)]
+    assert found == [("CREDENTIAL", accessor + value)]
+
+
+@pytest.mark.parametrize("accessor", ["process.env.", "import.meta.env.", "Deno.env."])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "OPENAI_API_KEY",
+        "AWS_S3_KEY2",
+        "_PRIVATE_KEY",
+        "APIKEY",
+        "openai_api_key",
+        "npm_config_registry",
+        "aws_s3_key",
+        "apikey",
+        "openaiApiKey",
+        "AzureWebJobsStorage",
+        "apiKey2",
+        "REACT_APP_apiKey",
+    ],
+)
+def test_does_not_report_an_env_accessor_followed_by_a_variable_name(accessor, name):
+    assert scan_patterns(f"api_key={accessor}{name}") == []
+    assert scan_patterns(f"Authorization: Bearer {accessor}{name}") == []

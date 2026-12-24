@@ -35,7 +35,9 @@ export const PATTERNS: PatternDefinition[] = PACK.patterns;
  * The forms are the pack's `referenceForms`, each anchored `^...$` against the
  * captured value, so this suppresses a value that IS a reference and never one
  * that merely contains a reference-shaped substring (`process.envXABC...` stays
- * a finding). Exported so the dual-layer and any future non-regex consumer can
+ * a finding). After a dotted accessor the name must have the shape of a variable
+ * name, so a token written there (`process.env.Zx9fK2mQ8v...`) stays a finding
+ * too. Exported so the dual-layer and any future non-regex consumer can
  * apply one definition instead of restating it.
  */
 export function isEnvVarReference(value: string): boolean {

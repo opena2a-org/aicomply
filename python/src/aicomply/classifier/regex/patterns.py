@@ -62,7 +62,9 @@ def is_env_var_reference(value: str) -> bool:
     contradict each other and breaks CI on correctly-fixed code. The forms are
     the pack's ``referenceForms``, each anchored against the whole captured
     value, so a value that merely contains a reference-shaped substring
-    (``process.envXABC...``) is still a finding.
+    (``process.envXABC...``) is still a finding. After a dotted accessor the name
+    must have the shape of a variable name, so a token written there
+    (``process.env.Zx9fK2mQ8v...``) is still a finding too.
     """
     return _REFERENCE_FORMS.fullmatch(value.strip()) is not None
 
