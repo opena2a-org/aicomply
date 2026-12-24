@@ -8,26 +8,52 @@
 // The smoke gate is "does the artifact install and classify offline-safe
 // content correctly," not "is the Registry up."
 //
+// Every program is started with an argument list and no shell, so the test
+// does the same in any checkout directory. npm is given literal arguments
+// only: the tarball is copied into the consumer dir as package.tgz and
+// installed from there. The filename `npm pack --json` prints is checked by
+// scripts/smoke-test-paths.mjs before it is used.
+//
 // Run: npm run smoke-test
-// CI:  invoked from .github/workflows/release.yml between `npm test` and tag.
+// CI:  invoked from .github/workflows/release.yml between `npm run build` and
+//      the tag check.
 
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdtempSync,
   writeFileSync,
   rmSync,
   existsSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
+import { basename, join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { onlyPackEntry, tarballPathIn } from './smoke-test-paths.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = resolve(__dirname, '..');
 
-function run(cmd, opts = {}) {
-  console.log(`  $ ${cmd}`);
-  return execSync(cmd, { stdio: 'pipe', encoding: 'utf8', ...opts });
+// Starts `program` with the argument list `args` and returns what it printed.
+// The log line is the program and its arguments joined by spaces, or `shown`
+// joined the same way where the program is this runtime under its full path.
+function run(program, args, opts = {}, shown = [program, ...args]) {
+  console.log(`  $ ${shown.join(' ')}`);
+  return execFileSync(program, args, { stdio: 'pipe', encoding: 'utf8', ...opts });
+}
+
+// Starts npm with `args`: the npm that is running this script when it runs as
+// an npm script, or the one on the PATH when it is run by hand. On Windows the
+// one on the PATH is npm.cmd, which needs a shell, so every call below gives
+// npm literal arguments only.
+function runNpm(args, opts = {}) {
+  const shown = ['npm', ...args];
+  const execpath = process.env.npm_execpath;
+  if (execpath && basename(execpath) === 'npm-cli.js' && existsSync(execpath)) {
+    return run(process.execPath, [execpath, ...args], opts, shown);
+  }
+  const windows = process.platform === 'win32';
+  return run(windows ? 'npm.cmd' : 'npm', args, { ...opts, shell: windows }, shown);
 }
 
 let tmpDir;
@@ -36,11 +62,11 @@ let exitCode = 0;
 
 try {
   console.log('[1/5] Building tarball ...');
-  const packOutput = run('npm pack --json', { cwd: pkgRoot });
-  const packInfo = JSON.parse(packOutput);
-  const tarballName = packInfo[0].filename;
-  tarballPath = resolve(pkgRoot, tarballName);
-  console.log(`      ${tarballName} (${packInfo[0].size} bytes, ${packInfo[0].entryCount} entries)`);
+  const packOutput = runNpm(['pack', '--json'], { cwd: pkgRoot });
+  const packed = onlyPackEntry(JSON.parse(packOutput));
+  const tarballName = packed.filename;
+  tarballPath = tarballPathIn(pkgRoot, tarballName);
+  console.log(`      ${tarballName} (${packed.size} bytes, ${packed.entryCount} entries)`);
 
   console.log('[2/5] Verifying tarball contents ...');
   const required = [
@@ -51,7 +77,7 @@ try {
     'package/SECURITY.md',
     'package/package.json',
   ];
-  const tarList = run(`tar -tzf "${tarballPath}"`).split('\n');
+  const tarList = run('tar', ['-tzf', tarballPath]).split('\n');
   const missing = required.filter((f) => !tarList.includes(f));
   if (missing.length > 0) {
     throw new Error(`tarball missing required files: ${missing.join(', ')}`);
@@ -71,7 +97,8 @@ try {
   console.log(`      ${tmpDir}`);
 
   console.log('[4/5] Installing tarball ...');
-  run(`npm install --no-save --no-audit --no-fund "${tarballPath}"`, { cwd: tmpDir });
+  copyFileSync(tarballPath, join(tmpDir, 'package.tgz'));
+  runNpm(['install', '--no-save', '--no-audit', '--no-fund', './package.tgz'], { cwd: tmpDir });
 
   console.log('[5/5] Exercising public API ...');
   const consumerScript = `
@@ -118,7 +145,7 @@ try {
     console.log('      classifyWithRegex(PAN) → VIOLATION OK');
   `;
   writeFileSync(join(tmpDir, 'smoke.mjs'), consumerScript);
-  const result = run('node smoke.mjs', { cwd: tmpDir });
+  const result = run(process.execPath, ['smoke.mjs'], { cwd: tmpDir }, ['node', 'smoke.mjs']);
   process.stdout.write(result);
 
   console.log('\n✓ SMOKE TEST PASSED');
