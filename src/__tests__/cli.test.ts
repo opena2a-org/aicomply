@@ -16,6 +16,8 @@ import { UTF8_CHUNK_BYTES, decodeInput, filesGlob, locate, run } from '../cli';
 import { classifyWithRegex } from '../classifier/regex';
 import { PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS, type PatternDefinition } from '../classifier/regex/patterns';
+import { terminalText } from '../show-string';
+import TERMINAL_GOLDEN from './fixtures/terminal-text.json';
 
 /**
  * Records what is written to stdout and stderr. A write's callback is called
@@ -561,6 +563,115 @@ describe('aicomply CLI', () => {
         cap.restore();
         expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({ code: 2, out: '', err });
       }
+    });
+  });
+
+  // A name with a line break or another control character took several lines of
+  // the report. The expected text is in a golden file that the Python CLI's
+  // tests read too, so the two tools print the same text for the same name.
+  describe('a name from the command line on the terminal', () => {
+    // On Windows no file can be created with a control character in its name.
+    const createIt = process.platform === 'win32' ? it.skip : it;
+    const CONTROL_NAME = TERMINAL_GOLDEN.runs[0].name;
+    const RAW = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
+
+    /** Runs the CLI in a new directory that holds ok.txt and `name` in `state`. */
+    async function runWith(name: string, state: string, args: string[]) {
+      const cwd = process.cwd();
+      const work = mkdtempSync(join(dir, 'names-'));
+      writeFileSync(join(work, 'ok.txt'), 'nothing sensitive here\n');
+      const content = { clean: 'nothing here\n', flagged: 'SSN 078-05-1120\n', binary: 'a\u0000b\n', empty: '' }[state];
+      if (state === 'directory') mkdirSync(join(work, name));
+      else if (content !== undefined) writeFileSync(join(work, name), content);
+      const cap = capture();
+      process.chdir(work);
+      try {
+        const code = await run(args.map((arg) => (arg === '{name}' ? name : arg)));
+        return { code, out: cap.out.join(''), err: cap.err.join('') };
+      } finally {
+        process.chdir(cwd);
+        cap.restore();
+      }
+    }
+
+    for (const golden of TERMINAL_GOLDEN.runs) {
+      const { title, name, state, args, code, line, stderr } = golden;
+      (state === 'missing' ? it : createIt)(`prints the golden text for ${title}`, async () => {
+        const got = await runWith(name, state, args);
+        expect({ code: got.code, err: got.err }).toEqual({ code, err: stderr });
+        if (line === null) expect(got.out).toBe('');
+        else expect(got.out.split('\n')).toContain(line);
+        expect(got.out + got.err).not.toMatch(RAW);
+        // An ordinary name in the same state gives the same exit code and as many lines.
+        const ordinary = await runWith('plain.txt', state, args);
+        expect(ordinary.code).toBe(code);
+        expect(got.out.split('\n')).toHaveLength(ordinary.out.split('\n').length);
+        expect(got.err.split('\n')).toHaveLength(ordinary.err.split('\n').length);
+      });
+    }
+
+    for (const state of ['missing', 'clean', 'empty', 'directory']) {
+      (state === 'missing' ? it : createIt)(`--json carries the exact name of an input that is ${state}`, async () => {
+        const got = await runWith(CONTROL_NAME, state, ['scan', 'ok.txt', '{name}', '--json']);
+        const payload = JSON.parse(got.out);
+        expect(payload.map((entry: { source: string }) => entry.source)).toEqual(['ok.txt', CONTROL_NAME]);
+        if (state === 'directory') expect(payload[1].error).toContain(`aicomply scan '${CONTROL_NAME}'/*.txt`);
+        expect(got.code).toBe(state === 'missing' || state === 'directory' ? 2 : 0);
+      });
+    }
+
+    unreadableIt('escapes the name of a file it may not read', async () => {
+      const f = fixture('no\nread.txt', 'x\n');
+      chmodSync(f, 0o000);
+      try {
+        const cap = capture();
+        const code = await run(['scan', f]);
+        cap.restore();
+        expect({ code, err: cap.err.join('') }).toEqual({
+          code: 2,
+          err: `aicomply: cannot read '${join(dir, 'no')}\\nread.txt': permission denied\n`,
+        });
+      } finally {
+        chmodSync(f, 0o644);
+      }
+    });
+
+    createIt('escapes the name of a file too large to decode', async () => {
+      const f = fixture('large\nfile.bin', '');
+      fs.truncateSync(f, bufferConstants.MAX_STRING_LENGTH + 1);
+      try {
+        const cap = capture();
+        const code = await run(['scan', f]);
+        cap.restore();
+        expect(code).toBe(2);
+        expect(cap.err.join('')).toMatch(/^aicomply: cannot scan '.*large\\nfile\.bin': at \d+ bytes it is too large to decode as one input\n$/);
+      } finally {
+        rmSync(f, { force: true });
+      }
+    });
+
+    it('returns the golden text for each string', () => {
+      for (const { value, shown } of TERMINAL_GOLDEN.strings) {
+        expect({ value, shown: terminalText(value) }).toEqual({ value, shown });
+      }
+    });
+
+    it('escapes exactly the characters of its set, and never cuts a value', () => {
+      const short: Record<number, string> = { 8: '\\b', 9: '\\t', 10: '\\n', 12: '\\f', 13: '\\r' };
+      const ranges = [
+        [0, 0x1f], [0x7f, 0x9f], [0x61c, 0x61c], [0x200e, 0x200f],
+        [0x2028, 0x202e], [0x2066, 0x2069], [0xd800, 0xdfff],
+      ];
+      const wrong: string[] = [];
+      for (let unit = 0; unit <= 0xffff; unit++) {
+        const hex = unit.toString(16).padStart(4, '0');
+        const escaped = ranges.some(([first, last]) => unit >= first && unit <= last);
+        const character = String.fromCharCode(unit);
+        const expected = escaped ? (short[unit] ?? `\\u${hex}`) : character;
+        if (terminalText(character) !== expected) wrong.push(hex);
+      }
+      expect(wrong).toEqual([]);
+      expect(terminalText('i'.repeat(1000))).toBe('i'.repeat(1000));
     });
   });
 
@@ -1912,6 +2023,22 @@ require.extensions['.ts'] = (module, filename) => {
       expect(piped.stdout.toString('utf8').trimEnd().split('\n').pop()).toMatch(
         /^Verdict: VIOLATION {2}· {2}3000 findings across 60 inputs\. /,
       );
+    }, 60_000);
+
+    it('writes the message of an unexpected error with its control characters escaped', () => {
+      const failing = fixture(
+        'failing-stdin.js',
+        `Object.defineProperty(process, 'stdin', { get() { throw new Error("cannot open 'a\\nb\\u001b[2K'"); } });`,
+      );
+      const child = spawnSync(process.execPath, ['-r', hook, '-r', failing, CLI, 'scan', '-'], {
+        env: ENV,
+        encoding: 'utf8',
+      });
+      expect({ status: child.status, stdout: child.stdout, stderr: child.stderr }).toEqual({
+        status: 2,
+        stdout: '',
+        stderr: "aicomply: cannot open 'a\\nb\\u001b[2K'\n",
+      });
     }, 60_000);
 
     it('exits with the verdict code and no error output when the reader closes the pipe early', async () => {

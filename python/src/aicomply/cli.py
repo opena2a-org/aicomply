@@ -23,6 +23,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import select
 import shlex
 import stat
@@ -40,6 +41,36 @@ from .types import ComplyResult, Violation
 
 class _UsageError(Exception):
     """A recoverable usage error (exit code 2)."""
+
+
+# Control characters, the two line separators, the direction controls (U+061C,
+# U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) and the surrogates. A str
+# holds a character above U+FFFF as one code point, so each surrogate in it is
+# a stray one.
+_TERMINAL_SPECIAL = re.compile(
+    r"[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]"
+)
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
+
+_ESCAPES = {"\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}
+
+
+def _escape(match: re.Match[str]) -> str:
+    """The one character ``match`` holds, in JSON's escape notation."""
+    character = match.group()
+    return _ESCAPES.get(character) or f"\\u{ord(character):04x}"
+
+
+def _terminal_text(value: str) -> str:
+    """A string from the command line, such as a file name, as the CLI writes it
+    to the terminal: whole, without quotes, on one line.
+
+    Control characters, line separators, direction controls and stray
+    surrogates (Python gives one for each byte of a name that is not valid
+    UTF-8) are written in JSON's escape notation; every other character is left
+    as it is. The TS CLI's ``terminalText()`` returns the same text.
+    """
+    return _TERMINAL_SPECIAL.sub(_escape, value)
 
 
 @dataclass
@@ -74,7 +105,7 @@ def _parse_args(argv: list[str]) -> _ParsedArgs:
         elif arg in ("--version", "-V"):
             parsed.version = True
         else:
-            raise _UsageError(f"unknown option '{arg}'. Try 'aicomply --help'.")
+            raise _UsageError(f"unknown option '{_terminal_text(arg)}'. Try 'aicomply --help'.")
     return parsed
 
 
@@ -331,14 +362,18 @@ def _stream_at_end_of_file() -> bool:
 
 @dataclass
 class _Unreadable:
-    # What the report and --json give for the file.
+    # What the report and --json give for the file. It can hold the name as it
+    # was given, which the report escapes.
     reason: str
-    # The usage error when no input could be scanned.
+    # The usage error when no input could be scanned. The name in it is escaped
+    # already, as the message can hold line breaks of its own.
     message: str
 
 
 @dataclass
 class _Source:
+    # The name as it was given: --json prints it so, the report through
+    # _terminal_text().
     label: str
     content: str
     # How many bytes the input delivered. An input of 0 bytes is not classified.
@@ -368,6 +403,7 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     """Why the named file ``f`` could not be read, for the error ``err`` that
     reading it raised. Raises a usage error for an option name written after --.
     """
+    shown = _terminal_text(f)
     # The path exists, so "check the path" would send the user the wrong way.
     # IsADirectoryError (EISDIR) is what opening a directory raises on
     # Linux and macOS; isdir covers a directory whose open raises another
@@ -377,14 +413,14 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
         unreadable = _Unreadable(
             reason="a directory, and directories are not scanned;"
             f" name the files in it: aicomply scan {glob}",
-            message=f"'{f}' is a directory, and directories are not scanned."
-            f" Name the files in it:\n  aicomply scan {glob}",
+            message=f"'{shown}' is a directory, and directories are not scanned."
+            f" Name the files in it:\n  aicomply scan {_terminal_text(glob)}",
         )
     # PermissionError covers EACCES and EPERM, the two codes the TS CLI checks.
     elif isinstance(err, PermissionError):
         unreadable = _Unreadable(
             reason="cannot read: permission denied",
-            message=f"cannot read '{f}': permission denied",
+            message=f"cannot read '{shown}': permission denied",
         )
     # The help's example ``aicomply scan src/*.txt -q`` puts the option
     # after the files, so it gets written after -- as well (``aicomply
@@ -393,12 +429,13 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     # option.
     elif f in _OPTION_NAMES:
         raise _UsageError(
-            f"cannot read '{f}': after -- every argument is an input; put {f} before --"
+            f"cannot read '{shown}': after -- every argument is an input;"
+            f" put {shown} before --"
         ) from None
     else:
         unreadable = _Unreadable(
             reason="cannot read (check the path)",
-            message=f"cannot read '{f}' (check the path). Try 'aicomply --help'.",
+            message=f"cannot read '{shown}' (check the path). Try 'aicomply --help'.",
         )
     return _Source(label=f, content="", byte_count=0, unreadable=unreadable)
 
@@ -464,7 +501,9 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
     if all(s.byte_count == 0 for s in sources):
         lines = [s.unreadable.message for s in sources if s.unreadable]
         empty = [
-            f"{s.label} is 0 bytes" if i < len(real_files) else f"{s.label} delivered 0 bytes"
+            f"{_terminal_text(s.label)} is 0 bytes"
+            if i < len(real_files)
+            else f"{s.label} delivered 0 bytes"
             for i, s in enumerate(sources)
             if not s.unreadable
         ]
@@ -707,17 +746,19 @@ def _render_human(sources: list[_Source], results: list[ComplyResult]) -> None:
 
     out.write("\n")
     for src, res, findings in zip(sources, results, ordered):
+        label = _terminal_text(src.label)
         if src.unreadable:
             # It was not scanned, so it gets no layer's verdict and adds none to
             # the total; the verdict line counts it.
             out.write(
-                f"  {_UNREADABLE_VERDICT:<10} {src.label}   {src.unreadable.reason}\n\n"
+                f"  {_UNREADABLE_VERDICT:<10} {label}"
+                f"   {_terminal_text(src.unreadable.reason)}\n\n"
             )
             continue
         if src.byte_count == 0:
             # No layer ran on it, so it gets no layer's verdict and adds none to
             # the total.
-            out.write(f"  {_EMPTY_VERDICT:<10} {src.label}   0 bytes, nothing to classify\n\n")
+            out.write(f"  {_EMPTY_VERDICT:<10} {label}   0 bytes, nothing to classify\n\n")
             continue
         if _guard_active(res):
             any_guard = True
@@ -728,7 +769,7 @@ def _render_human(sources: list[_Source], results: list[ComplyResult]) -> None:
             "DENY": "DENY      ",
             "VIOLATION": "VIOLATION ",
         }[res.verdict]
-        out.write(f"  {tag} {src.label}" + (f"   {_BINARY_NOTE}" if src.binary else ""))
+        out.write(f"  {tag} {label}" + (f"   {_BINARY_NOTE}" if src.binary else ""))
         gap = " " if src.binary else "   "
         if res.verdict == "CLEAN":
             out.write(
@@ -810,8 +851,11 @@ def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
     ]
     # ensure_ascii=False prints "•••" as the TS CLI's JSON.stringify does, not
     # as backslash-u escapes, and _Utf8Stdout encodes it as UTF-8, not in the
-    # locale's encoding, so both CLIs print the same bytes.
-    _Utf8Stdout().write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    # locale's encoding, so both CLIs print the same bytes. UTF-8 has no code for
+    # a stray surrogate, so one in a file name is written as its backslash-u
+    # escape, as JSON.stringify writes it, and parses to the same name.
+    text = _SURROGATE.sub(_escape, json.dumps(payload, indent=2, ensure_ascii=False))
+    _Utf8Stdout().write(text + "\n")
 
 
 def run(argv: list[str]) -> int:
@@ -839,7 +883,8 @@ def _run_inner(argv: list[str]) -> int:
         return 2 if (args.command is None and not args.help) else 0
     if args.command != "scan":
         sys.stderr.write(
-            f"aicomply: unknown command '{args.command}'. Try 'aicomply --help'.\n"
+            f"aicomply: unknown command '{_terminal_text(args.command)}'."
+            " Try 'aicomply --help'.\n"
         )
         return 2
 
@@ -893,7 +938,8 @@ def main() -> None:
     try:
         code = run(sys.argv[1:])
     except Exception as err:  # noqa: BLE001 - top-level guard, mirror TS bin wrapper
-        sys.stderr.write(f"aicomply: {err}\n")
+        # The message is the runtime's, and can quote a path.
+        sys.stderr.write(f"aicomply: {_terminal_text(str(err))}\n")
         sys.exit(2)
     sys.exit(code)
 
