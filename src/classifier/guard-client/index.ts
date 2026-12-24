@@ -8,43 +8,57 @@
  * Structural readiness (v1.0, 2026-05-28):
  *   - `isAvailable()` checks socket existence + reachability.
  *   - `classify()` performs the request/response round-trip with a
- *     bounded timeout, validates the response shape, and maps to a
- *     ClassifierResult.
- *   - When the socket is absent or unreachable, both methods fail
+ *     bounded timeout and a bounded reply, validates every field of the
+ *     response, and maps it to a ClassifierResult.
+ *   - When there is no socket, or it is unreachable, both methods fail
  *     closed (false / null) so the dual-layer classifier silently
  *     falls back to regex-only.
  *
- * The default socket path is `/tmp/nanomind-guard.sock`. No Guard
- * socket binary is shipped, so nothing binds that path today and
- * GuardClient is an IPC stub that returns null. The path can be
- * overridden via the `socketPath` constructor option, or
- * for tests and local development via the `MOCK_GUARD_SOCKET` env var,
- * which is honoured only when NODE_ENV is `test` or `development`.
+ * There is no default socket path. The client connects only to the
+ * `socketPath` its caller passes or, for tests and local development,
+ * to the one the `MOCK_GUARD_SOCKET` env var names, which is honoured
+ * only when NODE_ENV is `test` or `development`. With neither, the
+ * client has no socket: `isAvailable()` is false and `classify()` is
+ * null, and neither looks at the file system or opens a connection.
  *
  * The real Guard binary is intentionally NOT shipped with v1.0 - this
  * is a stub-with-real-IPC, not a stub-with-fake-classification. The
  * NanoMind model has shipped (tme-v0.5.0), but `@nanomind/daemon` serves
  * it over HTTP and the dual-layer classifier reaches it through
- * `./nanomind-adapter.ts`, not through this client. No socket exists,
- * so this client degrades to regex-only.
+ * `./nanomind-adapter.ts`, not through this client. This client is
+ * exported for callers that hold a socket of their own.
  */
 
 import { existsSync } from 'node:fs';
 import { createConnection } from 'node:net';
+import { showString } from '../../show-string';
 import type { ClassifierResult, Violation } from '../../types';
-import type { GuardClientOptions, GuardRequest, GuardResponse } from './types';
+import { NON_EMPTY_ATTACK_CLASSES } from './nanomind-adapter';
+import type {
+  GuardClientOptions,
+  GuardRequest,
+  GuardResponse,
+  NanoMindAttackClass,
+} from './types';
 import { readTestOverride } from './test-overrides';
 
-const DEFAULT_SOCKET_PATH = '/tmp/nanomind-guard.sock';
 const DEFAULT_TIMEOUT_MS = 5000;
 
+/**
+ * The most text, in UTF-16 code units, one reply may hold before its line
+ * end. A longer reply is refused and the rest of it is not read.
+ */
+const MAX_REPLY_LENGTH = 1 << 20;
+
 export class GuardClient {
-  private readonly socketPath: string;
+  private readonly socketPath: string | undefined;
   private readonly timeoutMs: number;
 
   constructor(options: GuardClientOptions = {}) {
-    this.socketPath =
-      options.socketPath ?? readTestOverride('MOCK_GUARD_SOCKET') ?? DEFAULT_SOCKET_PATH;
+    assertSocketPath(options.socketPath);
+    assertTimeoutMs(options.timeoutMs);
+    // An override set to the empty string names no socket.
+    this.socketPath = options.socketPath ?? (readTestOverride('MOCK_GUARD_SOCKET') || undefined);
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
@@ -52,13 +66,13 @@ export class GuardClient {
    * Is the Guard process reachable? Verifies the socket file exists and
    * accepts a connection within the configured timeout. Cheap (existsSync
    * + short TCP handshake-equivalent) so it can run before every classify
-   * call without meaningful overhead.
+   * call without meaningful overhead. False when the client has no socket.
    */
   async isAvailable(): Promise<boolean> {
-    if (!existsSync(this.socketPath)) return false;
+    if (this.socketPath === undefined || !existsSync(this.socketPath)) return false;
     let socket;
     try {
-      socket = await this.openConnection(Math.min(this.timeoutMs, 200));
+      socket = await this.openConnection(this.socketPath, Math.min(this.timeoutMs, 200));
     } catch {
       return false;
     }
@@ -71,17 +85,17 @@ export class GuardClient {
   }
 
   /**
-   * Classify content via Guard. Returns null when Guard is unavailable,
-   * unreachable, times out, or returns a malformed payload - in which
-   * case the dual-layer classifier silently falls back to regex-only.
+   * Classify content via Guard. Returns null when the client has no
+   * socket, or when Guard is unavailable, unreachable, times out, or
+   * returns an overlong or malformed payload - in which case the dual-layer classifier silently falls back to regex-only.
    * Returns a valid ClassifierResult on a successful round-trip.
    */
   async classify(content: string): Promise<ClassifierResult | null> {
-    if (!existsSync(this.socketPath)) return null;
+    if (this.socketPath === undefined || !existsSync(this.socketPath)) return null;
 
     let socket;
     try {
-      socket = await this.openConnection(this.timeoutMs);
+      socket = await this.openConnection(this.socketPath, this.timeoutMs);
     } catch {
       return null;
     }
@@ -89,7 +103,7 @@ export class GuardClient {
     try {
       const request: GuardRequest = { content };
       const responseText = await this.sendAndRead(socket, JSON.stringify(request));
-      const parsed = this.parseResponse(responseText);
+      const parsed = this.parseResponse(responseText, content.length);
       if (parsed === null) return null;
       return this.toClassifierResult(parsed);
     } catch {
@@ -101,9 +115,9 @@ export class GuardClient {
   }
 
   /**
-   * Socket path for diagnostics.
+   * Socket path for diagnostics. Undefined when the client has no socket.
    */
-  getSocketPath(): string {
+  getSocketPath(): string | undefined {
     return this.socketPath;
   }
 
@@ -116,9 +130,13 @@ export class GuardClient {
 
   // ---- internals --------------------------------------------------------
 
-  private openConnection(timeoutMs: number): Promise<import('node:net').Socket> {
+  private openConnection(
+    socketPath: string,
+    timeoutMs: number,
+  ): Promise<import('node:net').Socket> {
     return new Promise((resolve, reject) => {
-      const socket = createConnection(this.socketPath);
+      // Passed as `path`: a bare string of digits would be read as a TCP port.
+      const socket = createConnection({ path: socketPath });
       const timer = setTimeout(() => {
         socket.destroy();
         reject(new Error('connect timeout'));
@@ -140,33 +158,55 @@ export class GuardClient {
   ): Promise<string> {
     return new Promise((resolve, reject) => {
       let buf = '';
-      const timer = setTimeout(() => {
-        reject(new Error('read timeout'));
-      }, this.timeoutMs);
+
+      // Every outcome stops the read, so nothing is kept after it.
+      const stop = (): void => {
+        clearTimeout(timer);
+        socket.off('data', onData);
+        socket.off('end', onEnd);
+        socket.off('error', fail);
+        // An error the socket still reports has no one left to tell.
+        socket.on('error', () => {});
+        socket.destroy();
+      };
+      const succeed = (text: string): void => {
+        stop();
+        resolve(text);
+      };
+      const fail = (err: Error): void => {
+        stop();
+        reject(err);
+      };
+      const onData = (chunk: string): void => {
+        const nl = chunk.indexOf('\n');
+        const lineLength = buf.length + (nl === -1 ? chunk.length : nl);
+        if (lineLength > MAX_REPLY_LENGTH) {
+          fail(new Error('reply too long'));
+          return;
+        }
+        buf += nl === -1 ? chunk : chunk.slice(0, nl);
+        if (nl !== -1) succeed(buf);
+      };
+      const onEnd = (): void => {
+        if (buf.length > 0) succeed(buf);
+        else fail(new Error('socket closed before response'));
+      };
+      const timer = setTimeout(() => fail(new Error('read timeout')), this.timeoutMs);
 
       socket.setEncoding('utf8');
-      socket.on('data', (chunk) => {
-        buf += chunk;
-        const nl = buf.indexOf('\n');
-        if (nl !== -1) {
-          clearTimeout(timer);
-          resolve(buf.slice(0, nl));
-        }
-      });
-      socket.on('end', () => {
-        clearTimeout(timer);
-        if (buf.length > 0) resolve(buf);
-        else reject(new Error('socket closed before response'));
-      });
-      socket.on('error', (err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
+      socket.on('data', onData);
+      socket.on('end', onEnd);
+      socket.on('error', fail);
       socket.write(payload + '\n');
     });
   }
 
-  private parseResponse(raw: string): GuardResponse | null {
+  /**
+   * The reply as a GuardResponse, or null when any field, or any field of
+   * any violation, is not what the wire shape allows. `contentLength` is
+   * the length of the content sent, which bounds the violations' offsets.
+   */
+  private parseResponse(raw: string, contentLength: number): GuardResponse | null {
     try {
       const parsed = JSON.parse(raw) as Partial<GuardResponse>;
       if (
@@ -175,8 +215,11 @@ export class GuardClient {
         typeof parsed.verdict !== 'string' ||
         !['CLEAN', 'VIOLATION', 'DENY'].includes(parsed.verdict) ||
         !Array.isArray(parsed.violations) ||
+        !parsed.violations.every((entry) => isValidViolation(entry, contentLength)) ||
         typeof parsed.modelVersion !== 'string' ||
-        typeof parsed.latencyMs !== 'number'
+        parsed.modelVersion.length === 0 ||
+        !isFiniteNumber(parsed.latencyMs) ||
+        parsed.latencyMs < 0
       ) {
         return null;
       }
@@ -188,11 +231,11 @@ export class GuardClient {
 
   private toClassifierResult(response: GuardResponse): ClassifierResult {
     const violations: Violation[] = response.violations.map((v) => ({
-      type: typeof v.type === 'string' ? v.type : 'GUARD',
+      type: v.type,
       value: '***GUARD***',
-      start: typeof v.start === 'number' ? v.start : 0,
-      end: typeof v.end === 'number' ? v.end : 0,
-      confidence: typeof v.confidence === 'number' ? v.confidence : 0,
+      start: v.start,
+      end: v.end,
+      confidence: v.confidence,
       classifier: 'guard',
     }));
     return {
@@ -201,4 +244,48 @@ export class GuardClient {
       violations,
     };
   }
+}
+
+function assertSocketPath(value: unknown): void {
+  if (value === undefined || (typeof value === 'string' && value !== '')) return;
+  throw new TypeError(`GuardClient: socketPath must be a non-empty string (got ${describe(value)})`);
+}
+
+function assertTimeoutMs(value: unknown): void {
+  if (value === undefined || (isFiniteNumber(value) && value > 0)) return;
+  throw new TypeError(
+    `GuardClient: timeoutMs must be a finite number above 0 (got ${describe(value)})`,
+  );
+}
+
+/** A refused option value, as the error message shows it. */
+function describe(value: unknown): string {
+  if (typeof value === 'string') return showString(value, '"');
+  if (typeof value === 'number') return String(value);
+  return value === null ? 'null' : typeof value;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isWholeNumber(value: unknown): value is number {
+  return Number.isInteger(value);
+}
+
+/** Whether one entry of a reply's `violations` has every field in range. */
+function isValidViolation(entry: unknown, contentLength: number): boolean {
+  if (typeof entry !== 'object' || entry === null) return false;
+  const { type, confidence, start, end } = entry as Record<string, unknown>;
+  return (
+    NON_EMPTY_ATTACK_CLASSES.has(type as NanoMindAttackClass) &&
+    isFiniteNumber(confidence) &&
+    confidence >= 0 &&
+    confidence <= 1 &&
+    isWholeNumber(start) &&
+    isWholeNumber(end) &&
+    start >= 0 &&
+    start <= end &&
+    end <= contentLength
+  );
 }

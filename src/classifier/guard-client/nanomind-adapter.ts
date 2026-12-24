@@ -40,10 +40,10 @@ import { readTestOverride } from './test-overrides';
 
 /**
  * The four non-empty AttackClass values. Used to validate that a
- * response's `attackClass` is a member of the canonical enum and to
- * gate the CLEAN-vs-VIOLATION mapping.
+ * response's `attackClass` is a member of the canonical enum. The socket
+ * client in `./index.ts` checks each violation's `type` against it too.
  */
-const NON_EMPTY_ATTACK_CLASSES: ReadonlySet<NanoMindAttackClass> = new Set([
+export const NON_EMPTY_ATTACK_CLASSES: ReadonlySet<NanoMindAttackClass> = new Set([
   'exfiltration_pattern',
   'prompt_injection',
   'tool_misuse',

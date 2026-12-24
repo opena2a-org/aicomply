@@ -160,7 +160,10 @@ skipped and only the regex layer runs.
 
 - Run the daemon as a separate user.
 - Socket / port permissions: `chmod 0600` on the IPC path; bind HTTP
-  to `127.0.0.1` only (the daemon already enforces this).
+  to `127.0.0.1` only (the daemon already enforces this). The socket
+  client, `GuardClient`, has no default path: apart from the
+  `MOCK_GUARD_SOCKET` override for tests and local development, it
+  connects only to a `socketPath` the caller passes.
 - Pin the daemon version (`@nanomind/daemon@0.3.0`) — a daemon at a
   different wire-format version will fail validation and fall back
   silently. There is no automatic upgrade signaling today.

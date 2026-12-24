@@ -14,7 +14,7 @@ const result = await comply({ content: agentInput, guardOptions: { baseUrl: 'htt
 const session = await ClassificationSession.create({ guardOptions: { baseUrl: 'http://10.0.0.5:47200' } });
 ```
 
-`guardOptions` also takes `timeoutMs` (default 5000) and `agentId`, and is the same object `classifyWithNanoMindDaemon(content, options)` accepts. The `MOCK_NANOMIND_URL` and `MOCK_GUARD_SOCKET` overrides are for tests and local development: they are honoured only when `NODE_ENV` is `test` or `development` and ignored otherwise, including when `NODE_ENV` is unset.
+`guardOptions` also takes `timeoutMs` (default 5000) and `agentId`, and is the same object `classifyWithNanoMindDaemon(content, options)` accepts. The `MOCK_NANOMIND_URL` and `MOCK_GUARD_SOCKET` overrides are for tests and local development: they are honoured only when `NODE_ENV` is `test` or `development` and ignored otherwise, including when `NODE_ENV` is unset. The socket client, `GuardClient`, has no default path: apart from the `MOCK_GUARD_SOCKET` override, it connects only to a `socketPath` the caller passes.
 
 If the daemon is not installed, not running, or unreachable, aicomply silently falls back to regex-only - the v1.0 behavior. The Guard is a defense-in-depth layer, not a gate.
 
