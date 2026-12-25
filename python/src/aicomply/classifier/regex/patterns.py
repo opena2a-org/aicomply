@@ -39,8 +39,12 @@ class PatternMatch:
     pattern_id: str
     type: PatternType
     value: str
+    #: Start of the whole match, which for some patterns is a label such as ``api_key=``.
     start: int
     end: int
+    #: Start of ``value`` in the content: ``start``, or a later position when a
+    #: label stands before the value.
+    value_start: int
     confidence: float
 
 
@@ -105,6 +109,7 @@ def scan_patterns(content: str) -> list[PatternMatch]:
                     value=captured,
                     start=match.start(),
                     end=match.start() + len(full_match),
+                    value_start=match.start(1) if group1 else match.start(),
                     confidence=pattern.confidence,
                 )
             )

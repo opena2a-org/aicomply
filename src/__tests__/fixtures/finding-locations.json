@@ -1,0 +1,218 @@
+{
+  "comment": "Where each finding is located, in both CLIs: at its value, not at the label before it. The input is before + the joined parts of value + after. Every value is FAKE. Read by src/__tests__/finding-location.test.ts and python/tests/test_finding_location.py.",
+  "cases": [
+    {
+      "name": "a key after api_key=",
+      "type": "CREDENTIAL",
+      "before": "api_key=",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 9
+    },
+    {
+      "name": "a quoted key after a label with spaces",
+      "type": "CREDENTIAL",
+      "before": "  secret_key : \"",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": "\"\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 17
+    },
+    {
+      "name": "a key on the line below its label",
+      "type": "CREDENTIAL",
+      "before": "api_key:\n  ",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 2,
+      "column": 3
+    },
+    {
+      "name": "an AWS secret access key",
+      "type": "CREDENTIAL",
+      "before": "aws_secret_access_key = ",
+      "value": [
+        "Zx9Qw8Er7Ty6Ui5Op4As",
+        "3Df2Zx9Qw8Er7Ty6Ui5O"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 25
+    },
+    {
+      "name": "a Bearer token",
+      "type": "CREDENTIAL",
+      "before": "Authorization: Bearer ",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 23
+    },
+    {
+      "name": "a Slack token after SLACK_TOKEN=",
+      "type": "CREDENTIAL",
+      "before": "SLACK_TOKEN=",
+      "value": [
+        "xoxb-",
+        "1234567890-",
+        "1234567890-",
+        "abcdefghijklABCDEFGHIJKL"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 13
+    },
+    {
+      "name": "a passport number",
+      "type": "PASSPORT",
+      "before": "Passport: ",
+      "value": [
+        "SW2323036"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 11
+    },
+    {
+      "name": "a medical record number",
+      "type": "MRN",
+      "before": "MRN: ",
+      "value": [
+        "L704K9"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 6
+    },
+    {
+      "name": "an NPI",
+      "type": "NPI",
+      "before": "NPI: ",
+      "value": [
+        "6928576605"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 6
+    },
+    {
+      "name": "a date of birth",
+      "type": "DOB",
+      "before": "DOB: ",
+      "value": [
+        "1984-03-07"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 6
+    },
+    {
+      "name": "a date of birth on the line below its label",
+      "type": "DOB",
+      "before": "name,dob\n",
+      "value": [
+        "1984-03-07"
+      ],
+      "after": ",Ann Lee\n",
+      "view": "normalized",
+      "line": 2,
+      "column": 1
+    },
+    {
+      "name": "a date of birth after an emoji",
+      "type": "DOB",
+      "before": "\ud83d\ude00 DOB: ",
+      "value": [
+        "1984-03-07"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "a date of birth after a zero-width space",
+      "type": "DOB",
+      "before": "DOB: \u200b",
+      "value": [
+        "1984-03-07"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 7
+    },
+    {
+      "name": "a date of birth found in the compact view",
+      "type": "DOB",
+      "before": "DOB:                                             ",
+      "value": [
+        "1984-03-07"
+      ],
+      "after": "\n",
+      "view": "compact",
+      "line": 1,
+      "column": 50
+    },
+    {
+      "name": "an SSN after a word that is not part of the match",
+      "type": "SSN",
+      "before": "SSN ",
+      "value": [
+        "123-45-6789"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 5
+    },
+    {
+      "name": "a CUI marking",
+      "type": "CUI",
+      "before": "",
+      "value": [
+        "CUI//BASIC"
+      ],
+      "after": "\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 1
+    },
+    {
+      "name": "a date of birth in a Base64 run, located at the run",
+      "type": "DOB",
+      "before": "note ",
+      "value": [
+        "cGF0aWVudCBkb2I6IDE5",
+        "ODQtMDMtMDc="
+      ],
+      "after": "\n",
+      "view": "decoded-base64",
+      "line": 1,
+      "column": 6
+    }
+  ]
+}

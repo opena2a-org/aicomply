@@ -325,7 +325,8 @@ def test_known_negatives(text):
 
 def _match(value: str, start: int, end: int) -> PatternMatch:
     return PatternMatch(
-        pattern_id="ssn", type="SSN", value=value, start=start, end=end, confidence=0.95
+        pattern_id="ssn", type="SSN", value=value, start=start, end=end, value_start=start,
+        confidence=0.95,
     )
 
 
@@ -734,7 +735,7 @@ def test_the_violation_carries_the_pattern_id_and_to_dict_writes_it_after_the_ty
     for v in violations:
         assert list(v.to_dict()) == [
             "type", "patternId", "value", "start", "end", "confidence", "classifier",
-            "view", "originalStart", "originalEnd",
+            "view", "originalStart", "originalEnd", "originalValueStart",
         ]
         assert v.to_dict()["patternId"] == v.pattern_id
 

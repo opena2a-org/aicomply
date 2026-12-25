@@ -181,8 +181,8 @@ USAGE
 
 OPTIONS
   --json        Machine-readable JSON output (verdict + findings, values masked;
-                each finding carries its line and column in the input, and each
-                input its size in bytes and the layers that ran)
+                each finding carries the line and column its value starts at,
+                and each input its size in bytes and the layers that ran)
   --quiet, -q   Print only the verdict line (CLEAN / INCOMPLETE / VIOLATION / DENY);
                 --json takes precedence when both are given
   --help, -h    This help
@@ -739,7 +739,7 @@ function guardActive(result: ComplyResult): boolean {
   return result.classifierResults.guard !== undefined;
 }
 
-/** A finding's 1-based line and column in the original content of its input. */
+/** The 1-based line and column in the original content of its input where a finding's value starts. */
 export interface FindingLocation {
   line: number;
   column: number;
@@ -889,11 +889,13 @@ export function locate(
 
 /**
  * Only a pattern match comes from a content view and carries original
- * positions. For a decoded-base64 / decoded-url match those positions are the
- * enclosing encoded token, so that is what the location names.
+ * positions. The location is where the value starts, not the label some
+ * patterns read before it: the value is masked, so its place is what a reader
+ * has to find it by. For a decoded-base64 / decoded-url match the position is
+ * the enclosing encoded token, so that is what the location names.
  */
 function locateFinding(content: string, v: Violation): FindingLocation | undefined {
-  return v.view === undefined ? undefined : locate(content, v.originalStart);
+  return v.view === undefined ? undefined : locate(content, v.originalValueStart ?? v.originalStart);
 }
 
 interface LocatedFinding {

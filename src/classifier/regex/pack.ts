@@ -54,7 +54,7 @@ export interface PatternDefinition {
   id: string;
   /** The entry's `class`. */
   type: PatternType;
-  /** The entry's `source`, compiled with its `flags` plus the global flag. */
+  /** The entry's `source`, compiled with its `flags` plus `g` and `d`. */
   regex: RegExp;
   /** The entry's `context.confidence`. */
   confidence: number;
@@ -299,7 +299,9 @@ export function compilePack(bytes: Buffer): CompiledPack {
     checkMappingFields(id, entry);
 
     // Matching is a scan for every occurrence, so the global flag is always on.
-    const regex = compileRegex(`pattern ${id}`, entry.source, `g${entry.flags}`);
+    // `d` records where the captured value starts, which is not where the match
+    // starts when the pattern reads a label before the value.
+    const regex = compileRegex(`pattern ${id}`, entry.source, `dg${entry.flags}`);
     const definition: PatternDefinition = { id, type: klass as PatternType, regex, confidence };
     if (validate) definition.validate = validate;
     return definition;

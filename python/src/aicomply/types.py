@@ -35,6 +35,12 @@ class Violation:
     # has none (None). It names the pattern only and holds no part of the
     # matched value.
     pattern_id: str | None = None
+    # Position in the original content of the first character of the value.
+    # original_start is the start of the whole match, so for a pattern that
+    # reads a label before the value, such as ``api_key=`` or ``DOB:``, it
+    # points at the label and this points past it. For a decoded extraction it
+    # is the enclosing encoded token, as original_start is.
+    original_value_start: int | None = None
 
     def to_dict(self) -> dict:
         d: dict = {"type": self.type}
@@ -55,6 +61,8 @@ class Violation:
             d["originalStart"] = self.original_start
         if self.original_end is not None:
             d["originalEnd"] = self.original_end
+        if self.original_value_start is not None:
+            d["originalValueStart"] = self.original_value_start
         return d
 
 

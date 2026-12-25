@@ -210,8 +210,8 @@ USAGE
 
 OPTIONS
   --json        Machine-readable JSON output (verdict + findings, values masked;
-                each finding carries its line and column in the input, and each
-                input its size in bytes and the layers that ran)
+                each finding carries the line and column its value starts at,
+                and each input its size in bytes and the layers that ran)
   --quiet, -q   Print only the verdict line (CLEAN / VIOLATION / DENY);
                 --json takes precedence when both are given
   --help, -h    This help
@@ -622,9 +622,14 @@ def _locate(content: str, original_start: int | None) -> tuple[int, int] | None:
 
 def _locate_finding(content: str, v: Violation) -> tuple[int, int] | None:
     # Only a pattern match comes from a content view and carries original
-    # positions. For a decoded-base64 / decoded-url match those positions are
-    # the enclosing encoded token, so that is what the location names.
-    return None if v.view is None else _locate(content, v.original_start)
+    # positions. The location is where the value starts, not the label some
+    # patterns read before it: the value is masked, so its place is what a
+    # reader has to find it by. For a decoded-base64 / decoded-url match the
+    # position is the enclosing encoded token, so that is what it names.
+    if v.view is None:
+        return None
+    start = v.original_start if v.original_value_start is None else v.original_value_start
+    return _locate(content, start)
 
 
 def _in_input_order(

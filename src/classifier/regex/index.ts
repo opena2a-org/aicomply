@@ -88,15 +88,19 @@ export function classifyWithRegex(
     if (options?.originalAnchor !== undefined) {
       violation.originalStart = options.originalAnchor.start;
       violation.originalEnd = options.originalAnchor.end;
+      violation.originalValueStart = options.originalAnchor.start;
     } else if (options?.offsetMap !== undefined) {
       const startIdx = options.offsetMap[m.start];
       const lastInIndex = m.end - 1;
       const endIdx = options.offsetMap[lastInIndex];
       if (startIdx !== undefined) violation.originalStart = startIdx;
       if (endIdx !== undefined) violation.originalEnd = endIdx + 1;
+      const valueIdx = options.offsetMap[m.valueStart];
+      if (valueIdx !== undefined) violation.originalValueStart = valueIdx;
     } else {
       violation.originalStart = m.start;
       violation.originalEnd = m.end;
+      violation.originalValueStart = m.valueStart;
     }
 
     return violation;

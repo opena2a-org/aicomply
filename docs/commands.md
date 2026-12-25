@@ -129,6 +129,13 @@ characters, so such an input is not binary. `--json` gives a binary input as any
 
 ## Output
 
+Each finding is listed with the line and column at which its value starts, as in
+`line 1 col 9` for the key in `api_key=<key>`: the value is printed as `•••`, so its place
+is what finds it. A label before the value, such as `api_key=`, `DOB:` or `MRN`, is not
+part of the value. For a value found by decoding a Base64 or URL-encoded run, the place is
+the start of the encoded run. `--json` carries the same two numbers as `"line"` and
+`"column"`.
+
 The report lists the findings of an input in the order they appear in it, at most 50
 of them. When an input has more, one line after them counts the rest by type, the most
 frequent first:
