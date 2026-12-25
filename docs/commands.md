@@ -46,10 +46,11 @@ Verdict: VIOLATION  ·  1 finding across 2 inputs; 1 input could not be read. Bl
 
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
-came before the first byte or after many. The bytes received before the error are not
-the whole input, so they are not scanned and not counted. With `--quiet` the line on
-stderr is `aicomply: cannot read (stdin): the read ended with an error`, and when stdin
-was the only input the run ends on a usage error with that line.
+came before the first byte or after many. Reading a directory is such an error, so
+`aicomply scan - clean.txt < dir` lists stdin this way. The bytes received before the
+error are not the whole input, so they are not scanned and not counted. With `--quiet`
+the line on stderr is `aicomply: cannot read (stdin): the read ended with an error`, and
+when stdin was the only input the run ends on a usage error with that line.
 
 `--json` gives the file `"verdict": "UNREADABLE"`, `"bytes": null`, `"layers": []`,
 `"findings": []` and the reason as `"error"`. `--quiet` prints only the verdict, so
