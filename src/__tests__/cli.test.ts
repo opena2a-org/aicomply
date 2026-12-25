@@ -2301,6 +2301,70 @@ require.extensions['.ts'] = (module, filename) => {
     });
   });
 
+  // Node has no stream for a directory: its process.stdin ends at once without
+  // a read, so `aicomply scan - ok.txt < dir` listed stdin as EMPTY and exited
+  // 0. Only a real descriptor shows it, so the CLI runs in a child process.
+  // Windows cannot open a directory as a descriptor.
+  (process.platform === 'win32' ? describe.skip : describe)('a directory on stdin', () => {
+    const REASON = 'cannot read: the read ended with an error';
+    const MESSAGE = 'aicomply: cannot read (stdin): the read ended with an error\n';
+    let hook: string;
+    let clean: string;
+    let dirty: string;
+
+    beforeAll(() => {
+      hook = fixture('directory-stdin-hook.js', HOOK);
+      clean = fixture('directory-stdin-clean.txt', 'nothing sensitive here\n');
+      dirty = fixture('directory-stdin-dirty.txt', 'SSN 078-05-1120\n');
+    });
+
+    /** Runs the CLI as `aicomply <args> < path` does. */
+    function scanWithStdin(path: string, args: string[]) {
+      const fd = openSync(path, 'r');
+      try {
+        const child = spawnSync(process.execPath, ['-r', hook, CLI, ...args], {
+          env: ENV,
+          encoding: 'utf8',
+          stdio: [fd, 'pipe', 'pipe'],
+        });
+        return { code: child.status, out: child.stdout, err: child.stderr };
+      } finally {
+        closeSync(fd);
+      }
+    }
+
+    it('is UNREADABLE in the report beside a clean file, and the run exits 2', () => {
+      const { code, out, err } = scanWithStdin(dir, ['scan', '-', clean]);
+      expect({ code, err }).toEqual({ code: 2, err: '' });
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain('Verdict: INCOMPLETE  ·  no findings, but 1 input could not be read. ');
+      expect(out).not.toContain('EMPTY');
+    }, 60_000);
+
+    it('is UNREADABLE in --json, with the reason and no byte count', () => {
+      const { code, out, err } = scanWithStdin(dir, ['scan', '-', clean, '--json']);
+      expect({ code, err }).toEqual({ code: 2, err: '' });
+      expect(JSON.parse(out)).toMatchObject([
+        { source: clean, verdict: 'CLEAN' },
+        { source: '(stdin)', bytes: null, verdict: 'UNREADABLE', error: REASON },
+      ]);
+    }, 60_000);
+
+    it('is named on stderr with --quiet, and a flagged file still decides the exit', () => {
+      expect(scanWithStdin(dir, ['scan', '-', clean, '-q'])).toEqual({ code: 2, out: 'INCOMPLETE\n', err: MESSAGE });
+      expect(scanWithStdin(dir, ['scan', '-', dirty, '-q'])).toEqual({ code: 1, out: 'VIOLATION\n', err: MESSAGE });
+    }, 60_000);
+
+    it('ends on a usage error that says the read failed when it is the only input', () => {
+      expect(scanWithStdin(dir, ['scan'])).toEqual({ code: 2, out: '', err: MESSAGE });
+    }, 60_000);
+
+    it('leaves a regular file and /dev/null on stdin read as before', () => {
+      expect(scanWithStdin(dirty, ['scan', '-', clean, '-q'])).toEqual({ code: 1, out: 'VIOLATION\n', err: '' });
+      expect(scanWithStdin(devNull, ['scan', '-', clean, '-q'])).toEqual({ code: 0, out: 'CLEAN\n', err: '' });
+    }, 60_000);
+  });
+
   describe('a pattern the regex engine cannot run on the input', () => {
     /** Make pack pattern `id` throw from its regex, as the engine does when it cannot run it. */
     function failPattern(id: string): void {

@@ -22,7 +22,7 @@
 
 import { constants as bufferConstants } from 'buffer';
 import { StringDecoder } from 'string_decoder';
-import { fstatSync, readFileSync, statSync, type Stats } from 'fs';
+import { createReadStream, fstatSync, readFileSync, statSync, type Stats } from 'fs';
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
@@ -274,26 +274,46 @@ function exitCode(overall: InputVerdict): 0 | 1 | 2 {
 type StdinRead = { failed: false; data: Buffer } | { failed: true };
 
 /**
+ * The stream that reads descriptor 0. For a kind of descriptor Node has no
+ * stream for, `process.stdin` is a placeholder that ends at once without a
+ * read, so a directory would pass for an empty input. A directory and a block
+ * device are read from the descriptor itself, which gives the error or the
+ * bytes the system has for it.
+ */
+function stdinStream(): NodeJS.ReadableStream {
+  let stats: Stats;
+  try {
+    stats = fstatSync(0);
+  } catch {
+    return process.stdin;
+  }
+  return stats.isDirectory() || stats.isBlockDevice()
+    ? createReadStream('', { fd: 0, autoClose: false })
+    : process.stdin;
+}
+
+/**
  * Reads stdin to its end. An error is not the end of the stream: it gives
  * `failed`, whether it came before the first byte or after many. The first
  * of `end` and `error` settles the read; an event that follows it changes
  * nothing.
  */
 function readStdin(): Promise<StdinRead> {
+  const stdin = stdinStream();
   return new Promise((resolve) => {
     let chunks: Buffer[] = [];
     let settled = false;
-    process.stdin.on('data', (chunk: Buffer) => {
+    stdin.on('data', (chunk: Buffer) => {
       if (!settled) chunks.push(chunk);
     });
-    process.stdin.on('end', () => {
+    stdin.on('end', () => {
       if (settled) return;
       settled = true;
       resolve({ failed: false, data: Buffer.concat(chunks) });
     });
     // The listener stays after the read is settled, so a second error is
     // not thrown as an event nothing listens for.
-    process.stdin.on('error', () => {
+    stdin.on('error', () => {
       if (settled) return;
       settled = true;
       chunks = [];
