@@ -31,7 +31,7 @@ import { basename, dirname, join } from 'path';
 import { ClassificationSession } from '..';
 import { PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS } from '../classifier/regex/patterns';
-import { comply, GuardClient, loadPolicyPack, scanPatterns, SessionVault } from '../index';
+import { classifyDualLayer, comply, GuardClient, loadPolicyPack, scanPatterns, SessionVault } from '../index';
 import type { PolicyPack } from '../types';
 
 const ROOT = join(__dirname, '..', '..');
@@ -594,12 +594,24 @@ describe('2.3.0 release notes', () => {
 
     it.each([
       ["`new GuardClient({ socketPath: '' })`", { socketPath: '' }],
-      ['`new GuardClient({ socketPath: null })`', { socketPath: null as unknown as string }],
       ['`new GuardClient({ timeoutMs: 0 })`', { timeoutMs: 0 }],
     ])('%s is refused with the message the notes quote', (cell, options) => {
       const error = thrownBy(() => new GuardClient(options));
       expect(error).toBeInstanceOf(TypeError);
       expect(row(section(HEADING), cell)[2]).toBe(`\`${error.message}\``);
+    });
+
+    it('has no path when its caller passes a socketPath of null', () => {
+      const before = process.env.MOCK_GUARD_SOCKET;
+      delete process.env.MOCK_GUARD_SOCKET;
+      try {
+        const client = new GuardClient({ socketPath: null as unknown as string });
+        expect(row(section(HEADING), '`new GuardClient({ socketPath: null }).getSocketPath()`')[2]).toBe(
+          `\`${client.getSocketPath()}\``,
+        );
+      } finally {
+        if (before !== undefined) process.env.MOCK_GUARD_SOCKET = before;
+      }
     });
 
     it('has no path, no Guard and no result when its caller names no path', async () => {
@@ -647,6 +659,100 @@ describe('2.3.0 release notes', () => {
         expect(error).toBeInstanceOf(TypeError);
         expect(row(section(HEADING), cell)[2]).toBe(`\`${error.message}\``);
       }
+    });
+  });
+
+  // SECURITY.md says a minor keeps existing exports backwards-compatible.
+  // 2.3.0 does not, so the three documents say so in the same words, and the
+  // calls the notes list as answered are answered.
+  describe('compatibility with 2.2.3', () => {
+    const HEADING = '## An option given as `null` is read as not set';
+    const CONTENT = 'My SSN is 123-45-6789.';
+    const NULL = null as never;
+    const flat = (text: string): string => text.replace(/\s+/g, ' ');
+    const security = (): string => readFileSync(join(ROOT, 'SECURITY.md'), 'utf8');
+    const shown = async (result: ReturnType<typeof comply>): Promise<string> => {
+      const { verdict, violations } = await result;
+      return `\`${verdict} [${violations.map((v) => v.type).join(', ')}]\``;
+    };
+    const session = (options?: Parameters<typeof ClassificationSession.create>[0]): Promise<ClassificationSession> =>
+      ClassificationSession.create({ baseUrl: 'http://127.0.0.1:1', ...options });
+
+    const ANSWERED: Array<[string, () => Promise<string>]> = [
+      ['`comply({ content }, { policyPack: null })`', () => shown(comply({ content: CONTENT }, { policyPack: NULL }))],
+      ['`classifyDualLayer(content, { policyPack: null })`', () => shown(classifyDualLayer(CONTENT, { policyPack: NULL }))],
+      ['`comply({ content, guardOptions: null })`', () => shown(comply({ content: CONTENT, guardOptions: NULL }))],
+      ['`comply({ content }, { guardOptions: null })`', () => shown(comply({ content: CONTENT }, { guardOptions: NULL }))],
+      ['`classifyDualLayer(content, { guardOptions: null })`', () => shown(classifyDualLayer(CONTENT, { guardOptions: NULL }))],
+      ['`comply({ content, sourcePackage: null })`', () => shown(comply({ content: CONTENT, sourcePackage: NULL }))],
+      ['`comply({ content }, { sourcePackage: null })`', () => shown(comply({ content: CONTENT }, { sourcePackage: NULL }))],
+      ['`classifyDualLayer(content, { sourcePackage: null })`', () => shown(classifyDualLayer(CONTENT, { sourcePackage: NULL }))],
+      [
+        '`session.comply({ content, guardOptions: null, sourcePackage: null })`, on a session from `ClassificationSession.create({ guardOptions: null })`',
+        async () =>
+          shown((await session({ guardOptions: NULL })).comply({ content: CONTENT, guardOptions: NULL, sourcePackage: NULL })),
+      ],
+      [
+        '`session.comply({ content }, { policyPack: null, guardOptions: null, sourcePackage: null })`',
+        async () =>
+          shown((await session()).comply({ content: CONTENT }, { policyPack: NULL, guardOptions: NULL, sourcePackage: NULL })),
+      ],
+      ['`loadPolicyPack(null)`', async () => (loadPolicyPack(NULL) === loadPolicyPack() ? 'the default pack' : 'another pack')],
+      [
+        '`new GuardClient({ socketPath: null })`',
+        async () => `no error, with ${new GuardClient({ socketPath: NULL }).getSocketPath() === undefined ? 'no path' : 'a path'}`,
+      ],
+      ['`new GuardClient({ timeoutMs: null })`', async () => (new GuardClient({ timeoutMs: NULL }) ? 'no error' : '')],
+    ];
+
+    it('list every call the table gives, and no other', () => {
+      expect(rows(section(HEADING)).map((cells) => cells[0])).toEqual(ANSWERED.map(([cell]) => cell));
+    });
+
+    it.each(ANSWERED)('give %s the result the call has', async (cell, call) => {
+      const before = process.env.MOCK_GUARD_SOCKET;
+      delete process.env.MOCK_GUARD_SOCKET;
+      try {
+        expect(row(section(HEADING), cell)[2]).toBe(await call());
+      } finally {
+        if (before !== undefined) process.env.MOCK_GUARD_SOCKET = before;
+      }
+    });
+
+    it('quote the TypeError of each place where null is still refused', async () => {
+      const text = flat(section(HEADING));
+      const refused: Array<Promise<unknown>> = [
+        comply({ content: 'hello', sourcePackage: NULL, onRegistryUnknown: 'deny' }),
+        comply({ content: CONTENT, policyPack: NULL }),
+        comply({ content: NULL }),
+      ];
+      for (const call of refused) {
+        const error = await call.then(() => undefined, (err: unknown) => err);
+        expect(error).toBeInstanceOf(TypeError);
+        expect(text).toContain(`\`${(error as Error).message}\``);
+      }
+      await expect(comply({ content: 'hello', useGuard: NULL })).rejects.toThrow(TypeError);
+      await expect(comply({ content: 'hello', onRegistryUnknown: NULL })).rejects.toThrow(TypeError);
+      expect(text).toContain('`useGuard: null` and `onRegistryUnknown: null`');
+    });
+
+    it('say before the first section that this minor is not backwards-compatible, in the words of SECURITY.md', () => {
+      const intro = flat(notes().slice(0, notes().indexOf('\n## ')));
+      expect(intro).toContain('2.3.0 is a minor release, and it is not backwards-compatible with 2.2.3.');
+      const quoted = /says of a minor that "([^"]+)"/.exec(intro)?.[1];
+      expect(quoted).toBeDefined();
+      expect(security()).toContain(`${quoted}.`);
+      expect(intro).toContain('https://github.com/opena2a-org/aicomply/blob/main/SECURITY.md#supported-versions');
+      expect(security()).toMatch(/^## Supported versions$/m);
+    });
+
+    it('are named by SECURITY.md and STATUS.md as the migration note of a minor that breaks the minor rule', () => {
+      const versions = flat(security().split(/^## /m).find((part) => part.startsWith('Supported versions')) as string);
+      expect(versions).toContain('`2.3.0` is a minor that does not keep to the minor rule.');
+      expect(versions).toContain('[release notes](./docs/releases/2.3.0.md) are its migration note');
+      const status = readFileSync(join(ROOT, 'STATUS.md'), 'utf8');
+      expect(status).toContain('2.3.0 departs from that: it is a minor with breaking changes');
+      expect(status).toContain('[release notes](./docs/releases/2.3.0.md) are the migration note');
     });
   });
 

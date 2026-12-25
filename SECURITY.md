@@ -25,6 +25,14 @@ Starting at `1.0.0`, `@opena2a/aicomply` follows [semantic versioning](https://s
 - **Major** (`x.0.0`): breaking changes to `comply()` / `ClassificationSession` /
   result shape, accompanied by a migration note in the release.
 
+`2.3.0` is a minor that does not keep to the minor rule. It is not
+backwards-compatible with `2.2.3`: calls and CLI commands that worked on
+`2.2.3` give another result on `2.3.0`, and some of them throw. Its
+[release notes](./docs/releases/2.3.0.md) are its migration note: they set
+what `2.2.3` did beside what `2.3.0` does. Move from `2.2.x` to `2.3.0` as
+you would move to a major, with those notes read first. The minor rule
+applies to every minor after `2.3.0`.
+
 Security fixes target the **latest two minor lines** for 90 days after a new
 minor ships, and the latest major line indefinitely. Pre-1.0 lines (`0.x`)
 are no longer supported as of `1.0.0`. In production, pin the exact version
@@ -34,6 +42,8 @@ Breaking changes are announced in the release notes of the major that
 introduces them, starting with the `0.x` -> `1.0.0` transition note. Each
 later major, such as `2.0.0`, lists its breaking changes in its own release
 notes on the [releases page](https://github.com/opena2a-org/aicomply/releases).
+The breaking changes of `2.3.0`, a minor, are in
+[its release notes](./docs/releases/2.3.0.md).
 
 ## What this package is and isn't
 

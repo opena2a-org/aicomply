@@ -139,14 +139,13 @@ describe('GuardClient', () => {
   it.each([
     ['', '""'],
     [42, '42'],
-    [null, 'null'],
   ])('rejects a socketPath of %p', (socketPath, shown) => {
     const create = () => new GuardClient({ socketPath: socketPath as string });
     expect(create).toThrow(TypeError);
     expect(create).toThrow(`GuardClient: socketPath must be a non-empty string (got ${shown})`);
   });
 
-  it.each([[0], [-1], [NaN], [Infinity], ['50'], [null]])('rejects a timeoutMs of %p', (timeoutMs) => {
+  it.each([[0], [-1], [NaN], [Infinity], ['50']])('rejects a timeoutMs of %p', (timeoutMs) => {
     const create = () => new GuardClient({ timeoutMs: timeoutMs as number });
     expect(create).toThrow(TypeError);
     expect(create).toThrow('GuardClient: timeoutMs must be a finite number above 0');

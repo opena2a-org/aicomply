@@ -127,8 +127,8 @@ describe('comply({ guardOptions })', () => {
       "comply: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got string",
     );
     await expect(
-      comply({ content: 'hello world', guardOptions: null } as unknown as ComplyOptions),
-    ).rejects.toThrow(/got null$/);
+      comply({ content: 'hello world', guardOptions: ['http://10.0.0.5:47200'] } as unknown as ComplyOptions),
+    ).rejects.toThrow(/got array$/);
   });
 
   it('rejects a guardOptions on the second parameter that is not an object, before any Guard request', async () => {
@@ -140,8 +140,8 @@ describe('comply({ guardOptions })', () => {
       "comply: dualLayerOptions.guardOptions must be an object like { baseUrl: 'http://host:port' }, got string",
     );
     await expect(
-      comply({ content: 'hello world' }, { guardOptions: null } as unknown as DualLayerOptions),
-    ).rejects.toThrow(/got null$/);
+      comply({ content: 'hello world' }, { guardOptions: 47200 } as unknown as DualLayerOptions),
+    ).rejects.toThrow(/got number$/);
     // Empty content returns before the Guard step; the mistake is reported all the same.
     await expect(comply({ content: '' }, bad)).rejects.toThrow(TypeError);
     expect(adapter).not.toHaveBeenCalled();
@@ -174,8 +174,8 @@ describe('ClassificationSession guardOptions', () => {
       "ClassificationSession.create: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got string",
     );
     await expect(
-      ClassificationSession.create({ guardOptions: null } as unknown as ClassificationSessionOptions),
-    ).rejects.toThrow(/got null$/);
+      ClassificationSession.create({ guardOptions: 47200 } as unknown as ClassificationSessionOptions),
+    ).rejects.toThrow(/got number$/);
     expect(RegistryIntelligenceCache.prototype.warm).not.toHaveBeenCalled();
   });
 

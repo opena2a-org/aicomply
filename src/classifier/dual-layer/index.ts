@@ -142,18 +142,25 @@ export function assertRegistryUnknownAction(
 
 /**
  * Reject a sourcePackage that is set but not a string. Read as unset, a
- * JavaScript caller's null or number would skip the Registry lookup that
- * onRegistryUnknown was set to fail closed on.
+ * JavaScript caller's number would skip the Registry lookup that
+ * onRegistryUnknown was set to fail closed on. null is read as not set, as
+ * undefined is and as 2.2.3 read it, unless the call sets onRegistryUnknown
+ * (`failsClosed`), an option 2.2.3 did not have: there null is rejected too,
+ * so a name that is missing cannot skip the lookup the caller asked to fail
+ * closed on.
  */
-export function assertSourcePackage(value: unknown): asserts value is string | undefined {
-  if (value !== undefined && typeof value !== 'string') {
-    const got = value === null ? 'null' : typeof value;
-    throw new TypeError(`sourcePackage must be a string (got ${got})`);
-  }
+export function assertSourcePackage(
+  value: unknown,
+  failsClosed = false,
+): asserts value is string | null | undefined {
+  if (value === undefined || typeof value === 'string') return;
+  if (value === null && !failsClosed) return;
+  throw new TypeError(`sourcePackage must be a string (got ${value === null ? 'null' : typeof value})`);
 }
 
 /**
- * Reject a guardOptions that is set but not an object. A misplaced URL string
+ * Reject a guardOptions that is set (not null or undefined) but not an
+ * object. A misplaced URL string
  * (guardOptions: 'http://...') would otherwise be read as an object with no
  * baseUrl and the default address used instead. `name` is how the error
  * refers to the value, e.g. 'comply: options.guardOptions'.
@@ -161,9 +168,10 @@ export function assertSourcePackage(value: unknown): asserts value is string | u
 export function assertGuardOptions(
   value: unknown,
   name: string,
-): asserts value is NanoMindAdapterOptions | undefined {
-  if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value))) {
-    const got = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+): asserts value is NanoMindAdapterOptions | null | undefined {
+  // null is "not set", as undefined is: 2.2.3 answered such a call.
+  if (value != null && (typeof value !== 'object' || Array.isArray(value))) {
+    const got = Array.isArray(value) ? 'array' : typeof value;
     throw new TypeError(`${name} must be an object like { baseUrl: 'http://host:port' }, got ${got}`);
   }
 }
@@ -172,7 +180,8 @@ export function assertGuardOptions(
 const MAX_LISTED_POLICY_PACK_PROBLEMS = 10;
 
 /**
- * Reject a policyPack that the policy step cannot apply: not an object, a
+ * Reject a policyPack that the policy step cannot apply: not an object (null
+ * and undefined are no pack, and are not rejected), a
  * `rules` that is not an array, or a rule that is not an object, has an
  * action other than DENY, REDACT or WARN (a lower-case 'deny' included) or,
  * unless it is a REDACT rule, which the step skips, has an id that is not a
@@ -189,8 +198,12 @@ const MAX_LISTED_POLICY_PACK_PROBLEMS = 10;
  * the message stays short whatever the size of the pack, and it names
  * validatePolicyConfig(), which lists every problem.
  */
-export function assertPolicyPack(value: unknown, name: string): asserts value is PolicyPack | undefined {
-  if (value === undefined) return;
+export function assertPolicyPack(
+  value: unknown,
+  name: string,
+): asserts value is PolicyPack | null | undefined {
+  // null is "no pack", as undefined is: 2.2.3 answered such a call.
+  if (value == null) return;
   const { messages, total } = policyStepProblems(value, MAX_LISTED_POLICY_PACK_PROBLEMS);
   if (total > 0) {
     const rest = total - messages.length;
@@ -238,7 +251,7 @@ function applyRegistry<T extends ClassifiedResult>(
   // A caller who set onRegistryUnknown gets it for a source package with no
   // cache to look it up in as well: that lookup is an error, not a skipped
   // check. The same holds for an empty name, which no Registry entry has.
-  if (options?.sourcePackage === undefined || !(options.registryCache || options.onRegistryUnknown)) {
+  if (options?.sourcePackage == null || !(options.registryCache || options.onRegistryUnknown)) {
     return base;
   }
   const assembled = options.riskContext !== undefined
@@ -283,7 +296,7 @@ export async function classifyDualLayer(
     );
   }
   assertRegistryUnknownAction(options?.onRegistryUnknown);
-  assertSourcePackage(options?.sourcePackage);
+  assertSourcePackage(options?.sourcePackage, options?.onRegistryUnknown !== undefined);
   assertGuardOptions(options?.guardOptions, 'classifyDualLayer: options.guardOptions');
   assertPolicyPack(options?.policyPack, 'classifyDualLayer: options.policyPack');
 
@@ -305,7 +318,7 @@ export async function classifyDualLayer(
     // to the daemon address, so `useGuard: false` skips it entirely.
     const guardResult = options?.useGuard === false
       ? null
-      : await classifyWithNanoMindDaemon(content, options?.guardOptions);
+      : await classifyWithNanoMindDaemon(content, options?.guardOptions ?? undefined);
 
     const allViolations: Violation[] = [...regexResult.violations];
     if (guardResult) {
