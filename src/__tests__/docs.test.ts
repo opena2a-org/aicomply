@@ -14,7 +14,10 @@
  * names the package that is not listed as the one without a fleet signal and
  * does not say the threshold does not apply against the production Registry.
  * Their list of the policy packs 2.3.0 rejects holds the message comply()
- * gives for one of them.
+ * gives for one of them. They say for each 2.2.3 result whether the published
+ * package was run or the source at the tag was read, name no other package,
+ * and their examples for the normalize stage, the pattern rules, the socket
+ * Guard client, the session vault and loadPolicyPack() give what they state.
  */
 
 import { execFileSync } from 'child_process';
@@ -22,7 +25,8 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, join } from 'path';
 import { ClassificationSession } from '..';
-import { comply } from '../index';
+import { PATTERNS } from '../classifier/regex/patterns';
+import { comply, GuardClient, loadPolicyPack, scanPatterns, SessionVault } from '../index';
 import type { PolicyPack } from '../types';
 
 const ROOT = join(__dirname, '..', '..');
@@ -325,6 +329,42 @@ describe('2.3.0 release notes', () => {
   const notes = () => readFileSync(join(ROOT, 'docs', 'releases', '2.3.0.md'), 'utf8');
   const headings = () => notes().split('\n').filter((line) => line.startsWith('## '));
 
+  /** The text under a `## ` or `### ` heading, up to the next heading of its level or above. */
+  function section(heading: string): string {
+    const lines = notes().split('\n');
+    const start = lines.indexOf(heading);
+    if (start === -1) throw new Error(`the notes have no heading "${heading}"`);
+    const level = heading.indexOf(' ');
+    const end = lines.findIndex((line, i) => i > start && /^#+ /.test(line) && line.indexOf(' ') <= level);
+    return lines.slice(start + 1, end === -1 ? undefined : end).join('\n');
+  }
+
+  /** The cells of each row of the tables in `text`, header rows left out. */
+  function rows(text: string): string[][] {
+    const lines = text.split('\n');
+    const isDelimiter = (line = ''): boolean => /^\|[\s|-]+$/.test(line);
+    return lines
+      .filter((line, i) => line.startsWith('|') && !isDelimiter(line) && !isDelimiter(lines[i + 1]))
+      .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  }
+
+  /** The row of `text` whose first cell is `first`. */
+  function row(text: string, first: string): string[] {
+    const found = rows(text).filter((cells) => cells[0] === first);
+    if (found.length !== 1) throw new Error(`${found.length} rows of the notes start with ${first}`);
+    return found[0];
+  }
+
+  /** What `call` throws. */
+  function thrownBy(call: () => unknown): Error {
+    try {
+      call();
+    } catch (err) {
+      return err as Error;
+    }
+    throw new Error('the call did not throw');
+  }
+
   it('list the TypeError a session now throws for a number, with its message', async () => {
     // The Registry address refuses connections, so warming the cache stays local.
     const session = await ClassificationSession.create({ baseUrl: 'http://127.0.0.1:1' });
@@ -341,14 +381,201 @@ describe('2.3.0 release notes', () => {
     expect(section).toContain((error as TypeError).message);
   });
 
-  it('name in their opening every Node.js version they give, and say the run head and day are not recorded', () => {
+  it('name in their opening every Node.js version they give, the day of the runs and the commit', () => {
     const text = notes();
     const opening = text.slice(0, text.indexOf('\n## '));
     const versions = [...new Set([...text.matchAll(/Node\.js\s+(v\d+\.\d+\.\d+)/g)].map((m) => m[1]))];
     expect(versions.length).toBeGreaterThan(0);
     for (const version of versions) expect(opening).toMatch(new RegExp(`Node\\.js\\s+${version.replace(/\./g, '\\.')}`));
-    expect(opening).toMatch(/five\s+of\s+the\s+2\.2\.3\s+results/);
-    expect(opening).toMatch(/do\s+not\s+record\s+the\s+head\s+commit\s+or\s+the\s+day/);
+    expect(opening).toMatch(/on\s+\d{4}-\d{2}-\d{2}\s+under/);
+    expect(opening).toMatch(/at\s+commit\s+`[0-9a-f]{7,40}`/);
+  });
+
+  const RUN = /\(run\b|\(2\.2\.3: run\)/;
+  const READ = /read\s+from\s+the\s+source\s+at\s+the\s+`v2\.2\.3`\s+tag/;
+
+  it('say in each table row whether its 2.2.3 result was run or read from the source', () => {
+    const lines = notes().split('\n');
+    let checked = 0;
+    lines.forEach((line, i) => {
+      if (!/^\|[\s|-]+$/.test(line)) return;
+      const column = lines[i - 1].split('|').findIndex((cell) => cell.trim() === '2.2.3');
+      if (column === -1) return;
+      for (let k = i + 1; lines[k]?.startsWith('|'); k += 1) {
+        const cell = lines[k].split('|')[column].trim();
+        expect({ line: k + 1, cell, said: / \(run\)$/.test(cell) || READ.test(cell) }).toMatchObject({ said: true });
+        checked += 1;
+      }
+    });
+    expect(checked).toBeGreaterThan(80);
+  });
+
+  it('say in each paragraph and list item that gives a 2.2.3 result how it was obtained', () => {
+    const text = notes();
+    const blocks = text
+      .slice(text.indexOf('\n## '))
+      .replace(/^```[\s\S]*?^```$/gm, '')
+      .split(/\n\n|\n(?=- )/)
+      .map((block) => block.trim())
+      .filter((block) => block.includes('2.2.3') && !/^[|#]/.test(block))
+      // The span of README versions that gave a line is no result of a run.
+      .filter((block) => block.replace(/from\s+2\.1\.0\s+to\s+2\.2\.3/g, '').includes('2.2.3'));
+    expect(blocks.length).toBeGreaterThan(40);
+    for (const block of blocks) {
+      expect({ block, said: RUN.test(block) || READ.test(block) }).toEqual({ block, said: true });
+    }
+  });
+
+  it('describe the npm package alone', () => {
+    expect(notes()).not.toMatch(/python|pypi/i);
+  });
+
+  describe('soft hyphens and short URL-encoded runs', () => {
+    const HEADING = '## Soft hyphens and short URL-encoded runs that 2.3.0 reads';
+    const EXAMPLES: Array<[string, string, string, string[]]> = [
+      [
+        '`123-45-6789` with a soft hyphen, U+00AD, after each of the first three digits',
+        '1\u{00AD}2\u{00AD}3\u{00AD}-45-6789',
+        'VIOLATION',
+        ['SSN normalized'],
+      ],
+      ['`ssn=123%2D45%2D6789`', 'ssn=123%2D45%2D6789', 'VIOLATION', ['SSN decoded-url']],
+      ['`a%20b%20c`', 'a%20b%20c', 'CLEAN', []],
+    ];
+
+    it.each(EXAMPLES)('give %s the verdict comply() gives', async (cell, content, verdict, found) => {
+      const result = await comply({ content, useGuard: false });
+      expect(result.verdict).toBe(verdict);
+      expect(result.violations.map((v) => `${v.type} ${v.view}`)).toEqual(found);
+      expect(row(section(HEADING), cell)[2]).toBe(`\`${verdict}\`, exit ${verdict === 'CLEAN' ? 0 : 1}`);
+    });
+  });
+
+  describe('pattern rules', () => {
+    const HEADING = '## Environment references and padded values that 2.3.0 reports';
+    const cases = new Map(
+      readFileSync(join(ROOT, 'pack', 'conformance', 'regressions.jsonl'), 'utf8')
+        .split('\n')
+        .filter((line) => line !== '')
+        .map((line) => JSON.parse(line) as { id: string; input: string })
+        .map(({ id, input }) => [id, input]),
+    );
+
+    /** Whether a finding of `input` is the match of rule `id`: its type, confidence and captured value. */
+    function reportedUnder(id: string, input: string): boolean {
+      const pattern = PATTERNS.find((p) => p.id === id);
+      if (pattern === undefined) throw new Error(`the pack has no rule ${id}`);
+      const captured = [...input.matchAll(new RegExp(pattern.regex.source, pattern.regex.flags))].map((m) => m[1]);
+      return scanPatterns(input).some(
+        (m) => m.type === pattern.type && m.confidence === pattern.confidence && captured.includes(m.value),
+      );
+    }
+
+    it('are listed with every case added for them, each with the result the rule gives', () => {
+      const listed = rows(section(HEADING));
+      const unquote = (cell: string): string => cell.replace(/`/g, '');
+      expect(listed.map((cells) => unquote(cells[1])).sort()).toEqual(
+        [...cases.keys()].filter((id) => id.startsWith('regression-36-')).sort(),
+      );
+      for (const [rule, id, , , verdict] of listed.map((cells) => cells.map(unquote))) {
+        const reported = reportedUnder(rule, cases.get(id) as string);
+        expect({ id, verdict }).toEqual({ id, verdict: reported ? 'VIOLATION' : 'CLEAN' });
+      }
+    });
+
+    it('have a matching and a non-matching example each', () => {
+      const text = section(HEADING);
+      const verdicts = (rule: string): Set<string> =>
+        new Set(rows(text).filter((cells) => cells[0] === `\`${rule}\``).map((cells) => cells[4]));
+      expect(verdicts('generic-key-assignment')).toEqual(new Set(['`VIOLATION`', '`CLEAN`']));
+      expect(verdicts('bearer-token')).toEqual(new Set(['`VIOLATION`']));
+      // The cases added hold no non-matching line for bearer-token; the text under the table gives one.
+      const reference = 'Authorization: Bearer process.env.openai_api_key';
+      expect(text).toContain(`\`${reference}\` is \`CLEAN\``);
+      expect(reportedUnder('bearer-token', reference)).toBe(false);
+      expect(scanPatterns(reference)).toEqual([]);
+    });
+
+    it('report a variable name with an acronym inside, as the notes say', () => {
+      const input = 'api_key=process.env.openAIKey';
+      expect(section(HEADING)).toContain(`\`${input}\``);
+      expect(reportedUnder('generic-key-assignment', input)).toBe(true);
+    });
+  });
+
+  describe('the socket Guard client', () => {
+    const HEADING = '### The socket Guard client';
+
+    it.each([
+      ["`new GuardClient({ socketPath: '' })`", { socketPath: '' }],
+      ['`new GuardClient({ socketPath: null })`', { socketPath: null as unknown as string }],
+      ['`new GuardClient({ timeoutMs: 0 })`', { timeoutMs: 0 }],
+    ])('%s is refused with the message the notes quote', (cell, options) => {
+      const error = thrownBy(() => new GuardClient(options));
+      expect(error).toBeInstanceOf(TypeError);
+      expect(row(section(HEADING), cell)[2]).toBe(`\`${error.message}\``);
+    });
+
+    it('has no path, no Guard and no result when its caller names no path', async () => {
+      const before = process.env.MOCK_GUARD_SOCKET;
+      delete process.env.MOCK_GUARD_SOCKET;
+      try {
+        const client = new GuardClient();
+        expect(row(section(HEADING), '`new GuardClient().getSocketPath()`')[2]).toBe(`\`${client.getSocketPath()}\``);
+        expect(await client.isAvailable()).toBe(false);
+        expect(await client.classify('hello')).toBeNull();
+      } finally {
+        if (before !== undefined) process.env.MOCK_GUARD_SOCKET = before;
+      }
+      expect(section(HEADING)).toContain('With no path, `isAvailable()` is `false` and `classify()` is `null`.');
+    });
+
+    it('is quoted as docs/semantic-guard.md words it', () => {
+      const flat = (text: string): string => text.replace(/\s+/g, ' ');
+      const quoted = /It "([^"]+)"/.exec(flat(section(HEADING)))?.[1];
+      expect(quoted).toBeDefined();
+      expect(flat(readFileSync(join(ROOT, 'docs', 'semantic-guard.md'), 'utf8'))).toContain(quoted);
+    });
+  });
+
+  describe('the session vault', () => {
+    const HEADING = '### The session vault';
+
+    it('refuses to store after destroy() with the message the notes quote, and holds nothing', () => {
+      const vault = new SessionVault();
+      vault.destroy();
+      const text = section(HEADING);
+      const error = thrownBy(() => vault.store('b', 'text'));
+      expect(row(text, "`store('b', 'text')`")[2]).toBe(`throws \`${error.message}\``);
+      expect(row(text, '`size()`, after that `store()`')[2]).toBe(`\`${vault.size()}\``);
+      expect(row(text, "`retrieve('b')`, after that `store()`")[2]).toBe(`\`${vault.retrieve('b')}\``);
+      expect(row(text, "`delete('b')`, after that `store()`")[2]).toBe(`\`${vault.delete('b')}\``);
+    });
+
+    it.each([
+      ['`new SessionVault(0)`, and `-1`, `1.5` or `NaN`', [[0], [-1], [1.5], [NaN]]],
+      ["`new SessionVault(1000, NaN)`, and `-1` or `'50'`", [[1000, NaN], [1000, -1], [1000, '50']]],
+    ])('%s are refused with the message the notes quote', (cell, calls) => {
+      for (const [maxEntries, ttlMs] of calls as number[][]) {
+        const error = thrownBy(() => new SessionVault(maxEntries, ttlMs));
+        expect(error).toBeInstanceOf(TypeError);
+        expect(row(section(HEADING), cell)[2]).toBe(`\`${error.message}\``);
+      }
+    });
+  });
+
+  it('quote the TypeError loadPolicyPack() throws for a name that is not built in', () => {
+    const error = thrownBy(() => loadPolicyPack('hipaa'));
+    expect(error).toBeInstanceOf(TypeError);
+    expect(section('## Library')).toContain(`\`${error.message}\``);
+  });
+
+  it('say under CLI that a broken stdin is unreadable and that findings are listed by line', () => {
+    const cli = section('## CLI').replace(/\s+/g, ' ');
+    // The words cli.test.ts holds the CLI to.
+    expect(cli).toContain('cannot read: the read ended with an error`');
+    expect(cli).toContain('`aicomply: cannot read (stdin): the read ended with an error`');
+    expect(cli).toContain('The report lists the findings of an input by line, then by column.');
   });
 
   it('give each known-issue check date as not checked since, and link contract AC-005 to SECURITY.md', () => {
