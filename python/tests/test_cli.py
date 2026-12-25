@@ -1981,3 +1981,135 @@ def test_text_and_utf16_inputs_are_not_noted_as_binary(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "binary, scanned as text" not in out
     assert f"  CLEAN      {utf16}   no finding in the " in out
+
+
+# ``aicomply scan - ok.txt -q <&-`` ended on "'NoneType' object has no attribute
+# 'isatty'": Python starts with sys.stdin set to None when descriptor 0 is
+# closed. A closed stdin is now listed as UNREADABLE, as stdin whose read fails
+# is. The TS CLI tests check the same runs, with the same reason and message.
+_CLOSED_REASON = "cannot read: it is closed"
+_CLOSED_MESSAGE = "cannot read (stdin): it is closed"
+_posix_shell = pytest.mark.skipif(sys.platform == "win32", reason="<&- is a POSIX shell's")
+
+
+def _scan_redirected(args: list[str], cwd: Path, redirect: str) -> tuple[int, str, str]:
+    """``aicomply scan *args <redirect>`` as a shell runs it.
+
+    The redirection is the shell's own: ``<&-`` starts the CLI with descriptor 0
+    closed. The arguments reach the CLI as the shell's positional parameters,
+    not as its text.
+    """
+    done = subprocess.run(
+        ["/bin/sh", "-c", f'exec "$@" {redirect}', "sh", sys.executable, "-m", "aicomply", "scan"]
+        + args,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=cwd,
+        env={**os.environ, "PYTHONPATH": _PACKAGE_PARENT},
+        timeout=60,
+        check=False,
+    )
+    return done.returncode, done.stdout, done.stderr
+
+
+@_posix_shell
+def test_closed_stdin_beside_a_clean_file_is_incomplete_and_named_on_stderr(tmp_path):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    assert _scan_redirected(["-", clean, "-q"], tmp_path, "<&-") == (
+        2,
+        "INCOMPLETE\n",
+        f"aicomply: {_CLOSED_MESSAGE}\n",
+    )
+
+
+@_posix_shell
+def test_closed_stdin_beside_a_flagged_file_exits_1_and_is_named_on_stderr(tmp_path):
+    dirty = _broken_stdin_file(tmp_path, "dirty.txt", _FLAGGED_TEXT)
+    assert _scan_redirected(["-", dirty, "-q"], tmp_path, "<&-") == (
+        1,
+        "VIOLATION\n",
+        f"aicomply: {_CLOSED_MESSAGE}\n",
+    )
+
+
+@_posix_shell
+def test_closed_stdin_is_listed_as_unreadable_not_as_empty(tmp_path):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    code, out, err = _scan_redirected(["-", clean], tmp_path, "<&-")
+    assert (code, err) == (2, "")
+    assert f"  CLEAN      {clean}   " in out
+    assert f"  UNREADABLE (stdin)   {_CLOSED_REASON}\n\n" in out
+    assert _INCOMPLETE_LINE in out
+    assert "EMPTY" not in out
+
+
+@_posix_shell
+def test_closed_stdin_gives_json_the_reason_and_no_byte_count(tmp_path):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    code, out, err = _scan_redirected(["-", clean, "--json"], tmp_path, "<&-")
+    assert (code, err) == (2, "")
+    payload = json.loads(out)
+    assert len(payload) == 2
+    assert (payload[0]["source"], payload[0]["verdict"]) == (clean, "CLEAN")
+    assert payload[1] == {
+        "source": "(stdin)",
+        "bytes": None,
+        "verdict": "UNREADABLE",
+        "error": _CLOSED_REASON,
+        "guardActive": False,
+        "layers": [],
+        "findings": [],
+    }
+
+
+@_posix_shell
+@pytest.mark.parametrize("files", [["-"], []], ids=["named with -", "no file named"])
+def test_closed_stdin_as_the_only_input_ends_on_a_usage_error(files, tmp_path):
+    for mode in _MODES:
+        assert _scan_redirected([*files, *mode], tmp_path, "<&-") == (
+            2,
+            "",
+            f"aicomply: {_CLOSED_MESSAGE}\n",
+        ), mode
+
+
+@_posix_shell
+def test_closed_stdin_beside_a_file_of_0_bytes_names_both(tmp_path):
+    empty = _broken_stdin_file(tmp_path, "empty.txt", b"")
+    assert _scan_redirected(["-", empty], tmp_path, "<&-") == (
+        2,
+        "",
+        f"aicomply: {_CLOSED_MESSAGE}\naicomply: no input: {empty} is 0 bytes\n",
+    )
+
+
+@_posix_shell
+def test_closed_stdin_is_not_looked_for_when_files_are_named_without_a_dash(tmp_path):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    assert _scan_redirected([clean, "-q"], tmp_path, "<&-") == (0, "CLEAN\n", "")
+
+
+@_posix_shell
+@pytest.mark.parametrize("redirect", ["</dev/null", "0<>/dev/null"])
+def test_stdin_from_dev_null_is_an_input_of_0_bytes_not_a_closed_one(redirect, tmp_path):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    assert _scan_redirected(["-", clean, "-q"], tmp_path, redirect) == (0, "CLEAN\n", "")
+    code, out, err = _scan_redirected(["-", clean], tmp_path, redirect)
+    assert (code, err) == (0, "")
+    assert "  EMPTY      (stdin)   0 bytes, nothing to classify\n" in out
+    assert "UNREADABLE" not in out
+    assert _scan_redirected(["-"], tmp_path, redirect) == (
+        2,
+        "",
+        "aicomply: no input: (stdin) delivered 0 bytes\n",
+    )
+
+
+def test_stdin_that_is_none_is_closed_and_is_not_read(tmp_path, monkeypatch, capsys):
+    clean = _broken_stdin_file(tmp_path, "clean.txt", _CLEAN_TEXT)
+    monkeypatch.setattr(sys, "stdin", None)
+    assert run(["scan", clean, "-", "-q"]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("INCOMPLETE\n", f"aicomply: {_CLOSED_MESSAGE}\n")

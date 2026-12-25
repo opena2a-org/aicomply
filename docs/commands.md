@@ -7,8 +7,8 @@ The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a
 Exit code is `0` when every input is `CLEAN`, `1` when any input is flagged (`VIOLATION`
 or `DENY`), and `2` when the scan reached no verdict: on a usage error; on no input
 (stdin is a terminal, or every input is 0 bytes, as an empty `git diff` is); on a named
-file that cannot be read or decoded, or stdin whose read ends with an error, and none
-is flagged ([An input that cannot be read](#an-input-that-cannot-be-read));
+file that cannot be read or decoded, or stdin that is closed or whose read ends with an
+error, and none is flagged ([An input that cannot be read](#an-input-that-cannot-be-read));
 on a scan that ends on an internal error; and when an input is `INCOMPLETE` (the scan
 could not evaluate it in full) and none is flagged. A flagged input decides the exit
 even beside an `INCOMPLETE` or unreadable one. A gate passes on `0` only: `2` means the
@@ -51,6 +51,18 @@ came before the first byte or after many. Reading a directory is such an error, 
 error are not the whole input, so they are not scanned and not counted. With `--quiet`
 the line on stderr is `aicomply: cannot read (stdin): the read ended with an error`, and
 when stdin was the only input the run ends on a usage error with that line.
+
+stdin that is closed when the CLI starts (`aicomply scan - notes.txt <&-`) is listed as
+`UNREADABLE (stdin)   cannot read: it is closed`, and the line on stderr is
+`aicomply: cannot read (stdin): it is closed`. It is not an input of 0 bytes: beside a
+clean file the verdict is `INCOMPLETE` and the run exits `2`. This holds when stdin is
+scanned, that is when `-` is named or no file is; a scan of named files without `-`
+does not look at it. stdin from `/dev/null` (`aicomply scan - notes.txt < /dev/null`) is
+open and delivers 0 bytes, so it is listed as `EMPTY`. Node.js opens `/dev/null` for
+reading and writing in place of a closed stdin, so the Node CLI knows a closed stdin by
+that, and reports `/dev/null` that its caller opened for reading and writing as stdin
+(`0<>/dev/null` in a shell, `stdin=subprocess.DEVNULL` in Python) as closed too. The
+Python CLI lists that one as `EMPTY`.
 
 `--json` gives the file `"verdict": "UNREADABLE"`, `"bytes": null`, `"layers": []`,
 `"findings": []` and the reason as `"error"`. `--quiet` prints only the verdict, so

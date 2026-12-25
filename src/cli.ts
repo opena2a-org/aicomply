@@ -22,7 +22,7 @@
 
 import { constants as bufferConstants } from 'buffer';
 import { StringDecoder } from 'string_decoder';
-import { createReadStream, fstatSync, readFileSync, statSync, type Stats } from 'fs';
+import { createReadStream, fstatSync, readFileSync, statSync, writeSync, type Stats } from 'fs';
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
@@ -327,6 +327,36 @@ function readStdin(): Promise<StdinRead> {
  * CLI gives the same words.
  */
 const STDIN_READ_FAILED = 'the read ended with an error';
+
+/**
+ * Why stdin could not be read, when the CLI was started with descriptor 0
+ * closed (`aicomply scan - <&-`). The Python CLI gives the same words.
+ */
+const STDIN_CLOSED = 'it is closed';
+
+/**
+ * True when the CLI was started with descriptor 0 closed. Node does not start
+ * with a standard descriptor closed: it opens /dev/null there, for reading and
+ * writing, and a read of that ends at once with no bytes, as an empty input
+ * does. So a closed stdin is known by what Node left in its place: descriptor
+ * 0 is the null device and it takes a write. `< /dev/null` is open for
+ * reading only and refuses the write, so it stays an input of 0 bytes. A
+ * caller that opens /dev/null for reading and writing as stdin itself
+ * (`0<>/dev/null`) cannot be told from a closed one, and is reported as one.
+ *
+ * The write is of 0 bytes, and only to the null device. Where there is no
+ * /dev/null (Windows), or a call fails, the answer is false.
+ */
+function stdinClosed(): boolean {
+  try {
+    const stdin = fstatSync(0);
+    if (!stdin.isCharacterDevice() || stdin.rdev !== statSync('/dev/null').rdev) return false;
+    writeSync(0, Buffer.alloc(0));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** stdin is scanned when no file is named or `-` is among the files. */
 function stdinRequested(files: string[]): boolean {
@@ -649,7 +679,14 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
     sources.push({ label: file, content, bytes: data.length, binary: isBinary(content) });
   }
 
-  if (stdinRequested(files)) {
+  if (stdinRequested(files) && stdinClosed()) {
+    // A closed stdin delivered nothing because there was nothing to read
+    // from, which is not an input of 0 bytes: it is listed as unreadable, as
+    // stdin whose read fails is, and not as EMPTY.
+    sources.push(
+      unreadableSource('(stdin)', `cannot read: ${STDIN_CLOSED}`, `cannot read (stdin): ${STDIN_CLOSED}`),
+    );
+  } else if (stdinRequested(files)) {
     if (process.stdin.isTTY) {
       // No piped input and no files -- guide the user rather than hang.
       throw new UsageError(
