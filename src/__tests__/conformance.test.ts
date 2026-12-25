@@ -139,7 +139,9 @@ describe('pattern pack conformance suite', () => {
   it('covers the full corpus plus the regression cases', () => {
     const ids = loadConformanceCases(CASES_DIR).map((c) => c.id);
     expect(ids.length).toBe(record.cases);
-    expect(ids.filter((id) => !id.startsWith('regression-') && !id.startsWith('mrn-containsdigit-'))).toHaveLength(3200);
+    const written = ['regression-', 'mrn-containsdigit-', 'dob-'];
+    expect(ids.filter((id) => !written.some((prefix) => id.startsWith(prefix)))).toHaveLength(3200);
+    expect(ids.filter((id) => id.startsWith('dob-'))).toHaveLength(51);
     expect(ids).toEqual(
       expect.arrayContaining([
         'regression-19-process-env',
@@ -177,7 +179,7 @@ describe('pattern pack conformance suite', () => {
   it('stores each value masked from its own slice of the input, with no leading characters', () => {
     const cases = loadConformanceCases(CASES_DIR);
     const violations = cases.flatMap((c) => c.expect.violations ?? []);
-    expect(violations).toHaveLength(1637);
+    expect(violations).toHaveLength(1659);
     expect(maskDrift(cases)).toEqual([]);
   });
 

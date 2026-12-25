@@ -105,6 +105,7 @@ def test_names_validators_by_the_contract_names():
     assert by_id["iban"] == "mod97"
     assert by_id["npi"] == "npiLuhn"
     assert by_id["mrn"] == "containsDigit"
+    assert by_id["date-of-birth"] == "calendarDate"
     assert by_id["generic-key-assignment"] == "notEmptyAssignmentTarget"
     assert by_id["cui-marking"] == "none"
     assert all(name == "none" or name in VALIDATORS for name in by_id.values())
@@ -112,6 +113,7 @@ def test_names_validators_by_the_contract_names():
 
 def test_implements_the_same_validator_names_as_every_other_runtime():
     assert sorted(VALIDATORS) == [
+        "calendarDate",
         "containsDigit",
         "luhn",
         "mod97",

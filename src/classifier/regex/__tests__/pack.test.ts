@@ -130,6 +130,7 @@ describe('pattern pack file follows the pack contract field names', () => {
       iban: 'mod97',
       npi: 'npiLuhn',
       mrn: 'containsDigit',
+      'date-of-birth': 'calendarDate',
       'generic-key-assignment': 'notEmptyAssignmentTarget',
       'cui-marking': 'none',
       'aws-access-key-id': 'none',
@@ -141,6 +142,7 @@ describe('pattern pack file follows the pack contract field names', () => {
 
   it('implements the same validator names as every other runtime', () => {
     expect(Object.keys(VALIDATORS).sort()).toEqual([
+      'calendarDate',
       'containsDigit',
       'luhn',
       'mod97',

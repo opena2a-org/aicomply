@@ -29,6 +29,14 @@ CORPUS = Path(__file__).resolve().parents[2] / "bench" / "corpus"
         (r"abc*", False, ("ab",)),
         (r"(?:abc)?xyz", False, ("xyz",)),
         (r"(?:abc)+xyz", False, ("abc",)),
+        # an escaped punctuation character is that character
+        (r"d\.o\.b\.?", True, ("d.o.b",)),
+        (r"a\.b|c\dd", False, None),
+        (
+            r"(?:\b|_)(?:dob|d\.o\.b\.?|born(?:[ \t_]on)?)|birth[ _-]?date",
+            True,
+            ("birth", "born", "d.o.b", "dob"),
+        ),
         # one alternative with no literal leaves nothing required
         (r"abc|\d+", False, None),
         (r"ab", False, ("ab",)),
@@ -62,6 +70,8 @@ def test_prefilter_changes_no_match(monkeypatch):
         "AKIA", "akia", "sk-", "ghp_", "Bearer", "mrn", "NPI", "Passport", "SECRET",
         "api_key", "Secret_Access_Key", "FOUO", "cui//", "Travel  Document", "1234567890",
         "078-05-1120", "=", ":", " ", "K", "İ", "x",
+        "DOB", "d.o.b.", "born", " on", "Date of Birth", "birth_date", "1984-03-07",
+        "7 March 1984", "03/07/84", "\n", "|",
     ]
     texts = _corpus_texts()
     texts += ["".join(rng.choice(words) for _ in range(rng.randint(1, 12))) for _ in range(3000)]

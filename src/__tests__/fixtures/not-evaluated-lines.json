@@ -28,7 +28,8 @@
         "iban",
         "passport",
         "mrn",
-        "npi"
+        "npi",
+        "date-of-birth"
       ],
       "lines": [
         "    not evaluated: ssn, pan, cui-marking, aws-access-key-id,",
@@ -36,7 +37,7 @@
         "                   openrouter-key, openai-legacy-key, github-pat-classic,",
         "                   github-pat-fine-grained, google-api-key, slack-token,",
         "                   bearer-token, generic-key-assignment, iban, passport, mrn,",
-        "                   npi"
+        "                   npi, date-of-birth"
       ]
     }
   ],

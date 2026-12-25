@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "packVersion": "1.1.0",
+  "packVersion": "1.2.0",
   "referenceForms": [
     {
       "id": "env-dotted-accessor",
@@ -289,6 +289,20 @@
       "techniqueId": null,
       "fpEstimate": null,
       "note": "National Provider Identifier. Validator runs Luhn over the 80840 prefix plus the 10 digits."
+    },
+    {
+      "id": "date-of-birth",
+      "class": "DOB",
+      "source": "(?:(?:\\b|_)(?:dob|d\\.o\\.b\\.?|born(?:[ \\t_]on)?)|date[ _-]?of[ _-]?birth|birth[ _-]?date)(?:[ \\t]{0,2}\\([dmy/. -]{4,12}\\))?[ \\t\\r\\n:=|>\"'\\\\-]{1,40}(?:the[ \\t]{1,2})?(\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{8}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{4}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2}|\\d{1,2}(?:st|nd|rd|th)?[ \\t-]{1,2}(?:of[ \\t]{1,2})?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?,?[ \\t-]{1,2}\\d{4}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?[ \\t]{1,2}\\d{1,2}(?:st|nd|rd|th)?,?[ \\t]{1,2}\\d{4})(?:\\b|T\\d)",
+      "flags": "i",
+      "validator": "calendarDate",
+      "context": {
+        "confidence": 0.85
+      },
+      "aiisId": null,
+      "techniqueId": null,
+      "fpEstimate": null,
+      "note": "A date directly after a birth label: dob, d.o.b., born, born on, date of birth or birth date, the last two also written with _ or - or as one word (dateOfBirth, birth_date) and at the end of a longer name (patientBirthDate); dob, d.o.b. and born follow no ASCII letter or digit. Between the label and the date stand 1 to 40 characters, each a space, a tab, a line break or one of : = | > \" ' \\ -, after an optional format hint in brackets such as (MM/DD/YYYY). The date is year-month-day with a four-digit year, eight digits read as YYYYMMDD, two numbers and then a year of four or two digits, or a day, an English month name and a four-digit year with the day or the month first. A two-digit year is read in last place only, with any value, because the label says what the date is. A date with no birth label is not matched. The validator keeps a real calendar date only, with a four-digit year from 1900 to 2099."
     }
   ]
 }

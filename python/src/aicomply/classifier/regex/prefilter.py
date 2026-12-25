@@ -23,6 +23,8 @@ _MIN_LENGTH = 2
 
 _QUANTIFIERS = "?*+{"
 _SPECIAL = set("\\[](){}|.^$?*+")
+#: Punctuation that stands for itself after a backslash, outside a character class.
+_ESCAPED_LITERALS = frozenset("\\[](){}|.^$?*+-/:=#\"'_,;!@%&<>~`")
 
 
 class _Unsupported(Exception):
@@ -97,7 +99,13 @@ def _parse_sequence(source: str, i: int) -> tuple[frozenset[str] | None, int]:
         if c in "|)":
             break
         if c == "\\":
-            close_run()
+            # An escaped punctuation character (``\\.``) is that character; any
+            # other escape (``\\d``, ``\\b``, ``\\t``) is not a literal.
+            escaped = source[i + 1 : i + 2]
+            if escaped in _ESCAPED_LITERALS:
+                run.append(escaped)
+            else:
+                close_run()
             i += 2
         elif c == "[":
             close_run()

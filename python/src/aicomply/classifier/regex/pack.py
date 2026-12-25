@@ -42,7 +42,7 @@ from ...types import PackIdentity
 from .prefilter import required_literals
 from .validators import NO_VALIDATOR, VALIDATORS, Validator
 
-PatternType = Literal["SSN", "PAN", "CUI", "CREDENTIAL", "IBAN", "PASSPORT", "MRN", "NPI"]
+PatternType = Literal["SSN", "PAN", "CUI", "CREDENTIAL", "IBAN", "PASSPORT", "MRN", "NPI", "DOB"]
 
 PATTERN_TYPES: tuple[str, ...] = (
     "SSN",
@@ -53,6 +53,7 @@ PATTERN_TYPES: tuple[str, ...] = (
     "PASSPORT",
     "MRN",
     "NPI",
+    "DOB",
 )
 
 #: The pack schema this loader reads. A different value is refused.

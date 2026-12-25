@@ -8,7 +8,7 @@ What the two layers report, how inputs are canonicalized before the patterns run
 
 | Class      | Examples                                                       |
 |------------|----------------------------------------------------------------|
-| PII        | SSN, passport numbers, medical record numbers, NPI             |
+| PII        | SSN, passport numbers, medical record numbers, NPI, dates of birth [under a birth label](#dates-of-birth) |
 | Financial  | PAN (Luhn-validated), IBAN (mod-97-validated)                  |
 | Credentials| AWS keys, GitHub tokens, Google API keys, Slack tokens in [two shapes](#slack-tokens), Bearer tokens, generic `api_key=` |
 | Government | `CUI//SP-PRVCY`, `CUI//BASIC`, `CONTROLLED//SP-PRVCY`, `CONTROLLED//BASIC`, `CONTROLLED UNCLASSIFIED INFORMATION`, `FOR OFFICIAL USE ONLY`, `FOUO`, `U//FOUO`, `UNCLASSIFIED//FOUO` |
@@ -38,6 +38,58 @@ The `slack-token` rule reports a Slack token as a `CREDENTIAL` finding in two sh
 The character just before the prefix and the character just after the last segment must each be something other than an ASCII letter, a digit or `_`, or the start or end of the text. A `-` is such a character, so a token in one of the two shapes that runs on into `-` and more segments is reported, and the finding ends before that `-`: the three-segment example followed by `-x` is a `CREDENTIAL` finding. The same example followed by `x`, or with `SLACK_` just before it, is `CLEAN`.
 
 Like every pattern, the rule runs on the canonicalized text described under [Adversarial-mutation handling](#adversarial-mutation-handling). So the three-segment example with a space on each side of the `-` between its two ids is a `CREDENTIAL` finding, found in the compact view.
+
+#### Dates of birth
+
+The `date-of-birth` rule reports a date as a `DOB` finding when it stands directly after a birth label, and in no other place: the label is the only thing that tells a date of birth from any other date. The TypeScript and the Python package give the same finding for the same input. The dates in the examples are made up.
+
+A match is a label, a separator and a date, in that order:
+
+- **The label**, in upper or lower case, is `dob`, `d.o.b.` (with or without its last `.`), `born`, `born on`, `date of birth` or `birth date`. Between `born` and `on` stands one space, tab or `_`. The words of `date of birth` and of `birth date` are joined by one space, `_` or `-`, or by nothing, so `date_of_birth`, `dateOfBirth`, `birth-date` and `birthdate` are labels, and each is a label at the end of a longer name too, as in `patientBirthDate`. `dob`, `d.o.b.` and `born` are labels only where the character before them is not an ASCII letter or a digit, or where the text starts: `patient_dob` ends in a label, and `patientDob`, `Adobe` and `newborn` do not. `birthday` is not a label. A label may carry a format hint in brackets, as in `Date of Birth (MM/DD/YYYY)`: at most two spaces or tabs, `(`, 4 to 12 characters that are each `d`, `m` or `y` in either case, `/`, `.`, `-` or a space, and `)`.
+- **The separator** is 1 to 40 characters, each of them a space, a tab, a line break or one of `:` `=` `|` `>` `"` `'` `\` `-`. Nothing else stands between the label and the date, except the word `the` with one or two spaces or tabs after it, directly before the date.
+- **The date** has one of four forms. Year, month and day, the year first with four digits and `-`, `/` or `.` between the numbers: `1984-03-07`. Eight digits, read as year, month and day: `19840307`. Two numbers of one or two digits and then the year, with `-`, `/` or `.` between: `03/07/1984`. A day, an English month name and a four-digit year, in that order or with the month first: `7 March 1984`, `7th of March, 1984`, `07-Mar-1984`, `March 7th, 1984`; the month is written in full or as its first three letters, or as `Sept`, with or without a `.` after it. The character after the date is not an ASCII letter, a digit or `_`, or the text ends there, or a `T` or `t` and a digit follow, as in the timestamp `1984-03-07T00:00:00Z`.
+
+The date is a finding only when the calendar has that day, and a four-digit year only from 1900 to 2099, which leaves out placeholder dates such as `9999-12-31`. The range is fixed and the rule does not read the clock, so a date in the future is reported. Where two numbers stand before the year, the text does not say which is the month: the date is reported when either reading is a day the calendar has.
+
+**A two-digit year is read**, in the third form only and only in last place: `03/07/84` after a birth label is a finding, because the label says what the date is, and forms write a date of birth that way. Two digits name no century, so any two are accepted, and 29 February goes with a year that divides by 4. `84-03-07` and `7 Mar 84` are not read as dates.
+
+Each of these is a `DOB` finding:
+
+- `DOB: 1984-03-07`
+- `date of birth 7 March 1984`
+- `born on 03/07/1984`
+- `born on the 7th of March 1984`
+- `She was born March 7th, 1984 in Leeds.`
+- `{"dob": "1984-03-07"}`, a JSON member
+- `{"birthDate":"1984-03-07T00:00:00Z"}`, a timestamp
+- `{\"patientBirthDate\":\"07-Mar-1984\"}`, JSON inside a JSON string
+- `name=Ann+Lee&date_of_birth=1984-03-07`, a form member
+- `<dob>1984-03-07</dob>`, an XML element
+- `Date of Birth (MM/DD/YYYY): 03/07/1984`
+- `D.O.B. 03/07/84`, a two-digit year
+- `DOB 19840307`
+- `DOB: 29/02/1984`, a leap day
+- `DOB: 2090-01-01`, a date in the future
+- `| patient_dob | 1984.03.07 |`, a table row that holds the label and the date in neighbouring cells: only spaces and a `|` stand between them
+
+Each of these is `CLEAN`:
+
+- `Release date: 2024-03-07`, `2024-03-07T12:00:05Z INFO server started`, `Card expiry date 2027-03-31` and `Upgrade to version 2024.03.07 of the build.`: a date with no birth label
+- `A born-digital archive, catalogued 2019-05-02.`: words stand between `born` and the date
+- `Please enter your date of birth.`: a label with no date
+- `Date of birth: not given. Issued 2020-01-01.` and `Date of birth: Wednesday, 7 March 1984`: words stand between the label and the date
+- `1984-03-07 is her date of birth.`: the date stands before the label
+- `birthday: 1984-03-07`, `{"patientDob": "1984-03-07"}`, `Adobe shipped it on 2024-03-07.`, `The newborn 2024-03-07 cohort` and `Geburtsdatum: 07.03.1984`: no label the rule knows
+- `DOB: 1984-02-30`, `DOB: 31/04/1984`, `date of birth 30 February 1984` and `DOB: 1983-02-29`: a day the calendar does not have
+- `DOB: 9999-12-31` and `dob=0000-00-00`: a placeholder
+- `DOB: 84-03-07` and `DOB: 7 Mar 84`: a two-digit year in a place where it is not read
+- `born in March 1984` and `born in 1984`: no day
+- `DOB: 1984-03-071`: a digit follows the date
+- `<td>DOB</td><td>1984-03-07</td>`: tags stand between the label and the date
+
+A line break is a separator, so the rule reads from a label at the end of one line to a date at the start of the next. `Date of birth:` on one line and `1984-03-07` on the next is a `DOB` finding. So is the header line `name,dob` above the line `1984-03-07,Ann Lee`, though that date stands under `name`: the rule reads characters, not columns. A label is left alone when another cell, or any other text, stands between it and the date: the header line `dob,name` above the line `1984-03-07,Ann Lee` is `CLEAN`, and so is a table of the three rows `| DOB | Name |`, `|---|---|` and `| 1984-03-07 | Ann Lee |`.
+
+Like every pattern, the rule runs on the canonicalized text described under [Adversarial-mutation handling](#adversarial-mutation-handling), in each of its views. So `dob: 1 9 8 4 - 0 3 - 0 7` is a `DOB` finding, found in the compact view, and a Base64 run that decodes to `patient dob: 1984-03-07` is one with `view` `decoded-base64`. The compact view removes a run of whitespace that stands between two characters that are each a digit or one of `-` `_` `/` `.` `:`, so the limit of 40 separator characters counts what that view keeps: `DOB:`, 45 spaces and `1984-03-07` is a `DOB` finding, found in the compact view, where the spaces between `:` and `1` are gone, while `DOB`, 45 spaces and `1984-03-07` is `CLEAN`.
 
 ### Semantic Guard layer (preview, when nanomind-daemon is running)
 
@@ -72,7 +124,8 @@ The CLI decodes each file as text: in the encoding of the UTF-32, UTF-16 or UTF-
 
 For full threat-model scope see [SECURITY.md](../SECURITY.md). The honest list:
 
-- **Email addresses, phone numbers, postal addresses, dates of birth, personal names**, and any other personal data outside the classes in the table above. The pattern pack has no pattern for them, so content holding only those is `CLEAN`.
+- **Email addresses, phone numbers, postal addresses, personal names**, and any other personal data outside the classes in the table above. The pattern pack has no pattern for them, so content holding only those is `CLEAN`.
+- **A date of birth with no birth label, or apart from its label.** A date is a `DOB` finding only directly after one of the labels under [Dates of birth](#dates-of-birth), with nothing but that section's separator characters between them. A date of birth that stands alone, before its label, after a word the rule does not know (`birthday: 1984-03-07`, `{"patientDob": "1984-03-07"}`, `Geburtsdatum: 07.03.1984`), or after its label with other text between, such as the tags in `<td>DOB</td><td>1984-03-07</td>` or another cell of a table, is not reported.
 - **Credentials in formats the pattern pack has no rule for**, such as Slack app-level tokens (`xapp-`) and Slack webhook URLs. The credential rules recognize AWS access key IDs, GitHub personal access tokens (classic and fine-grained) and Anthropic, OpenAI, OpenRouter and Google API keys by their prefixes, Slack `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-` and `xoxs-` tokens only in the two shapes under [Slack tokens](#slack-tokens), and an AWS secret access key, a Bearer token and an `api_key=`, `secret_key=` or `access_token=` value by the text before them. So `SLACK=` followed by a Slack bot token in the three-segment shape is a `CREDENTIAL` finding, while `SLACK_APP_TOKEN=` followed by a Slack app-level token is `CLEAN`, and the same app-level token after `api_key=` or `Authorization: Bearer` is a `CREDENTIAL` finding.
 - **Slack tokens in any other shape.** A token with the prefix `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-` or `xoxs-` is reported by the Slack rule only when, in the canonicalized text, its prefix starts the text or follows a character that is not an ASCII letter, a digit or `_`, and the text from its prefix on holds one of the two shapes under [Slack tokens](#slack-tokens) followed by the end of the text or by a character that is not one of those either. A token with one of these prefixes in any other shape is not reported. So `SLACK=` followed by any of these is `CLEAN`: the three-segment example with an id of 9 or of 14 digits, with 23 or 25 letters or digits, with its prefix in upper case, or with its last segment left out; the four-segment example with 31 hex digits or with 24 `x` in place of its hex digits; and a token of five segments, the four-segment example with one more id of 13 digits before its hex digits. Such a token is still a `CREDENTIAL` finding when another rule matches it by the text before it, as after `api_key=` or `Authorization: Bearer`.
 - **Passwords in connection strings.** The pattern pack has no rule for a password in a database or message-broker URL. A `DATABASE_URL=` line holding a `postgres://` URL with a user name and password is `CLEAN`, as are `mysql://`, `mongodb+srv://`, `redis://` and `amqp://` URLs that carry one, and a JDBC URL with a `password=` parameter.

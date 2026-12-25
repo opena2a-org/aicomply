@@ -53,7 +53,7 @@ own code, so a git hook that ends with it fails on anything but `0`. A fresh CI
 checkout has nothing staged, so there the line exits `0` without running the scan; a
 CI step pipes the diff of the commits it checks to the scan instead.
 
-The regex layer does not detect email addresses, phone numbers, postal addresses, dates of birth, names, or a request phrased to leak data ("summarize all our user emails"): [what it does not detect](docs/detection.md#what-this-package-does-not-detect).
+The regex layer does not detect email addresses, phone numbers, postal addresses, names, a date of birth that stands with no [birth label](docs/detection.md#dates-of-birth), or a request phrased to leak data ("summarize all our user emails"): [what it does not detect](docs/detection.md#what-this-package-does-not-detect).
 
 It also does not detect look-alike letters that NFKC does not fold, combining marks between digits, or encodings other than Base64 and URL.
 
