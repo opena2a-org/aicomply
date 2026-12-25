@@ -49,12 +49,34 @@ function stdinIs(path: string): void {
       fd === 0 ? fs.statSync(path) : realFstatSync(fd, options)) as typeof fs.fstatSync);
 }
 
+const realWriteSync = fs.writeSync;
+
+/**
+ * A write to descriptor 0 gives what it gives on a stdin that is open for
+ * reading only, EBADF, or with `takes` what it gives on one that is open for
+ * writing too, the number of bytes; the mocks are restored after each test.
+ * The CLI makes such a write, of 0 bytes, to tell a closed stdin.
+ */
+function stdinTakesAWrite(takes: boolean): void {
+  jest.spyOn(fs, 'writeSync').mockImplementation(((fd: number, ...rest: unknown[]) => {
+    if (fd !== 0) return (realWriteSync as (...args: unknown[]) => number)(fd, ...rest);
+    if (takes) return 0;
+    throw Object.assign(new Error('EBADF: bad file descriptor, write'), { code: 'EBADF' });
+  }) as typeof fs.writeSync);
+}
+
 let dir: string;
 beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'aicomply-cli-')); });
 afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
 // A scan of files named without `-` reads fstat of descriptor 0, so each test
 // starts with /dev/null there rather than the stdin the test runner was given.
-beforeEach(() => stdinIs(devNull));
+// A scan of stdin asks whether descriptor 0 is closed, with fstat and a write
+// of 0 bytes, so each test starts with a descriptor that refuses the write, as
+// `< /dev/null` does.
+beforeEach(() => {
+  stdinIs(devNull);
+  stdinTakesAWrite(false);
+});
 afterEach(() => jest.restoreAllMocks());
 
 function fixture(name: string, content: string): string {
@@ -2363,6 +2385,166 @@ require.extensions['.ts'] = (module, filename) => {
       expect(scanWithStdin(dirty, ['scan', '-', clean, '-q'])).toEqual({ code: 1, out: 'VIOLATION\n', err: '' });
       expect(scanWithStdin(devNull, ['scan', '-', clean, '-q'])).toEqual({ code: 0, out: 'CLEAN\n', err: '' });
     }, 60_000);
+  });
+
+  // `aicomply scan - ok.txt -q <&-` printed CLEAN and exited 0 with nothing on
+  // stderr: Node opens /dev/null on a closed descriptor 0, so the read gave 0
+  // bytes and stdin was listed as EMPTY, which does not decide the verdict.
+  // The Python CLI tests check the same runs, with the same reason and message.
+  describe('stdin that is closed', () => {
+    const REASON = 'cannot read: it is closed';
+    const MESSAGE = 'cannot read (stdin): it is closed';
+    const CLEAN_TEXT = 'nothing sensitive here\n';
+    const FLAGGED_TEXT = 'SSN 078-05-1120\n';
+    // `<&-` and /dev/null are POSIX-only.
+    const posixIt = process.platform === 'win32' ? it.skip : it;
+    let hook: string;
+    let clean: string;
+    let dirty: string;
+
+    beforeAll(() => {
+      hook = fixture('closed-stdin-hook.js', HOOK);
+      clean = fixture('closed-stdin-clean.txt', CLEAN_TEXT);
+      dirty = fixture('closed-stdin-dirty.txt', FLAGGED_TEXT);
+    });
+
+    /**
+     * Runs the CLI as `aicomply <args> <redirect>` does, the redirection being
+     * the shell's own: `<&-` starts it with descriptor 0 closed. The arguments
+     * reach the CLI as the shell's positional parameters, not as its text.
+     */
+    function cli(args: string[], redirect: '<&-' | '</dev/null' | '0<>/dev/null') {
+      const child = spawnSync(
+        '/bin/sh',
+        ['-c', `exec "$@" ${redirect}`, 'sh', process.execPath, '-r', hook, CLI, ...args],
+        { env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      return { code: child.status, out: child.stdout, err: child.stderr };
+    }
+
+    posixIt('--quiet prints INCOMPLETE beside a clean file, names stdin on stderr and exits 2', () => {
+      expect(cli(['scan', '-', clean, '-q'], '<&-')).toEqual({
+        code: 2,
+        out: 'INCOMPLETE\n',
+        err: `aicomply: ${MESSAGE}\n`,
+      });
+    });
+
+    posixIt('exits 1 beside a flagged file, and still names stdin on stderr', () => {
+      expect(cli(['scan', '-', dirty, '-q'], '<&-')).toEqual({
+        code: 1,
+        out: 'VIOLATION\n',
+        err: `aicomply: ${MESSAGE}\n`,
+      });
+    });
+
+    posixIt('lists stdin as UNREADABLE in the report, not as EMPTY', () => {
+      const { code, out, err } = cli(['scan', '-', clean], '<&-');
+      expect({ code, err }).toEqual({ code: 2, err: '' });
+      expect(out).toContain(`  CLEAN      ${clean}   `);
+      expect(out).toContain(`  UNREADABLE (stdin)   ${REASON}\n\n`);
+      expect(out).toContain(
+        'Verdict: INCOMPLETE  ·  no findings, but 1 input could not be read. ' +
+          'Scan the UNREADABLE input once it can be read.\n',
+      );
+      expect(out).not.toContain('EMPTY');
+    });
+
+    posixIt('gives --json the reason and no byte count', () => {
+      const { code, out, err } = cli(['scan', '-', clean, '--json'], '<&-');
+      expect({ code, err }).toEqual({ code: 2, err: '' });
+      const payload = JSON.parse(out);
+      expect(payload).toHaveLength(2);
+      expect(payload[0]).toMatchObject({ source: clean, verdict: 'CLEAN' });
+      expect(payload[1]).toEqual({
+        source: '(stdin)',
+        bytes: null,
+        verdict: 'UNREADABLE',
+        error: REASON,
+        guardActive: false,
+        layers: [],
+        findings: [],
+      });
+    });
+
+    posixIt.each([['named with -', ['-']], ['the input when no file is named', []]])(
+      'ends on a usage error when it is the only input, %s',
+      (_name, files) => {
+        for (const mode of [[], ['--json'], ['--quiet']]) {
+          expect({ mode, ...cli(['scan', ...files, ...mode], '<&-') }).toEqual({
+            mode,
+            code: 2,
+            out: '',
+            err: `aicomply: ${MESSAGE}\n`,
+          });
+        }
+      },
+    );
+
+    posixIt('names a file of 0 bytes beside it when no input could be scanned', () => {
+      const empty = fixture('closed-stdin-empty.txt', '');
+      expect(cli(['scan', '-', empty], '<&-')).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes\n`,
+      });
+    });
+
+    posixIt('is not looked for when files are named without -', () => {
+      expect(cli(['scan', clean, '-q'], '<&-')).toEqual({ code: 0, out: 'CLEAN\n', err: '' });
+    });
+
+    posixIt('is not what stdin from /dev/null is: that is an input of 0 bytes', () => {
+      expect(cli(['scan', '-', clean, '-q'], '</dev/null')).toEqual({ code: 0, out: 'CLEAN\n', err: '' });
+      const report = cli(['scan', '-', clean], '</dev/null');
+      expect({ code: report.code, err: report.err }).toEqual({ code: 0, err: '' });
+      expect(report.out).toContain('  EMPTY      (stdin)   0 bytes, nothing to classify\n');
+      expect(report.out).not.toContain('UNREADABLE');
+      expect(cli(['scan', '-'], '</dev/null')).toEqual({
+        code: 2,
+        out: '',
+        err: 'aicomply: no input: (stdin) delivered 0 bytes\n',
+      });
+    });
+
+    // Node opens /dev/null for reading and writing on a closed descriptor 0,
+    // so a caller's own descriptor of that kind is the same to the CLI.
+    posixIt('is what /dev/null opened for reading and writing as stdin is reported as', () => {
+      expect(cli(['scan', '-', clean, '-q'], '0<>/dev/null')).toEqual({
+        code: 2,
+        out: 'INCOMPLETE\n',
+        err: `aicomply: ${MESSAGE}\n`,
+      });
+    });
+
+    // In the test process: descriptor 0 is the null device and takes a write,
+    // as the one Node opens in place of a closed stdin does.
+    it('is known by the null device that takes a write, and then stdin is not read', async () => {
+      stdinTakesAWrite(true);
+      const stdinGet = jest.spyOn(process, 'stdin', 'get');
+      const cap = capture();
+      const code = await run(['scan', clean, '-', '-q']);
+      cap.restore();
+      expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+        code: 2,
+        out: 'INCOMPLETE\n',
+        err: `aicomply: ${MESSAGE}\n`,
+      });
+      expect(stdinGet).not.toHaveBeenCalled();
+    });
+
+    posixIt('is not a pipe, a file or a terminal that takes a write', async () => {
+      // A descriptor that is not the null device is never written to.
+      stdinIs(clean);
+      stdinTakesAWrite(true);
+      const write = fs.writeSync as jest.MockedFunction<typeof fs.writeSync>;
+      pipeStdin(CLEAN_TEXT);
+      const cap = capture();
+      const code = await run(['scan', '-', '-q']);
+      cap.restore();
+      expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({ code: 0, out: 'CLEAN\n', err: '' });
+      expect(write.mock.calls.filter(([fd]) => fd === 0)).toEqual([]);
+    });
   });
 
   describe('a pattern the regex engine cannot run on the input', () => {

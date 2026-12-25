@@ -280,6 +280,20 @@ _BINARY_NOTE = "binary, scanned as text;"
 _STDIN_READ_FAILED = "the read ended with an error"
 
 
+# Why stdin could not be read, when the CLI was started with descriptor 0
+# closed (``aicomply scan - <&-``). The TS CLI gives the same words.
+_STDIN_CLOSED = "it is closed"
+
+
+def _stdin_closed() -> bool:
+    """True when the CLI was started with descriptor 0 closed.
+
+    Python then starts with ``sys.stdin`` set to None. There is nothing to read
+    from, which is not an input of 0 bytes.
+    """
+    return sys.stdin is None
+
+
 def _read_stdin() -> tuple[str, int] | None:
     """The text on stdin and the number of bytes that delivered it, or None
     when the read ended with an error.
@@ -487,7 +501,22 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
             _Source(label=f, content=content, byte_count=len(data), binary=_is_binary(content))
         )
 
-    if _stdin_requested(files):
+    if _stdin_requested(files) and _stdin_closed():
+        # A closed stdin delivered nothing because there was nothing to read
+        # from: it is listed as unreadable, as stdin whose read fails is, and
+        # not as EMPTY.
+        sources.append(
+            _Source(
+                label="(stdin)",
+                content="",
+                byte_count=0,
+                unreadable=_Unreadable(
+                    reason=f"cannot read: {_STDIN_CLOSED}",
+                    message=f"cannot read (stdin): {_STDIN_CLOSED}",
+                ),
+            )
+        )
+    elif _stdin_requested(files):
         if sys.stdin.isatty():
             raise _UsageError(
                 "no input. Pass a file or pipe content:\n"
