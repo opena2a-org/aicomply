@@ -1,8 +1,8 @@
 /**
  * A `null` in place of an option is read as the option not being set, as
- * `undefined` is. 2.2.3 answered these calls, and SECURITY.md says of a minor
- * that existing exports remain backwards-compatible, so 2.3.0 answers them
- * too: `policyPack` on the second argument, `guardOptions`, `sourcePackage`,
+ * `undefined` is. 2.2.3 answered these calls, 2.3.0 threw a TypeError for each,
+ * and 2.3.1 answers them again, since SECURITY.md says of a minor that existing
+ * exports remain backwards-compatible: `policyPack` on the second argument, `guardOptions`, `sourcePackage`,
  * the name given to loadPolicyPack() and the two options of GuardClient.
  *
  * The first test is the call the release walk of 2.3.0 reported as throwing.
