@@ -56,6 +56,7 @@ def classify_with_regex(
         if opts.original_anchor is not None:
             v.original_start = opts.original_anchor[0]
             v.original_end = opts.original_anchor[1]
+            v.original_value_start = opts.original_anchor[0]
         elif opts.offset_map is not None:
             start_idx = opts.offset_map[m.start] if m.start < len(opts.offset_map) else None
             last_in = m.end - 1
@@ -64,9 +65,12 @@ def classify_with_regex(
                 v.original_start = start_idx
             if end_idx is not None:
                 v.original_end = end_idx + 1
+            if m.value_start < len(opts.offset_map):
+                v.original_value_start = opts.offset_map[m.value_start]
         else:
             v.original_start = m.start
             v.original_end = m.end
+            v.original_value_start = m.value_start
         violations.append(v)
 
     return ClassifierResult(

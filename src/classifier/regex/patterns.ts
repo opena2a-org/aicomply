@@ -17,8 +17,11 @@ export interface PatternMatch {
   patternId: string;
   type: PatternType;
   value: string;
+  /** Start of the whole match, which for some patterns is a label such as `api_key=`. */
   start: number;
   end: number;
+  /** Start of `value` in the content: `start`, or a later position when a label stands before the value. */
+  valueStart: number;
   confidence: number;
 }
 
@@ -88,6 +91,8 @@ function collectMatches(pattern: PatternDefinition, content: string, matches: Pa
       value: capturedValue,
       start: match.index,
       end: match.index + fullMatch.length,
+      // The pack is compiled with the `d` flag, which gives each group's place.
+      valueStart: match[1] ? (match.indices?.[1]?.[0] ?? match.index) : match.index,
       confidence: pattern.confidence,
     });
   }

@@ -74,7 +74,8 @@ for v in result.violations:
   supply-chain block, and signature verification return it, but none of those is
   ported yet (see Scope below), so this package never returns it
 - `violations` — each with `type`, masked `value`, `confidence`, `classifier`,
-  `view` (which content view caught it), and best-effort `original_start/end`
+  `view` (which content view caught it), and best-effort `original_start/end` (the
+  whole match, with a label such as `api_key=`) and `original_value_start` (the value)
 - `original_content` / `normalized_content` / `normalizations` — an audit trail,
   always set today; once `DENY` is returned, the two content fields will be left
   unset on it, since the input is then treated as untrusted bytes

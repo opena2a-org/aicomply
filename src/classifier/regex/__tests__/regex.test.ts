@@ -216,6 +216,7 @@ describe('credential patterns', () => {
           value: key,
           start: 16,
           end: line.length,
+          valueStart: 'GOOGLE_MAPS_KEY='.length,
           confidence: classic.confidence,
         },
       ]);
@@ -270,7 +271,7 @@ describe('credential patterns', () => {
     it('reports a line that assigns a bot token, at the confidence of the GitHub classic rule', () => {
       const line = `SLACK=${bot}`;
       expect(credentials(line)).toEqual([
-        { patternId: 'slack-token', type: 'CREDENTIAL', value: bot, start: 6, end: line.length, confidence: 0.98 },
+        { patternId: 'slack-token', type: 'CREDENTIAL', value: bot, start: 6, end: line.length, valueStart: 6, confidence: 0.98 },
       ]);
     });
 
@@ -296,7 +297,7 @@ describe('credential patterns', () => {
       const user = fourSegment();
       const line = `SLACK_TOKEN=${user}`;
       expect(credentials(line)).toEqual([
-        { patternId: 'slack-token', type: 'CREDENTIAL', value: user, start: 12, end: line.length, confidence: 0.98 },
+        { patternId: 'slack-token', type: 'CREDENTIAL', value: user, start: 12, end: line.length, valueStart: 12, confidence: 0.98 },
       ]);
       for (const type of ['b', 'a', 'p', 'r', 's']) {
         for (const first of ['2', '1'.repeat(12)]) {
@@ -729,7 +730,7 @@ describe('passport patterns', () => {
 
 describe('matches of one value at overlapping ranges', () => {
   function match(value: string, start: number, end: number): PatternMatch {
-    return { patternId: 'ssn', type: 'SSN', value, start, end, confidence: 0.95 };
+    return { patternId: 'ssn', type: 'SSN', value, start, end, valueStart: start, confidence: 0.95 };
   }
 
   /** The matches kept when each match is compared with every match kept before it. */
@@ -999,7 +1000,7 @@ describe('the pattern a match names', () => {
     ]);
     for (const v of violations) {
       expect(Object.keys(v).sort()).toEqual(
-        ['classifier', 'confidence', 'end', 'originalEnd', 'originalStart', 'patternId', 'start', 'type', 'value', 'view'],
+        ['classifier', 'confidence', 'end', 'originalEnd', 'originalStart', 'originalValueStart', 'patternId', 'start', 'type', 'value', 'view'],
       );
     }
   });

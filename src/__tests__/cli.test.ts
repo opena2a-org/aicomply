@@ -2115,11 +2115,11 @@ describe('aicomply CLI', () => {
         return [type, Number(line), Number(col)];
       });
       expect(printed).toEqual([
-        ['PASSPORT', 1, 9],
+        ['PASSPORT', 1, 18],
         ['SSN', 2, 13],
         ['CUI', 3, 9],
-        ['MRN', 4, 9],
-        ['NPI', 5, 9],
+        ['MRN', 4, 13],
+        ['NPI', 5, 14],
         ['IBAN', 6, 9],
         ['PAN', 7, 14],
         ['SSN', 7, 39],
@@ -2826,7 +2826,7 @@ require.extensions['.ts'] = (module, filename) => {
       // run; the line after the finding rows names it.
       expect(report.out).toContain(`  VIOLATION  ${f}   ${flaggedTrailer(2, 1)}\n`);
       expect(report.out).toMatch(/\n {4}SSN +••• .* line 1 col 14\n/);
-      expect(report.out).toMatch(/\n {4}MRN +••• .* line 2 col 1\n/);
+      expect(report.out).toMatch(/\n {4}MRN +••• .* line 2 col 6\n/);
       expect(report.out).not.toContain('PATTERN_NOT_EVALUATED');
       expect(linesUnderRow(report.out, f)).toEqual([
         expect.stringMatching(/^ {4}SSN +••• /),
@@ -3010,7 +3010,7 @@ require.extensions['.ts'] = (module, filename) => {
             `  CLEAN      ${clean}   no finding in the ${PATTERN_TYPES.length} pattern classes (aicomply --help lists them)\n\n` +
             `  VIOLATION  ${flaggedTwice}   2 findings\n` +
             '    SSN          •••                confidence 0.95  layer regex  line 1 col 14\n' +
-            '    MRN          •••                confidence 0.90  layer regex  line 2 col 1\n\n' +
+            '    MRN          •••                confidence 0.90  layer regex  line 2 col 6\n\n' +
             '  Semantic Guard layer: inactive (preview; no nanomind-daemon on http://127.0.0.1:47200).\n' +
             '  It targets prompt-injection / exfiltration the regex layer cannot see, but the\n' +
             '  current model over-flags benign text - preview only, not for production gating.\n' +
@@ -3224,7 +3224,7 @@ require.extensions['.ts'] = (module, filename) => {
       const report = await scan([]);
       expect({ code: report.code, err: report.err }).toEqual({ code: 1, err: '' });
       expect(report.out).toContain(`  VIOLATION  ${f}   2 findings\n`);
-      expect(report.out).toMatch(/\n {4}CREDENTIAL +••• .* line 1 col 1\n {4}SSN +••• .* line 2 col 14\n/);
+      expect(report.out).toMatch(/\n {4}CREDENTIAL +••• .* line 1 col 8\n {4}SSN +••• .* line 2 col 14\n/);
 
       const json = await scan(['--json']);
       expect({ code: json.code, err: json.err }).toEqual({ code: 1, err: '' });

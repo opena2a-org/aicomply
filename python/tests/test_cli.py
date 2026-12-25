@@ -561,11 +561,11 @@ def test_human_output_prints_the_findings_of_an_input_by_line_then_column(tmp_pa
         assert m, line
         printed.append((m.group(1), int(m.group(2)), int(m.group(3))))
     assert printed == [
-        ("PASSPORT", 1, 9),
+        ("PASSPORT", 1, 18),
         ("SSN", 2, 13),
         ("CUI", 3, 9),
-        ("MRN", 4, 9),
-        ("NPI", 5, 9),
+        ("MRN", 4, 13),
+        ("NPI", 5, 14),
         ("IBAN", 6, 9),
         ("PAN", 7, 14),
         ("SSN", 7, 39),

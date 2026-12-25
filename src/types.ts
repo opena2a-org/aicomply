@@ -93,6 +93,15 @@ export interface Violation {
    * Best-effort end position in the ORIGINAL content.
    */
   originalEnd?: number;
+  /**
+   * Best-effort position in the ORIGINAL content of the first character of
+   * the value. `originalStart` is the start of the whole match, so for a
+   * pattern that reads a label before the value, such as `api_key=` or
+   * `DOB:`, it points at the label and this points past it; for any other
+   * pattern the two are equal. For decoded extractions, points at the
+   * enclosing encoded token, as `originalStart` does.
+   */
+  originalValueStart?: number;
 }
 
 export interface ClassifierResult {
