@@ -18,6 +18,10 @@
  * package was run or the source at the tag was read, name no other package,
  * and their examples for the normalize stage, the pattern rules, the socket
  * Guard client, the session vault and loadPolicyPack() give what they state.
+ * What they say of the pattern pack is what the package ships: the count of
+ * classes in the line of a CLEAN input, the PACK_VERSION, the date-of-birth
+ * class with the verdict of each example, and the --json fields that name the
+ * package version, the pack and the pattern.
  */
 
 import { execFileSync } from 'child_process';
@@ -25,6 +29,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, join } from 'path';
 import { ClassificationSession } from '..';
+import { PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS } from '../classifier/regex/patterns';
 import { comply, GuardClient, loadPolicyPack, scanPatterns, SessionVault } from '../index';
 import type { PolicyPack } from '../types';
@@ -428,6 +433,87 @@ describe('2.3.0 release notes', () => {
 
   it('describe the npm package alone', () => {
     expect(notes()).not.toMatch(/python|pypi/i);
+  });
+
+  describe('the pattern pack', () => {
+    const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+    const flat = (): string => notes().replace(/\s+/g, ' ');
+
+    it('is given the count of classes the line of a CLEAN input prints, in digits and in words', () => {
+      // The line cli.test.ts holds the CLI to.
+      const line = `no finding in the ${PATTERN_TYPES.length} pattern classes (aicomply --help lists them)`;
+      expect(notes()).toContain(`\`${line}\``);
+      expect([...flat().matchAll(/\b(\d+) pattern classes\b/g)].map((m) => m[1])).toEqual([String(PATTERN_TYPES.length)]);
+      const words = [...flat().matchAll(/`--help` lists the (\w+) classes\b/g)].map((m) => m[1]);
+      expect(words).toEqual([WORDS[PATTERN_TYPES.length]]);
+    });
+
+    it('is given the PACK_VERSION the package exports, wherever a version stands beside the name', () => {
+      const versions = [...flat().matchAll(/`PACK_VERSION` (\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+      expect(versions.length).toBeGreaterThan(0);
+      expect([...new Set(versions)]).toEqual([PACK_VERSION]);
+    });
+
+    it('has each class a pattern reports named in the notes when 2.2.3 did not report it', () => {
+      // The classes the source at the v2.2.3 tag reports.
+      const before = ['SSN', 'PAN', 'CREDENTIAL', 'CUI', 'IBAN', 'PASSPORT', 'MRN', 'NPI'];
+      const added = PATTERN_TYPES.filter((type) => !before.includes(type));
+      expect(added).toEqual(['DOB']);
+      for (const type of added) expect(notes()).toContain(`\`${type}\``);
+    });
+
+    it('has the --json fields for the package version, the pack and the pattern named under CLI and Library', () => {
+      const cli = section('## CLI');
+      for (const field of ['aicomplyVersion', 'pack', 'patternId']) expect(cli).toContain(`\`${field}\``);
+      expect(cli).toContain('`"patternId": null`');
+      expect(section('## Library')).toContain('`patternId`');
+    });
+  });
+
+  describe('dates of birth', () => {
+    const HEADING = '## Dates of birth that 2.3.0 reports';
+    const EXAMPLES: Array<[string, string, string]> = [
+      ['`DOB: 1984-03-07`', 'DOB: 1984-03-07', 'VIOLATION'],
+      ['`date_of_birth=1984-03-07`', 'date_of_birth=1984-03-07', 'VIOLATION'],
+      ['`{"dob": "1984-03-07"}`', '{"dob": "1984-03-07"}', 'VIOLATION'],
+      ['`born on 03/07/1984`', 'born on 03/07/1984', 'VIOLATION'],
+      ['`She was born March 7th, 1984 in Leeds.`', 'She was born March 7th, 1984 in Leeds.', 'VIOLATION'],
+      ['`D.O.B. 03/07/84`', 'D.O.B. 03/07/84', 'VIOLATION'],
+      ['`DOB: 2090-01-01`', 'DOB: 2090-01-01', 'VIOLATION'],
+      ['The line `name,dob` above the line `1984-03-07,Ann Lee`', 'name,dob\n1984-03-07,Ann Lee', 'VIOLATION'],
+      ['The line `dob,name` above the line `1984-03-07,Ann Lee`', 'dob,name\n1984-03-07,Ann Lee', 'CLEAN'],
+      ['`Release date: 2024-03-07`', 'Release date: 2024-03-07', 'CLEAN'],
+      ['`birthday: 1984-03-07`', 'birthday: 1984-03-07', 'CLEAN'],
+      ['`1984-03-07 is her date of birth.`', '1984-03-07 is her date of birth.', 'CLEAN'],
+      ['`DOB: 1984-02-30`', 'DOB: 1984-02-30', 'CLEAN'],
+    ];
+
+    it.each(EXAMPLES)('give %s the verdict comply() gives', async (cell, content, verdict) => {
+      const result = await comply({ content, useGuard: false });
+      expect(result.verdict).toBe(verdict);
+      expect(result.violations.map((v) => `${v.type} ${v.patternId}`)).toEqual(
+        verdict === 'CLEAN' ? [] : ['DOB date-of-birth'],
+      );
+      expect(row(section(HEADING), cell)[2]).toBe(`\`${verdict}\`, exit ${verdict === 'CLEAN' ? 0 : 1}`);
+    });
+
+    it('list no example the test does not run', () => {
+      expect(rows(section(HEADING)).map((cells) => cells[0])).toEqual(EXAMPLES.map(([cell]) => cell));
+    });
+
+    it('give the class, the pattern and the confidence of the pack rule', () => {
+      const pattern = PATTERNS.find((p) => p.id === 'date-of-birth');
+      expect(pattern).toBeDefined();
+      const text = section(HEADING).replace(/\s+/g, ' ');
+      expect(text).toContain(`The new \`date-of-birth\` pattern`);
+      expect(text).toContain(`as a \`${pattern?.type}\` finding at confidence ${pattern?.confidence}`);
+    });
+
+    it('say that a gate which passed on such content now fails, and link the rule', () => {
+      const text = section(HEADING).replace(/\s+/g, ' ');
+      expect(text).toMatch(/gate[^.]*now (?:fails|exits `1`)/);
+      expect(text).toContain('https://github.com/opena2a-org/aicomply/blob/main/docs/detection.md#dates-of-birth');
+    });
   });
 
   describe('soft hyphens and short URL-encoded runs', () => {
