@@ -1,0 +1,186 @@
+{
+  "comment": "What the published @opena2a/aicomply packages give, recorded on 2026-12-25 under Node.js v26.13.1 from an npm install of each version, with NODE_ENV unset and no Guard daemon listening. In calls, content is 'My SSN is 123-45-6789.' and session comes from ClassificationSession.create(); places holds what aicomply scan --json gives for each input on stdin. A published version does not change, so a change to the source is no reason to edit a result here. Read by src/__tests__/release-notes.test.ts.",
+  "integrity": {
+    "2.2.3": "sha512-FPqJGz4oylFrPAFR3oVzYlfUKhluBV2OjYNNdivKyCokcm4X8cX324mhZP+5sz3p7el9U8fLOkBA+eZT9BGl9g==",
+    "2.3.0": "sha512-MEOZNGFutpT0SHUi6KvoWBfUHc2ul157zpv+DUHXVeglFd6H1HJXMblsuiwbAIz0seSHpoPe8H+8vfEBg0WKbg==",
+    "2.3.1": "sha512-ZaJ3CrHfX8BSv8/h8QurM24xUrfaNsoDjO16Sh57rK6KMzCZja9AQ0Pf6MDrb3KDwrpqlD3fbxVdaOLzMaTQ2Q=="
+  },
+  "calls": [
+    {
+      "call": "comply({ content }, { policyPack: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: dualLayerOptions.policyPack is not a valid policy pack: Policy pack must be an object (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "classifyDualLayer(content, { policyPack: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: classifyDualLayer: options.policyPack is not a valid policy pack: Policy pack must be an object (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "comply({ content, guardOptions: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "comply({ content }, { guardOptions: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: dualLayerOptions.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "classifyDualLayer(content, { guardOptions: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: classifyDualLayer: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "comply({ content, sourcePackage: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "comply({ content }, { sourcePackage: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "classifyDualLayer(content, { sourcePackage: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "ClassificationSession.create({ guardOptions: null })",
+      "2.2.3": "a session",
+      "2.3.0": "TypeError: ClassificationSession.create: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "a session"
+    },
+    {
+      "call": "session.comply({ content, guardOptions: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: options.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "session.comply({ content, sourcePackage: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "session.comply({ content }, { policyPack: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: dualLayerOptions.policyPack is not a valid policy pack: Policy pack must be an object (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "session.comply({ content }, { guardOptions: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: dualLayerOptions.guardOptions must be an object like { baseUrl: 'http://host:port' }, got null",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "session.comply({ content }, { sourcePackage: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "VIOLATION [SSN]"
+    },
+    {
+      "call": "loadPolicyPack(null)",
+      "2.2.3": "the default pack",
+      "2.3.0": "TypeError: loadPolicyPack: unknown policy pack null; the built-in packs are 'default'",
+      "2.3.1": "the default pack"
+    },
+    {
+      "call": "new GuardClient({ socketPath: null })",
+      "2.2.3": "a client with the path /tmp/nanomind-guard.sock",
+      "2.3.0": "TypeError: GuardClient: socketPath must be a non-empty string (got null)",
+      "2.3.1": "a client with no path"
+    },
+    {
+      "call": "new GuardClient({ timeoutMs: null })",
+      "2.2.3": "a client",
+      "2.3.0": "TypeError: GuardClient: timeoutMs must be a finite number above 0 (got null)",
+      "2.3.1": "a client"
+    },
+    {
+      "call": "comply({ content, sourcePackage: null, onRegistryUnknown: 'deny' })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: sourcePackage must be a string (got null)",
+      "2.3.1": "TypeError: sourcePackage must be a string (got null)"
+    },
+    {
+      "call": "comply({ content, policyPack: null })",
+      "2.2.3": "DENY [SSN, POLICY_DENY:pii-ssn]",
+      "2.3.0": "TypeError: comply: options.policyPack must name a built-in pack ('default'), got null. Pass a pack object on the second argument: comply({ content }, { policyPack })",
+      "2.3.1": "TypeError: comply: options.policyPack must name a built-in pack ('default'), got null. Pass a pack object on the second argument: comply({ content }, { policyPack })"
+    },
+    {
+      "call": "comply({ content, useGuard: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: comply: useGuard must be a boolean (got object)",
+      "2.3.1": "TypeError: comply: useGuard must be a boolean (got object)"
+    },
+    {
+      "call": "comply({ content, onRegistryUnknown: null })",
+      "2.2.3": "VIOLATION [SSN]",
+      "2.3.0": "TypeError: onRegistryUnknown must be 'violation' or 'deny' (got null)",
+      "2.3.1": "TypeError: onRegistryUnknown must be 'violation' or 'deny' (got null)"
+    },
+    {
+      "call": "comply({ content: null })",
+      "2.2.3": "TypeError: comply: options.content must be a string (got object)",
+      "2.3.0": "TypeError: comply: options.content must be a string (got object)",
+      "2.3.1": "TypeError: comply: options.content must be a string (got object)"
+    },
+    {
+      "call": "new SessionVault(null)",
+      "2.2.3": "a vault",
+      "2.3.0": "TypeError: SessionVault: maxEntries must be a whole number of 1 or more",
+      "2.3.1": "TypeError: SessionVault: maxEntries must be a whole number of 1 or more"
+    },
+    {
+      "call": "new SessionVault(1000, null)",
+      "2.2.3": "a vault",
+      "2.3.0": "TypeError: SessionVault: ttlMs must be a number of 0 or more",
+      "2.3.1": "TypeError: SessionVault: ttlMs must be a number of 0 or more"
+    }
+  ],
+  "places": [
+    {
+      "input": "DOB: 1984-03-07",
+      "2.2.3": "no finding",
+      "2.3.0": "line 1 col 1",
+      "2.3.1": "line 1 col 6"
+    },
+    {
+      "input": "MRN: AB1234567",
+      "2.2.3": "no place",
+      "2.3.0": "line 1 col 1",
+      "2.3.1": "line 1 col 6"
+    },
+    {
+      "input": "NPI: 1234567893",
+      "2.2.3": "no place",
+      "2.3.0": "line 1 col 1",
+      "2.3.1": "line 1 col 6"
+    },
+    {
+      "input": "name,dob\n1984-03-07,Ann Lee",
+      "2.2.3": "no finding",
+      "2.3.0": "line 1 col 6",
+      "2.3.1": "line 2 col 1"
+    },
+    {
+      "input": "My SSN is 123-45-6789.",
+      "2.2.3": "no place",
+      "2.3.0": "line 1 col 11",
+      "2.3.1": "line 1 col 11"
+    }
+  ]
+}

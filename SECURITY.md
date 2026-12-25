@@ -30,7 +30,9 @@ backwards-compatible with `2.2.3`: calls and CLI commands that worked on
 `2.2.3` give another result on `2.3.0`, and some of them throw. Its
 [release notes](./docs/releases/2.3.0.md) are its migration note: they set
 what `2.2.3` did beside what `2.3.0` does. Move from `2.2.x` to `2.3.0` as
-you would move to a major, with those notes read first. The minor rule
+you would move to a major, with those notes read first. `2.3.1` answers
+again most of the calls with a `null` option that `2.3.0` refuses;
+[its release notes](./docs/releases/2.3.1.md) list them. The minor rule
 applies to every minor after `2.3.0`.
 
 Security fixes target the **latest two minor lines** for 90 days after a new
