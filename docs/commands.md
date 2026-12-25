@@ -20,6 +20,15 @@ verdict, `EMPTY`. The report lists it as
 `EMPTY      empty.txt   0 bytes, nothing to classify`, and `--json` as
 `"bytes": 0`, `"verdict": "EMPTY"`, `"layers": []`.
 
+`--json` prints an array with one object for each input. Each object, also that of an
+input that is empty or could not be read, carries `"aicomplyVersion"`, the version of
+the package that ran, and `"pack"`, the pattern pack it loaded, as `"version"` and
+`"sha256"` (the SHA-256 of the pack file's bytes). The TypeScript and the Python
+package have version numbers of their own, so `"aicomplyVersion"` is the one value
+that differs between their outputs for the same input and pack. Each finding of a
+pattern match carries `"patternId"`, the id of the pattern in the pack that matched;
+the value stays masked.
+
 An `INCOMPLETE` input is not `CLEAN`. The report names the patterns that were not
 evaluated on it, and `--json` lists them as `"notEvaluated"` beside
 `"verdict": "INCOMPLETE"`.

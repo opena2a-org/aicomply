@@ -23,6 +23,7 @@
  * a name from `./validators` or "none", and `context.confidence` the confidence
  * a match carries (it also decides which of two overlapping matches is kept).
  * `aiisId`, `techniqueId` and `fpEstimate` are nullable until they are mapped.
+ * A `techniqueId` that is not null has the form `T-0000` or `T-0000.000`.
  */
 
 import { createHash } from 'node:crypto';
@@ -206,14 +207,24 @@ function compileRegex(where: string, source: unknown, flags: string): RegExp {
   }
 }
 
+/**
+ * The form of a `techniqueId` that is not null: `T-` and four digits, then
+ * optionally a dot and three digits, as in `T-0001` and `T-0001.002`.
+ */
+export const TECHNIQUE_ID_FORM = /^T-[0-9]{4}(\.[0-9]{3})?$/;
+
 /** Check the mapping fields: present on every entry, null until mapped. */
 function checkMappingFields(id: string, entry: Record<string, unknown>): void {
   for (const key of ['aiisId', 'techniqueId'] as const) {
     if (!(key in entry)) fail(`pattern ${id}: ${key} is missing (use null when unmapped)`);
-    const value = entry[key];
-    if (value !== null && (typeof value !== 'string' || value === '')) {
-      fail(`pattern ${id}: ${key} must be null or a non-empty string`);
-    }
+  }
+  const aiisId = entry.aiisId;
+  if (aiisId !== null && (typeof aiisId !== 'string' || aiisId === '')) {
+    fail(`pattern ${id}: aiisId must be null or a non-empty string`);
+  }
+  const techniqueId = entry.techniqueId;
+  if (techniqueId !== null && (typeof techniqueId !== 'string' || !TECHNIQUE_ID_FORM.test(techniqueId))) {
+    fail(`pattern ${id}: techniqueId must be null or have the form T-0000 or T-0000.000`);
   }
   if (!('fpEstimate' in entry)) fail(`pattern ${id}: fpEstimate is missing (use null when unmeasured)`);
   const fp = entry.fpEstimate;

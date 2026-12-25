@@ -61,6 +61,14 @@ export type ViolationView = 'normalized' | DecodedExtractionT['source'];
 
 export interface Violation {
   type: string;
+  /**
+   * The pack id of the pattern that matched, e.g. `aws-access-key-id`: one of
+   * the ids in `pack/patterns.json`. Set on every pattern match; absent on
+   * the findings that do not come from a pattern match, the same ones that
+   * have no `view`. It names the pattern only and holds no part of the
+   * matched value.
+   */
+  patternId?: string;
   value: string;
   start: number;
   end: number;

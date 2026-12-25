@@ -30,16 +30,25 @@ class Violation:
     view: ViolationView | None = None
     original_start: int | None = None
     original_end: int | None = None
+    # The pack id of the pattern that matched, one of the ids in the pattern
+    # pack. Set on every pattern match; a finding that is not a pattern match
+    # has none (None). It names the pattern only and holds no part of the
+    # matched value.
+    pattern_id: str | None = None
 
     def to_dict(self) -> dict:
-        d: dict = {
-            "type": self.type,
-            "value": self.value,
-            "start": self.start,
-            "end": self.end,
-            "confidence": self.confidence,
-            "classifier": self.classifier,
-        }
+        d: dict = {"type": self.type}
+        if self.pattern_id is not None:
+            d["patternId"] = self.pattern_id
+        d.update(
+            {
+                "value": self.value,
+                "start": self.start,
+                "end": self.end,
+                "confidence": self.confidence,
+                "classifier": self.classifier,
+            }
+        )
         if self.view is not None:
             d["view"] = self.view
         if self.original_start is not None:

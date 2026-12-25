@@ -210,7 +210,14 @@ describe('credential patterns', () => {
       const line = `GOOGLE_MAPS_KEY=${key}`;
       const classic = PATTERNS.find(p => p.id === 'github-pat-classic') as PatternDefinition;
       expect(credentials(line)).toEqual([
-        { type: 'CREDENTIAL', value: key, start: 16, end: line.length, confidence: classic.confidence },
+        {
+          patternId: 'google-api-key',
+          type: 'CREDENTIAL',
+          value: key,
+          start: 16,
+          end: line.length,
+          confidence: classic.confidence,
+        },
       ]);
       expect(classic.confidence).toBe(0.98);
     });
@@ -263,7 +270,7 @@ describe('credential patterns', () => {
     it('reports a line that assigns a bot token, at the confidence of the GitHub classic rule', () => {
       const line = `SLACK=${bot}`;
       expect(credentials(line)).toEqual([
-        { type: 'CREDENTIAL', value: bot, start: 6, end: line.length, confidence: 0.98 },
+        { patternId: 'slack-token', type: 'CREDENTIAL', value: bot, start: 6, end: line.length, confidence: 0.98 },
       ]);
     });
 
@@ -289,7 +296,7 @@ describe('credential patterns', () => {
       const user = fourSegment();
       const line = `SLACK_TOKEN=${user}`;
       expect(credentials(line)).toEqual([
-        { type: 'CREDENTIAL', value: user, start: 12, end: line.length, confidence: 0.98 },
+        { patternId: 'slack-token', type: 'CREDENTIAL', value: user, start: 12, end: line.length, confidence: 0.98 },
       ]);
       for (const type of ['b', 'a', 'p', 'r', 's']) {
         for (const first of ['2', '1'.repeat(12)]) {
@@ -722,7 +729,7 @@ describe('passport patterns', () => {
 
 describe('matches of one value at overlapping ranges', () => {
   function match(value: string, start: number, end: number): PatternMatch {
-    return { type: 'SSN', value, start, end, confidence: 0.95 };
+    return { patternId: 'ssn', type: 'SSN', value, start, end, confidence: 0.95 };
   }
 
   /** The matches kept when each match is compared with every match kept before it. */
@@ -950,6 +957,50 @@ describe('a pattern the regex engine cannot run on the content', () => {
       ]);
     } finally {
       PATTERNS.pop();
+    }
+  });
+});
+
+describe('the pattern a match names', () => {
+  const content =
+    'SSN 078-05-1120\ncard 4111111111111111\naws key AKIAIOSFODNN7EXAMPLE\nCUI//SP-PRVCY\n' +
+    'IBAN: DE89370400440532013000\nPassport: AB1234567\nMRN: A12345678\nNPI: 1234567893\n' +
+    'api_key = Ab3dEf6hIj9kLm2nOp5q\nAuthorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test\n';
+
+  it('is the pack pattern whose expression matched at that range', () => {
+    const matches = scanPatterns(content);
+    expect(new Set(matches.map((m) => m.type)).size).toBe(8);
+    for (const m of matches) {
+      const pattern = PATTERNS.find((p) => p.id === m.patternId) as PatternDefinition;
+      expect(pattern).toBeDefined();
+      expect(pattern.type).toBe(m.type);
+      expect(pattern.confidence).toBe(m.confidence);
+      const ranges = [...content.matchAll(new RegExp(pattern.regex.source, pattern.regex.flags))].map((x) => [
+        x.index,
+        (x.index as number) + x[0].length,
+      ]);
+      expect(ranges).toContainEqual([m.start, m.end]);
+    }
+  });
+
+  it('reaches the violation, which has no other new field', () => {
+    const violations = classifyWithRegex(content).violations;
+    expect(violations.map((v) => [v.type, v.patternId]).sort()).toEqual([
+      ['CREDENTIAL', 'aws-access-key-id'],
+      ['CREDENTIAL', 'bearer-token'],
+      ['CREDENTIAL', 'generic-key-assignment'],
+      ['CUI', 'cui-marking'],
+      ['IBAN', 'iban'],
+      ['MRN', 'mrn'],
+      ['NPI', 'npi'],
+      ['PAN', 'pan'],
+      ['PASSPORT', 'passport'],
+      ['SSN', 'ssn'],
+    ]);
+    for (const v of violations) {
+      expect(Object.keys(v).sort()).toEqual(
+        ['classifier', 'confidence', 'end', 'originalEnd', 'originalStart', 'patternId', 'start', 'type', 'value', 'view'],
+      );
     }
   });
 });

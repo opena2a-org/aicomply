@@ -26,7 +26,7 @@ import { createReadStream, fstatSync, readFileSync, statSync, writeSync, type St
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
-import { PATTERN_TYPES } from './classifier/regex/pack';
+import { PATTERN_TYPES, packIdentity } from './classifier/regex/pack';
 import { terminalText } from './show-string';
 import type { ComplyResult, Violation } from './types';
 import { packageVersion } from './version';
@@ -1128,6 +1128,10 @@ export function verdictLine(
 }
 
 export function renderJson(sources: Source[], results: ComplyResult[]): void {
+  // Every input object names the version of this package and the pattern pack
+  // it loaded, by version and by the SHA-256 of the pack file's bytes, so an
+  // object kept apart from the others still says what produced it.
+  const aicomplyVersion = packageVersion();
   const payload = sources.map((src, i) => src.unreadable ? {
     source: src.label,
     // A named file that could not be read or decoded was not scanned: its
@@ -1138,6 +1142,8 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
     error: src.unreadable.reason,
     guardActive: false,
     layers: [],
+    aicomplyVersion,
+    pack: packIdentity(),
     findings: [],
   } : ({
     source: src.label,
@@ -1147,6 +1153,8 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
     verdict: src.bytes === 0 ? EMPTY_VERDICT : inputVerdict(results[i]),
     guardActive: guardActive(results[i]),
     layers: results[i].layers,
+    aicomplyVersion,
+    pack: packIdentity(),
     // The patterns the regex engine could not run on this input, when any.
     ...(results[i].unevaluatedPatterns !== undefined
       ? { notEvaluated: results[i].unevaluatedPatterns }
@@ -1155,6 +1163,10 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
       const loc = locateFinding(src.content, v);
       return {
         type: v.type,
+        // The pack id of the pattern that matched. Only a pattern match has
+        // one; any other finding prints null. It names the pattern and holds
+        // no part of the matched value.
+        patternId: v.patternId ?? null,
         maskedValue: MASKED_VALUE,
         confidence: v.confidence,
         classifier: v.classifier,

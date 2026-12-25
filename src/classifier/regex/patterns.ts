@@ -13,6 +13,8 @@ export { luhnCheck } from './validators';
 export type { PatternDefinition, PatternType };
 
 export interface PatternMatch {
+  /** The pack id of the pattern that matched, e.g. `aws-access-key-id`. */
+  patternId: string;
   type: PatternType;
   value: string;
   start: number;
@@ -81,6 +83,7 @@ function collectMatches(pattern: PatternDefinition, content: string, matches: Pa
     }
 
     matches.push({
+      patternId: pattern.id,
       type: pattern.type,
       value: capturedValue,
       start: match.index,

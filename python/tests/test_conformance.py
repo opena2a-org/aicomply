@@ -16,6 +16,7 @@ import pytest
 
 import aicomply
 from aicomply.classifier.regex.pack import PACK_SHA256, PACK_VERSION
+from aicomply.classifier.regex.patterns import PATTERNS
 from aicomply.conformance import conformance_outcome, load_conformance_cases, run_conformance
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -271,6 +272,40 @@ def test_fails_a_case_whose_stored_outcome_differs(tmp_path):
     assert result["passed"] == 1
     assert [f["id"] for f in result["failures"]] == ["bad-types", "bad-offset"]
     assert result["failures"][0]["expect"]["types"] == []
+
+
+def test_names_on_every_stored_violation_a_pattern_of_the_pack_whose_class_is_its_type():
+    class_of = {p.id: p.type for p in PATTERNS}
+    stored = [
+        (case["id"], v["type"], v.get("patternId"))
+        for case in load_conformance_cases(CASES_DIR)
+        for v in case["expect"].get("violations", [])
+    ]
+    assert len(stored) > 1600
+    assert [s for s in stored if class_of.get(s[2]) != s[1]] == []
+
+
+def test_fails_a_case_whose_stored_violation_names_no_pattern_or_another_pattern(tmp_path):
+    text = "SSN 123-45-6788"
+    outcome = conformance_outcome(text)
+    assert [v["patternId"] for v in outcome["violations"]] == ["ssn"]
+    without = [{k: x for k, x in v.items() if k != "patternId"} for v in outcome["violations"]]
+
+    def naming(pattern_id: object) -> dict:
+        return {**outcome, "violations": [{**v, "patternId": pattern_id} for v in without]}
+
+    result = run_conformance(
+        _write_cases(
+            tmp_path,
+            [
+                {"id": "good", "input": text, "expect": outcome},
+                {"id": "no-pattern", "input": text, "expect": {**outcome, "violations": without}},
+                {"id": "null-pattern", "input": text, "expect": naming(None)},
+                {"id": "other-pattern", "input": text, "expect": naming("pan")},
+            ],
+        )
+    )
+    assert [f["id"] for f in result["failures"]] == ["no-pattern", "null-pattern", "other-pattern"]
 
 
 def test_runs_a_case_that_states_only_types_and_verdict(tmp_path):

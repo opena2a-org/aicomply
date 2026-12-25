@@ -48,6 +48,9 @@ def _with_entry(pid: str, edit) -> bytes:
     return json.dumps(doc).encode()
 
 
+_TECHNIQUE_FORM = "techniqueId must be null or have the form"
+
+
 def _with_pattern(pid: str, **override) -> bytes:
     return _with_entry(pid, lambda p: {**p, **override})
 
@@ -182,6 +185,18 @@ def test_non_portable_construct_accepts(source):
         (_with_pattern("ssn", context=0.95), "context must be an object"),
         (_without_key("ssn", "aiisId"), "aiisId"),
         (_with_pattern("ssn", techniqueId=""), "techniqueId"),
+        (
+            _with_pattern("ssn", techniqueId="T-12"),
+            r"pattern ssn: techniqueId must be null or have the form T-0000 or T-0000\.000",
+        ),
+        (_with_pattern("ssn", techniqueId="T-00001"), _TECHNIQUE_FORM),
+        (_with_pattern("ssn", techniqueId="t-0001"), _TECHNIQUE_FORM),
+        (_with_pattern("ssn", techniqueId="T-0001.02"), _TECHNIQUE_FORM),
+        # A line break after the id: ``$`` alone would match before it.
+        (_with_pattern("ssn", techniqueId="T-0001\n"), _TECHNIQUE_FORM),
+        (_with_pattern("ssn", techniqueId="xT-0001"), _TECHNIQUE_FORM),
+        (_with_pattern("ssn", techniqueId=12), _TECHNIQUE_FORM),
+        (_with_pattern("ssn", aiisId=""), "aiisId must be null or a non-empty string"),
         (_with_pattern("ssn", fpEstimate=2), "fpEstimate"),
         (_with_pattern("pan", id="ssn"), "duplicated"),
         (_with_pattern("ssn", source=r"(\d{3}"), "does not compile"),
@@ -196,6 +211,12 @@ def test_compile_pack_refuses_a_contract_break(data, message):
 
 def test_compile_pack_accepts_filled_in_mapping_fields():
     data = _with_pattern("ssn", aiisId="AIIS-0001", techniqueId="T-0001", fpEstimate=0.02)
+    assert any(p.id == "ssn" for p in compile_pack(data).patterns)
+
+
+@pytest.mark.parametrize("technique_id", ["T-0001", "T-9999", "T-0001.002", None])
+def test_compile_pack_accepts_a_technique_id_in_the_form_or_null(technique_id):
+    data = _with_pattern("ssn", techniqueId=technique_id)
     assert any(p.id == "ssn" for p in compile_pack(data).patterns)
 
 

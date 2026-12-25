@@ -18,6 +18,7 @@ from aicomply.classifier.regex.patterns import (
     luhn_check,
 )
 from aicomply.classifier.regex.validators import VALIDATORS
+from aicomply.types import Violation
 
 
 def _types(text: str) -> set[str]:
@@ -323,7 +324,9 @@ def test_known_negatives(text):
 
 
 def _match(value: str, start: int, end: int) -> PatternMatch:
-    return PatternMatch(type="SSN", value=value, start=start, end=end, confidence=0.95)
+    return PatternMatch(
+        pattern_id="ssn", type="SSN", value=value, start=start, end=end, confidence=0.95
+    )
 
 
 def _kept_comparing_each_pair(matches: list[PatternMatch]) -> list[PatternMatch]:
@@ -692,3 +695,52 @@ def test_dob_separator_is_a_space_a_tab_a_line_break_or_listed_punctuation_at_mo
     assert [s for s in others if _birth_dates(f"dob{s}1984-03-07") != []] == []
     assert _birth_dates("DOB" + " " * 40 + "1984-03-07") == ["1984-03-07"]
     assert _birth_dates("DOB" + " " * 41 + "1984-03-07") == []
+
+
+# A match keeps the id of the pattern that matched, and the violation carries it.
+_EVERY_CLASS = (
+    "SSN 078-05-1120\ncard 4111111111111111\naws key AKIAIOSFODNN7EXAMPLE\nCUI//SP-PRVCY\n"
+    "IBAN: DE89370400440532013000\nPassport: AB1234567\nMRN: A12345678\nNPI: 1234567893\n"
+    "api_key = Ab3dEf6hIj9kLm2nOp5q\n"
+    "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test\n"
+)
+
+
+def test_a_match_names_the_pack_pattern_whose_expression_matched_at_its_range():
+    matches = scan_patterns(_EVERY_CLASS)
+    assert len({m.type for m in matches}) == 8
+    by_id = {p.id: p for p in PATTERNS}
+    for m in matches:
+        pattern = by_id[m.pattern_id]
+        assert (pattern.type, pattern.confidence) == (m.type, m.confidence)
+        ranges = [(x.start(), x.end()) for x in pattern.regex.finditer(_EVERY_CLASS)]
+        assert (m.start, m.end) in ranges
+
+
+def test_the_violation_carries_the_pattern_id_and_to_dict_writes_it_after_the_type():
+    violations = classify_with_regex(_EVERY_CLASS).violations
+    assert sorted((v.type, v.pattern_id) for v in violations) == [
+        ("CREDENTIAL", "aws-access-key-id"),
+        ("CREDENTIAL", "bearer-token"),
+        ("CREDENTIAL", "generic-key-assignment"),
+        ("CUI", "cui-marking"),
+        ("IBAN", "iban"),
+        ("MRN", "mrn"),
+        ("NPI", "npi"),
+        ("PAN", "pan"),
+        ("PASSPORT", "passport"),
+        ("SSN", "ssn"),
+    ]
+    for v in violations:
+        assert list(v.to_dict()) == [
+            "type", "patternId", "value", "start", "end", "confidence", "classifier",
+            "view", "originalStart", "originalEnd",
+        ]
+        assert v.to_dict()["patternId"] == v.pattern_id
+
+
+def test_to_dict_writes_no_pattern_id_for_a_finding_that_is_not_a_pattern_match():
+    guard = Violation(
+        type="tool_misuse", value="x", start=0, end=1, confidence=1.0, classifier="guard"
+    )
+    assert list(guard.to_dict()) == ["type", "value", "start", "end", "confidence", "classifier"]
