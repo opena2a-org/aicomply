@@ -164,8 +164,11 @@ export async function comply(
   // arguments are checked because either one can carry the value.
   assertRegistryUnknownAction(opts.onRegistryUnknown);
   assertRegistryUnknownAction(dualLayerOptions?.onRegistryUnknown);
-  assertSourcePackage(opts.sourcePackage);
-  assertSourcePackage(dualLayerOptions?.sourcePackage);
+  // null is not a source package: it is read as not set, except on a call
+  // that sets onRegistryUnknown, where it is rejected.
+  const failsClosed = (opts.onRegistryUnknown ?? dualLayerOptions?.onRegistryUnknown) !== undefined;
+  assertSourcePackage(opts.sourcePackage, failsClosed);
+  assertSourcePackage(dualLayerOptions?.sourcePackage, failsClosed);
   assertGuardOptions(opts.guardOptions, 'comply: options.guardOptions');
   assertGuardOptions(dualLayerOptions?.guardOptions, 'comply: dualLayerOptions.guardOptions');
   // The first argument takes the name of a built-in pack, the second a pack
@@ -178,13 +181,13 @@ export async function comply(
   // on the same options.
   const mergedOptions: DualLayerOptions = {
     ...dualLayerOptions,
-    ...(opts.sourcePackage !== undefined && { sourcePackage: opts.sourcePackage }),
+    ...(opts.sourcePackage != null && { sourcePackage: opts.sourcePackage }),
     ...(opts.registryCache !== undefined && { registryCache: opts.registryCache }),
     ...(opts.policyPack !== undefined && { policyPack: loadPolicyPack(opts.policyPack) }),
     ...(opts.riskContext !== undefined && { riskContext: opts.riskContext }),
     ...(opts.useGuard !== undefined && { useGuard: opts.useGuard }),
     ...(opts.onRegistryUnknown !== undefined && { onRegistryUnknown: opts.onRegistryUnknown }),
-    ...(opts.guardOptions !== undefined && { guardOptions: opts.guardOptions }),
+    ...(opts.guardOptions != null && { guardOptions: opts.guardOptions }),
   };
 
   if (!opts.content) {
@@ -392,7 +395,7 @@ export class ClassificationSession {
     assertGuardOptions(guardOptions, 'ClassificationSession.create: options.guardOptions');
     const cache = new RegistryIntelligenceCache(registryOptions);
     await cache.warm();
-    return new ClassificationSession(cache, guardOptions);
+    return new ClassificationSession(cache, guardOptions ?? undefined);
   }
 
   /**
@@ -425,7 +428,7 @@ export class ClassificationSession {
     const optionsWithCache: ComplyOptions = {
       ...opts,
       registryCache: opts.registryCache ?? this.cache,
-      ...(guardOptions !== undefined && { guardOptions }),
+      ...(guardOptions != null && { guardOptions }),
     };
     return comply(optionsWithCache, dualLayerOptions);
   }

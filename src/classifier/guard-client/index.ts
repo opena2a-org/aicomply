@@ -58,6 +58,7 @@ export class GuardClient {
     assertSocketPath(options.socketPath);
     assertTimeoutMs(options.timeoutMs);
     // An override set to the empty string names no socket.
+    // A socketPath or timeoutMs of null is not set, as undefined is.
     this.socketPath = options.socketPath ?? (readTestOverride('MOCK_GUARD_SOCKET') || undefined);
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
@@ -247,12 +248,12 @@ export class GuardClient {
 }
 
 function assertSocketPath(value: unknown): void {
-  if (value === undefined || (typeof value === 'string' && value !== '')) return;
+  if (value == null || (typeof value === 'string' && value !== '')) return;
   throw new TypeError(`GuardClient: socketPath must be a non-empty string (got ${describe(value)})`);
 }
 
 function assertTimeoutMs(value: unknown): void {
-  if (value === undefined || (isFiniteNumber(value) && value > 0)) return;
+  if (value == null || (isFiniteNumber(value) && value > 0)) return;
   throw new TypeError(
     `GuardClient: timeoutMs must be a finite number above 0 (got ${describe(value)})`,
   );

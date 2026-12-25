@@ -91,15 +91,16 @@ export function builtInPolicyPackNames(): string {
 }
 
 /**
- * Load a built-in policy pack by name. With no name, returns the default pack.
+ * Load a built-in policy pack by name. With no name (undefined or null),
+ * returns the default pack.
  * Any other name throws a TypeError: a pack that was asked for and is not
  * built in is never replaced by the default one. YAML loading is planned for
  * V2.
  */
-export function loadPolicyPack(name?: string): PolicyPack {
-  if (name === undefined) return DEFAULT_POLICY;
+export function loadPolicyPack(name?: string | null): PolicyPack {
+  if (name == null) return DEFAULT_POLICY;
   if (!isBuiltInPolicyPackName(name)) {
-    const got = typeof name === 'string' ? showString(name, '"') : name === null ? 'null' : typeof name;
+    const got = typeof name === 'string' ? showString(name, '"') : typeof name;
     throw new TypeError(
       `loadPolicyPack: unknown policy pack ${got}; the built-in packs are ${builtInPolicyPackNames()}`,
     );

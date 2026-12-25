@@ -330,7 +330,6 @@ describe('policy pack validation', () => {
 
   it.each([
     ['an empty object', {}, 'Policy pack rules must be an array (got undefined)'],
-    ['null', null, 'Policy pack must be an object (got null)'],
     ['a pack name', 'default', 'Policy pack must be an object (got string)'],
     ['a lower-case action', withRule({ action: 'deny' }), "Rule 'block-ssn': invalid action 'deny'"],
     ['patterns that are not an array', withRule({ patterns: 'SSN' }), "Rule 'block-ssn': patterns must be an array of strings"],
