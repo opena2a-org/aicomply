@@ -19,7 +19,7 @@
  * and their examples for the normalize stage, the pattern rules, the socket
  * Guard client, the session vault and loadPolicyPack() give what they state.
  * What they say of the pattern pack is what the package ships: the count of
- * classes in the line of a CLEAN input, the PACK_VERSION, the date-of-birth
+ * classes in the line of a CLEAN input, the PACK_VERSION it shipped with, the date-of-birth
  * class with the verdict of each example, and the --json fields that name the
  * package version, the pack and the pattern.
  */
@@ -29,7 +29,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, join } from 'path';
 import { ClassificationSession } from '..';
-import { PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
+import { PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS } from '../classifier/regex/patterns';
 import { classifyDualLayer, comply, GuardClient, loadPolicyPack, scanPatterns, SessionVault } from '../index';
 import type { PolicyPack } from '../types';
@@ -448,10 +448,11 @@ describe('2.3.0 release notes', () => {
       expect(words).toEqual([WORDS[PATTERN_TYPES.length]]);
     });
 
-    it('is given the PACK_VERSION the package exports, wherever a version stands beside the name', () => {
+    it('is given the PACK_VERSION 2.3.0 shipped with, wherever a version stands beside the name', () => {
       const versions = [...flat().matchAll(/`PACK_VERSION` (\d+\.\d+\.\d+)/g)].map((m) => m[1]);
       expect(versions.length).toBeGreaterThan(0);
-      expect([...new Set(versions)]).toEqual([PACK_VERSION]);
+      // The version the published 2.3.0 carries: a later pack does not change these notes.
+      expect([...new Set(versions)]).toEqual(['1.2.0']);
     });
 
     it('has each class a pattern reports named in the notes when 2.2.3 did not report it', () => {

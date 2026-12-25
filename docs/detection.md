@@ -8,7 +8,7 @@ What the two layers report, how inputs are canonicalized before the patterns run
 
 | Class      | Examples                                                       |
 |------------|----------------------------------------------------------------|
-| PII        | SSN, passport numbers, medical record numbers, NPI, dates of birth [under a birth label](#dates-of-birth) |
+| PII        | SSN, passport numbers, medical record numbers and NPI in [these forms](#ssn-passport-medical-record-and-npi-numbers), dates of birth [under a birth label](#dates-of-birth) |
 | Financial  | PAN (Luhn-validated), IBAN (mod-97-validated)                  |
 | Credentials| AWS keys, GitHub tokens, Google API keys, Slack tokens in [two shapes](#slack-tokens), Bearer tokens, generic `api_key=` |
 | Government | `CUI//SP-PRVCY`, `CUI//BASIC`, `CONTROLLED//SP-PRVCY`, `CONTROLLED//BASIC`, `CONTROLLED UNCLASSIFIED INFORMATION`, `FOR OFFICIAL USE ONLY`, `FOUO`, `U//FOUO`, `UNCLASSIFIED//FOUO` |
@@ -38,6 +38,63 @@ The `slack-token` rule reports a Slack token as a `CREDENTIAL` finding in two sh
 The character just before the prefix and the character just after the last segment must each be something other than an ASCII letter, a digit or `_`, or the start or end of the text. A `-` is such a character, so a token in one of the two shapes that runs on into `-` and more segments is reported, and the finding ends before that `-`: the three-segment example followed by `-x` is a `CREDENTIAL` finding. The same example followed by `x`, or with `SLACK_` just before it, is `CLEAN`.
 
 Like every pattern, the rule runs on the canonicalized text described under [Adversarial-mutation handling](#adversarial-mutation-handling). So the three-segment example with a space on each side of the `-` between its two ids is a `CREDENTIAL` finding, found in the compact view.
+
+#### SSN, passport, medical record and NPI numbers
+
+An SSN written `123-45-6789` is an `SSN` finding with or without a label. An SSN written as nine digits, a passport number, a medical record number and an NPI look like many other numbers, so each is a finding only directly after its label. The TypeScript and the Python package give the same finding for the same input. The numbers in the examples are made up.
+
+| Class | Pattern | Label | Value |
+|-------|---------|-------|-------|
+| `SSN` | `ssn` | none needed | three, two and four digits joined by `-` |
+| `SSN` | `ssn-labelled` | `SSN`, `social security` | nine digits |
+| `PASSPORT` | `passport` | `passport`, `travel document` | one or two letters and then 6 to 9 digits, or nine digits |
+| `MRN` | `mrn` | `MRN`, or `medical record` or `medical records` with a number word or `#` after it | 6 to 12 letters and digits, at least one of them a digit |
+| `NPI` | `npi` | `NPI`, `national provider identifier`, `national provider identification`, `national provider id` | ten digits whose check digit is right |
+
+An SSN of either pattern is reported only when its first three digits are not `000`, `666` or `900` to `999`, its middle two are not `00` and its last four are not `0000`. No letter, digit or `_` may follow a value directly.
+
+A match is a label, optional words, separator characters and a value, in that order:
+
+- **The label** is read in upper or lower case. Its words are joined by at most four characters, each a space, a tab, a line break, `_` or `-`, or by nothing (the two words of `travel document` by any number of them), so `social_security` and `medicalRecordNumber` hold labels. `SSN`, `MRN` and `NPI` are labels only where the character before them is not an ASCII letter or a digit: `patient_mrn` ends in a label, and `patientMrn` does not.
+- **Optional words**: at most two number words, each `number`, `num`, `nbr`, `no`, `nr`, `id` or `identifier`, with or without a `.` after it, and then the word `is`. At most four spaces, tabs or line breaks stand before each word, and `_` or `-` may stand there too before a number word.
+- **The separator characters** are white space and `:` `=` `#` `|` `>` `"` `'` `\` `(` `)` `*` `-`, in any number. Nothing else stands between the label and the value.
+
+Each of these is a finding of the class its label names:
+
+- `Passport No. A12345678`
+- `Passport Number A12345678`
+- `Passport ID: A12345678`
+- `Passport: 123456789`, nine digits and no letter
+- `passport_number=A12345678`
+- `{"passportNumber":"A12345678"}`
+- `**Passport No.:** A12345678`
+- `travel document number: AB1234567`
+- `medical record number: 12345678`
+- `Medical Record #12345678`
+- `Medical Record Number (MRN): 12345678`, a label with its short form in brackets
+- `patient_mrn=A1234567`
+- `{"mrn": "A1234567"}`
+- `NPI number: 1234567893`
+- `National Provider Identifier (NPI): 1234567893`
+- `| NPI | 1234567893 |`, a table row
+- `SSN: 123456789`
+- `My SSN is 123456789.`
+- `Social Security Number: 123456789`
+- `<ssn>123456789</ssn>`
+
+Each of these is `CLEAN`:
+
+- `Order 123456789 shipped.`, `A12345678` and `Provider 1234567893`: no label
+- `Passport office 123456789`, `Passport No. of the holder: A12345678`, `SSN on file: 123456789` and `<td>SSN</td><td>123456789</td>`: other words, or tags, stand between the label and the value
+- `123456789 is her SSN.`: the value stands before the label
+- `patientSsn: 123456789`, `patientMrn: 12345678`, `SSNs: 123456789` and `Reisepass: A12345678`: no label the rules know
+- `Medical record: 12345678`: `medical record` with no number word and no `#`
+- `Passport: 12345678`, `Passport: 12AB34567` and `Passport: A 1234567`: a passport number in another format
+- `MRN: 12345` and `MRN: 123-456-789`: a record number shorter than 6 characters, or with `-` inside
+- `NPI: 1234567890`: the check digit is wrong
+- `SSN: 000456789` and `SSN: 987654321`: numbers that are not issued as SSNs
+
+White space is a separator, so a label at the end of one line is read with a value at the start of the next. The rules run on the canonicalized text described under [Adversarial-mutation handling](#adversarial-mutation-handling), in each of its views, so `SSN: 123 45 6789` is an `SSN` finding, found in the compact view.
 
 #### Dates of birth
 
@@ -125,6 +182,7 @@ The CLI decodes each file as text: in the encoding of the UTF-32, UTF-16 or UTF-
 For full threat-model scope see [SECURITY.md](../SECURITY.md). The honest list:
 
 - **Email addresses, phone numbers, postal addresses, personal names**, and any other personal data outside the classes in the table above. The pattern pack has no pattern for them, so content holding only those is `CLEAN`.
+- **An undashed SSN, a passport number, a medical record number or an NPI with no label, apart from its label, or in another format.** Each is a finding only directly after one of the labels under [SSN, passport, medical record and NPI numbers](#ssn-passport-medical-record-and-npi-numbers), with nothing but that section's optional words and separator characters between them, and only in the format its table gives. So `Order 123456789 shipped.`, `Passport No. of the holder: A12345678`, `Medical record: 12345678`, `patientSsn: 123456789` and `Passport: 12AB34567` are `CLEAN`.
 - **A date of birth with no birth label, or apart from its label.** A date is a `DOB` finding only directly after one of the labels under [Dates of birth](#dates-of-birth), with nothing but that section's separator characters between them. A date of birth that stands alone, before its label, after a word the rule does not know (`birthday: 1984-03-07`, `{"patientDob": "1984-03-07"}`, `Geburtsdatum: 07.03.1984`), or after its label with other text between, such as the tags in `<td>DOB</td><td>1984-03-07</td>` or another cell of a table, is not reported.
 - **Credentials in formats the pattern pack has no rule for**, such as Slack app-level tokens (`xapp-`) and Slack webhook URLs. The credential rules recognize AWS access key IDs, GitHub personal access tokens (classic and fine-grained) and Anthropic, OpenAI, OpenRouter and Google API keys by their prefixes, Slack `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-` and `xoxs-` tokens only in the two shapes under [Slack tokens](#slack-tokens), and an AWS secret access key, a Bearer token and an `api_key=`, `secret_key=` or `access_token=` value by the text before them. So `SLACK=` followed by a Slack bot token in the three-segment shape is a `CREDENTIAL` finding, while `SLACK_APP_TOKEN=` followed by a Slack app-level token is `CLEAN`, and the same app-level token after `api_key=` or `Authorization: Bearer` is a `CREDENTIAL` finding.
 - **Slack tokens in any other shape.** A token with the prefix `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-` or `xoxs-` is reported by the Slack rule only when, in the canonicalized text, its prefix starts the text or follows a character that is not an ASCII letter, a digit or `_`, and the text from its prefix on holds one of the two shapes under [Slack tokens](#slack-tokens) followed by the end of the text or by a character that is not one of those either. A token with one of these prefixes in any other shape is not reported. So `SLACK=` followed by any of these is `CLEAN`: the three-segment example with an id of 9 or of 14 digits, with 23 or 25 letters or digits, with its prefix in upper case, or with its last segment left out; the four-segment example with 31 hex digits or with 24 `x` in place of its hex digits; and a token of five segments, the four-segment example with one more id of 13 digits before its hex digits. Such a token is still a `CREDENTIAL` finding when another rule matches it by the text before it, as after `api_key=` or `Authorization: Bearer`.

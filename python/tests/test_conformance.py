@@ -100,9 +100,11 @@ def test_records_the_pack_it_ran_against():
 def test_covers_the_full_corpus_plus_the_regression_cases():
     ids = [c["id"] for c in load_conformance_cases(CASES_DIR)]
     assert len(ids) == _RECORD["cases"]
-    corpus = [i for i in ids if not i.startswith(("regression-", "mrn-containsdigit-", "dob-"))]
+    written = ("regression-", "mrn-containsdigit-", "dob-", "label-")
+    corpus = [i for i in ids if not i.startswith(written)]
     assert len(corpus) == 3200
     assert len([i for i in ids if i.startswith("dob-")]) == 51
+    assert len([i for i in ids if i.startswith("label-")]) == 42
     for required in (
         "regression-19-process-env",
         "regression-19-bearer-reference",

@@ -34,11 +34,18 @@ def luhn_check(digits: str) -> bool:
     return total % 10 == 0
 
 
+_SSN = re.compile(r"([0-9]{3})(-?)([0-9]{2})\2([0-9]{4})", re.ASCII)
+
+
 def _validate_ssn(match: str) -> bool:
-    parts = match.split("-")
-    if len(parts) != 3:
+    """SSN area, group and serial rules.
+
+    The groups are joined by ``-``, or by nothing where a label says what they are.
+    """
+    parts = _SSN.fullmatch(match)
+    if parts is None:
         return False
-    area, group, serial = parts
+    area, group, serial = parts.group(1), parts.group(3), parts.group(4)
     if area == "000" or area == "666":
         return False
     if int(area) >= 900:

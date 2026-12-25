@@ -33,13 +33,14 @@ export function luhnCheck(digits: string): boolean {
 }
 
 /**
- * Validate SSN: not all zeros in any group, not 000/666/900-999 area.
+ * Validate SSN: not all zeros in any group, not 000/666/900-999 area. The
+ * groups are joined by `-`, or by nothing where a label says what they are.
  */
 function validateSsn(match: string): boolean {
-  const parts = match.split('-');
-  if (parts.length !== 3) return false;
+  const parts = /^([0-9]{3})(-?)([0-9]{2})\2([0-9]{4})$/.exec(match);
+  if (parts === null) return false;
 
-  const [area, group, serial] = parts;
+  const [, area, , group, serial] = parts;
   if (area === '000' || area === '666') return false;
   if (parseInt(area, 10) >= 900) return false;
   if (group === '00') return false;

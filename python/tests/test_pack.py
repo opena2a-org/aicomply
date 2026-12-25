@@ -104,6 +104,7 @@ def test_every_pattern_has_exactly_the_contract_fields():
 def test_names_validators_by_the_contract_names():
     by_id = {p["id"]: p["validator"] for p in _DOC["patterns"]}
     assert by_id["ssn"] == "ssnArea"
+    assert by_id["ssn-labelled"] == "ssnArea"
     assert by_id["pan"] == "luhn"
     assert by_id["iban"] == "mod97"
     assert by_id["npi"] == "npiLuhn"
