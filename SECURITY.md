@@ -78,7 +78,7 @@ Covered mutation classes:
 - **Unicode homoglyphs** via NFKC compatibility composition (fullwidth
   digits `１２３` → `123`, math-alphanumerics, ligatures `ﬃ` → `ffi`).
 - **Zero-width / bidi control injection** (U+200B–200F, U+202A–202E,
-  U+2060, U+2066–2069, U+FEFF) - stripped from the canonical stream.
+  U+2060, U+2066–2069, U+FEFF) and soft hyphens (U+00AD) - stripped from the canonical stream.
 - **Intra-token whitespace injection** (`1 2 3 - 4 5 - 6 7 8 9`) - scanned
   as a compact view in addition to the canonical stream. Whitespace is
   only collapsed between digit/separator characters so prose word
@@ -180,9 +180,8 @@ skipped and only the regex layer runs.
   Cyrillic small letter a at U+0430 vs Latin a at U+0061). NFKC does not
   fold these because they are separate semantic letters. Document-level
   defense requires the Guard layer.
-- **Soft hyphen (U+00AD) and combining marks (U+0300–U+036F).** Not
-  stripped from the normalized stream. An attacker can hide PII by
-  injecting soft hyphens between digits.
+- **Combining marks (U+0300–U+036F).** Not stripped from the normalized
+  stream. An attacker can hide PII by injecting them between digits.
 - **HTML entities, hex-encoded payloads, base32, ROT13.** Only Base64
   and URL (percent) encoding are decoded in 1.0. Other encodings pass
   through unchanged.
