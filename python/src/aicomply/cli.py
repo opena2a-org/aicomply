@@ -35,7 +35,7 @@ from typing import Literal
 
 from . import __version__, comply
 from .classifier.guard_client import DEFAULT_NANOMIND_DAEMON_URL
-from .classifier.regex.pack import PATTERN_TYPES
+from .classifier.regex.pack import PATTERN_TYPES, pack_identity
 from .types import ComplyResult, Violation
 
 
@@ -872,6 +872,10 @@ def _json_finding(content: str, v: Violation) -> dict:
     loc = _locate_finding(content, v)
     return {
         "type": v.type,
+        # The pack id of the pattern that matched. Only a pattern match has
+        # one; any other finding prints null. It names the pattern and holds
+        # no part of the matched value.
+        "patternId": v.pattern_id,
         "maskedValue": _MASKED_VALUE,
         "confidence": v.confidence,
         "classifier": v.classifier,
@@ -886,6 +890,9 @@ def _json_finding(content: str, v: Violation) -> dict:
 
 
 def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
+    # Every input object names the version of this package and the pattern pack
+    # it loaded, by version and by the SHA-256 of the pack file's bytes, so an
+    # object kept apart from the others still says what produced it.
     payload: list[dict] = [
         {
             "source": src.label,
@@ -897,6 +904,8 @@ def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
             "error": src.unreadable.reason,
             "guardActive": False,
             "layers": [],
+            "aicomplyVersion": __version__,
+            "pack": pack_identity().to_dict(),
             "findings": [],
         }
         if src.unreadable
@@ -908,6 +917,8 @@ def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
             "verdict": _EMPTY_VERDICT if src.byte_count == 0 else res.verdict,
             "guardActive": _guard_active(res),
             "layers": list(res.layers),
+            "aicomplyVersion": __version__,
+            "pack": pack_identity().to_dict(),
             "findings": [_json_finding(src.content, v) for v in res.violations],
         }
         for src, res in zip(sources, results)

@@ -76,6 +76,7 @@ export function classifyWithRegex(
   const violations: Violation[] = matches.map((m: PatternMatch) => {
     const violation: Violation = {
       type: m.type,
+      patternId: m.patternId,
       value: redact(m.value),
       start: m.start,
       end: m.end,

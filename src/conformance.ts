@@ -8,8 +8,8 @@
  * `expect.types` is the sorted list of distinct violation types and
  * `expect.verdict` the verdict; together they are the outcome every runtime
  * must reproduce exactly. A case may also store `expect.violations`, every
- * violation's type, masked value, offsets, confidence and view, and then those
- * must match exactly as well. Aggregate precision and recall can stay inside
+ * violation's type, the id of the pattern that matched, masked value, offsets,
+ * confidence and view, and then those must match exactly as well. Aggregate precision and recall can stay inside
  * tolerance while individual inputs diverge between runtimes; this suite fails
  * on the first divergent case.
  *
@@ -28,6 +28,8 @@ import { packageVersion } from './version';
 
 export interface ConformanceViolation {
   type: string;
+  /** The pack id of the pattern that matched; null for a finding that is not a pattern match. */
+  patternId: string | null;
   value: string;
   start: number;
   end: number;
@@ -104,6 +106,7 @@ export function conformanceOutcome(input: string): ConformanceOutcome {
   const result = scanAllViews(normalize(input));
   const violations = result.violations.map((v) => ({
     type: v.type,
+    patternId: v.patternId ?? null,
     value: v.value,
     start: v.start,
     end: v.end,
@@ -175,6 +178,7 @@ function sameOutcome(expect: ConformanceExpect, actual: ConformanceOutcome): boo
     const w = actual.violations[i];
     return (
       v.type === w.type &&
+      v.patternId === w.patternId &&
       v.value === w.value &&
       v.start === w.start &&
       v.end === w.end &&

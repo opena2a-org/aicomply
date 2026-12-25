@@ -240,14 +240,27 @@ def _is_number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+#: The form of a ``techniqueId`` that is not null: ``T-`` and four digits, then
+#: optionally a dot and three digits, as in ``T-0001`` and ``T-0001.002``. Used
+#: with ``fullmatch``, so the ``$`` cannot match before a trailing newline.
+TECHNIQUE_ID_FORM = re.compile(r"^T-[0-9]{4}(\.[0-9]{3})?$")
+
+
 def _check_mapping_fields(pid: str, entry: dict[str, object]) -> None:
     """The mapping fields are present on every entry and null until mapped."""
     for key in ("aiisId", "techniqueId"):
         if key not in entry:
             raise _fail(f"pattern {pid}: {key} is missing (use null when unmapped)")
-        value = entry[key]
-        if value is not None and (not isinstance(value, str) or not value):
-            raise _fail(f"pattern {pid}: {key} must be null or a non-empty string")
+    aiis_id = entry["aiisId"]
+    if aiis_id is not None and (not isinstance(aiis_id, str) or not aiis_id):
+        raise _fail(f"pattern {pid}: aiisId must be null or a non-empty string")
+    technique_id = entry["techniqueId"]
+    if technique_id is not None and (
+        not isinstance(technique_id, str) or TECHNIQUE_ID_FORM.fullmatch(technique_id) is None
+    ):
+        raise _fail(
+            f"pattern {pid}: techniqueId must be null or have the form T-0000 or T-0000.000"
+        )
     if "fpEstimate" not in entry:
         raise _fail(f"pattern {pid}: fpEstimate is missing (use null when unmeasured)")
     fp = entry["fpEstimate"]

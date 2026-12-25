@@ -51,6 +51,7 @@ def classify_with_regex(
             confidence=m.confidence,
             classifier="regex",
             view=view,
+            pattern_id=m.pattern_id,
         )
         if opts.original_anchor is not None:
             v.original_start = opts.original_anchor[0]

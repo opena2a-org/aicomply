@@ -5,10 +5,10 @@ line, ``{"id", "input", "expect": {"types", "verdict", "violations"?}}`` plus
 optional ``origin``, ``fixture`` and ``note``. ``expect.types`` (the sorted distinct
 violation types) and ``expect.verdict`` are the outcome every runtime must
 reproduce exactly; a case that also stores ``expect.violations`` (each
-violation's type, masked value, offsets, confidence and view) requires those
-to match exactly as well. Aggregate precision and recall can stay inside
-tolerance while individual inputs diverge between runtimes; this suite fails
-on the first divergent case.
+violation's type, the id of the pattern that matched, masked value, offsets,
+confidence and view) requires those to match exactly as well. Aggregate
+precision and recall can stay inside tolerance while individual inputs diverge
+between runtimes; this suite fails on the first divergent case.
 
 The outcome is the deterministic layer only (normalization plus the regex scan
 over every content view). The semantic Guard is never consulted.
@@ -37,6 +37,7 @@ def conformance_outcome(text: str) -> dict[str, Any]:
     violations = [
         {
             "type": v.type,
+            "patternId": v.pattern_id,
             "value": v.value,
             "start": v.start,
             "end": v.end,
@@ -102,7 +103,17 @@ def _same_outcome(expect: dict[str, Any], actual: dict[str, Any]) -> bool:
     # Compare the contract fields only, so extra keys a future schema adds to a
     # stored case cannot fail an older runtime. ``==`` on the JSON numbers is
     # exact: both runtimes read and write the same IEEE-754 doubles.
-    keys = ("type", "value", "start", "end", "confidence", "view", "originalStart", "originalEnd")
+    keys = (
+        "type",
+        "patternId",
+        "value",
+        "start",
+        "end",
+        "confidence",
+        "view",
+        "originalStart",
+        "originalEnd",
+    )
     if expect["verdict"] != actual["verdict"] or expect["types"] != actual["types"]:
         return False
     if "violations" not in expect:

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import errno
+import hashlib
 import io
 import json
 import os
@@ -14,6 +16,7 @@ import subprocess
 import sys
 import tracemalloc
 from collections.abc import Iterator
+from importlib.resources import files as package_files
 from pathlib import Path
 from typing import IO
 
@@ -21,7 +24,7 @@ import pytest
 
 import aicomply
 from aicomply.classifier.regex import classify_with_regex
-from aicomply.classifier.regex.pack import PATTERN_TYPES
+from aicomply.classifier.regex.pack import PACK_SHA256, PACK_VERSION, PATTERN_TYPES
 from aicomply.classifier.regex.patterns import PATTERNS
 from aicomply.cli import (
     _files_glob,
@@ -38,6 +41,12 @@ from aicomply.cli import (
 from aicomply.types import ClassifierResult, ComplyResult, Violation
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# What every input object of --json says about the package and the pattern pack.
+_IDENTITY = {
+    "aicomplyVersion": aicomply.__version__,
+    "pack": {"version": PACK_VERSION, "sha256": PACK_SHA256},
+}
 
 
 def _pipe_stdin(monkeypatch, data: bytes) -> None:
@@ -225,7 +234,15 @@ def test_json_bytes_match_the_ts_cli_on_a_file_with_a_finding(tmp_path):
     )
     assert (ts.returncode, py.returncode) == (1, 1)
     assert b'"maskedValue": "\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2"' in ts.stdout
-    assert py.stdout == ts.stdout
+    # Each package names its own version, on the one line where the bytes may
+    # differ; every other byte, the pack and the pattern id with them, is equal.
+    ts_version = json.loads((_REPO_ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+    ts_line = f'    "aicomplyVersion": "{ts_version}",\n'.encode()
+    py_line = f'    "aicomplyVersion": "{aicomply.__version__}",\n'.encode()
+    assert (ts.stdout.count(ts_line), py.stdout.count(py_line)) == (1, 1)
+    assert py.stdout.replace(py_line, ts_line) == ts.stdout
+    assert b'"patternId": "ssn"' in py.stdout
+    assert f'"sha256": "{PACK_SHA256}"'.encode() in py.stdout
 
 
 # The report was written as text to sys.stdout, which encodes in the locale's
@@ -296,6 +313,128 @@ def test_json_prints_null_view_for_a_finding_without_one(capsys):
     assert payload[0]["findings"][0]["view"] is None
 
 
+# Each finding of a pattern match names the pack pattern that matched, and each
+# input object the package version and the pack (mirror of the TS CLI tests).
+_VALUES = [
+    "078-05-1120",
+    "4111111111111111",
+    "AKIAIOSFODNN7EXAMPLE",
+    "CUI//SP-PRVCY",
+    "DE89370400440532013000",
+    "AB1234567",
+    "A12345678",
+    "1234567893",
+    "Ab3dEf6hIj9kLm2nOp5q",
+]
+_MIXED = (
+    f"SSN {_VALUES[0]}\ncard {_VALUES[1]}\naws key {_VALUES[2]}\n{_VALUES[3]}\n"
+    f"IBAN: {_VALUES[4]}\nPassport: {_VALUES[5]}\nMRN: {_VALUES[6]}\nNPI: {_VALUES[7]}\n"
+    f"api_key = {_VALUES[8]}\n"
+)
+
+
+def _assert_pack_pattern(finding: dict) -> None:
+    """Fails for a finding of a pattern match that names no pattern of the pack,
+    or one of another class."""
+    class_of = {p.id: p.type for p in PATTERNS}
+    assert isinstance(finding.get("patternId"), str)
+    assert finding["patternId"] in class_of
+    assert class_of[finding["patternId"]] == finding["type"]
+
+
+def test_json_names_on_each_finding_of_a_pattern_match_the_pack_pattern(tmp_path, capsys):
+    f = tmp_path / "pattern-ids.txt"
+    f.write_text(_MIXED)
+    assert run(["scan", str(f), "--json"]) == 1
+    out = capsys.readouterr().out
+    payload = json.loads(out)
+    assert isinstance(payload, list)
+    matches = [x for x in payload[0]["findings"] if x["view"] is not None]
+    for finding in matches:
+        _assert_pack_pattern(finding)
+    assert sorted((x["type"], x["patternId"]) for x in matches) == [
+        ("CREDENTIAL", "aws-access-key-id"),
+        ("CREDENTIAL", "generic-key-assignment"),
+        ("CUI", "cui-marking"),
+        ("IBAN", "iban"),
+        ("MRN", "mrn"),
+        ("NPI", "npi"),
+        ("PAN", "pan"),
+        ("PASSPORT", "passport"),
+        ("SSN", "ssn"),
+    ]
+    # The id names the pattern; the value stays masked, with no part of it printed.
+    for value in _VALUES:
+        assert value not in out
+    assert {x["maskedValue"] for x in payload[0]["findings"]} == {"•••"}
+
+
+def test_json_names_the_pattern_on_a_finding_from_a_decoded_view(tmp_path, capsys):
+    f = tmp_path / "b64.txt"
+    f.write_text("note\n" + base64.b64encode(b"My SSN is 078-05-1120").decode() + "\n")
+    assert run(["scan", str(f), "--json"]) == 1
+    matches = [
+        x for x in json.loads(capsys.readouterr().out)[0]["findings"] if x["view"] is not None
+    ]
+    assert [(x["type"], x["patternId"], x["view"]) for x in matches] == [
+        ("SSN", "ssn", "decoded-base64")
+    ]
+
+
+def test_json_prints_null_pattern_id_for_a_finding_that_is_not_a_pattern_match(capsys):
+    guard = Violation(
+        type="tool_misuse", value="***GUARD***", start=0, end=1,
+        confidence=1.0, classifier="guard",
+    )
+    result = ComplyResult(
+        verdict="VIOLATION",
+        violations=[guard],
+        classifier_results={
+            "regex": ClassifierResult(classifier="regex", verdict="CLEAN"),
+            "guard": ClassifierResult(classifier="guard", verdict="VIOLATION", violations=[guard]),
+        },
+    )
+    _render_json([_Source(label="x.txt", content="c", byte_count=1)], [result])
+    finding = json.loads(capsys.readouterr().out)[0]["findings"][0]
+    assert "patternId" in finding
+    assert finding["patternId"] is None
+
+
+@pytest.mark.parametrize("pattern_id", [None, "ssn-v2", "pan", 7])
+def test_the_check_on_a_finding_fails_for_a_missing_or_unknown_pattern_id(pattern_id):
+    finding = {"type": "SSN", "view": "normalized", "classifier": "regex"}
+    _assert_pack_pattern({**finding, "patternId": "ssn"})
+    with pytest.raises(AssertionError):
+        _assert_pack_pattern(finding)
+    with pytest.raises(AssertionError):
+        _assert_pack_pattern({**finding, "patternId": pattern_id})
+
+
+def test_json_names_the_package_version_and_the_pack_on_every_input_object(tmp_path, capsys):
+    dirty = tmp_path / "dirty.txt"
+    dirty.write_text("SSN 078-05-1120\n")
+    clean = tmp_path / "clean.txt"
+    clean.write_text("nothing sensitive here\n")
+    empty = tmp_path / "empty.txt"
+    empty.write_text("")
+    missing = tmp_path / "missing.txt"
+    assert run(["scan", str(dirty), str(clean), str(empty), str(missing), "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert isinstance(payload, list)
+    assert [x["verdict"] for x in payload] == ["VIOLATION", "CLEAN", "EMPTY", "UNREADABLE"]
+
+    # Read here from the pack file itself, apart from the loader's constants.
+    pack_bytes = (package_files("aicomply") / "pack" / "patterns.json").read_bytes()
+    sha256 = hashlib.sha256(pack_bytes).hexdigest()
+    assert re.fullmatch(r"[0-9a-f]{64}", sha256)
+    for entry in payload:
+        assert entry["aicomplyVersion"] == aicomply.__version__
+        assert entry["pack"] == {
+            "version": json.loads(pack_bytes)["packVersion"],
+            "sha256": sha256,
+        }
+
+
 # The value is masked, so a finding's location is the only thing a user can
 # search for in a long log or a staged diff (mirror of the TS CLI tests).
 _LINE3 = "ticket: SSN 078-05-1120 on file"
@@ -321,7 +460,7 @@ def test_json_finding_carries_line_and_column(tmp_path, capsys):
     assert finding["line"] == 3
     assert finding["column"] == _COLUMN
     assert list(finding) == [
-        "type", "maskedValue", "confidence", "classifier", "view", "line", "column",
+        "type", "patternId", "maskedValue", "confidence", "classifier", "view", "line", "column",
     ]
 
 
@@ -715,13 +854,17 @@ def test_whitespace_only_input_is_scanned_and_json_gives_bytes_and_layers(monkey
     captured = capsys.readouterr()
     assert captured.err == ""
     [entry] = json.loads(captured.out)
-    assert list(entry) == ["source", "bytes", "verdict", "guardActive", "layers", "findings"]
+    assert list(entry) == [
+        "source", "bytes", "verdict", "guardActive", "layers", "aicomplyVersion", "pack",
+        "findings",
+    ]
     assert entry == {
         "source": "(stdin)",
         "bytes": 1,
         "verdict": "CLEAN",
         "guardActive": False,
         "layers": ["normalize", "regex"],
+        **_IDENTITY,
         "findings": [],
     }
 
@@ -885,6 +1028,7 @@ def test_json_gives_an_input_of_0_bytes_beside_others_the_verdict_the_report_pri
         "verdict": "EMPTY",
         "guardActive": False,
         "layers": [],
+        **_IDENTITY,
         "findings": [],
     }
     assert (dirty_entry["source"], dirty_entry["verdict"]) == (str(dirty), "VIOLATION")
@@ -1188,6 +1332,7 @@ def test_a_batch_lists_the_unreadable_input_in_json(_batch, capsys):
         "error": "cannot read (check the path)",
         "guardActive": False,
         "layers": [],
+        **_IDENTITY,
         "findings": [],
     }
     assert (payload[1]["source"], payload[1]["verdict"]) == (dirty, "VIOLATION")
@@ -1485,6 +1630,7 @@ def test_stdin_that_fails_is_listed_in_json_with_the_reason(before, tmp_path, mo
         "error": _STDIN_REASON,
         "guardActive": False,
         "layers": [],
+        **_IDENTITY,
         "findings": [],
     }
 
@@ -2060,6 +2206,7 @@ def test_closed_stdin_gives_json_the_reason_and_no_byte_count(tmp_path):
         "error": _CLOSED_REASON,
         "guardActive": False,
         "layers": [],
+        **_IDENTITY,
         "findings": [],
     }
 

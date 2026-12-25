@@ -6,6 +6,7 @@
 
 import { constants as bufferConstants } from 'buffer';
 import { execFileSync, spawn, spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import fs, { chmodSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync, rmSync } from 'fs';
 import { EventEmitter } from 'events';
 import { createServer, type Server } from 'net';
@@ -15,9 +16,10 @@ import { PassThrough, Readable } from 'stream';
 import { serialize } from 'v8';
 import { UTF8_CHUNK_BYTES, decodeInput, filesGlob, locate, run } from '../cli';
 import { classifyWithRegex } from '../classifier/regex';
-import { PATTERN_TYPES } from '../classifier/regex/pack';
+import { PACK_PATH, PACK_SHA256, PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS, type PatternDefinition } from '../classifier/regex/patterns';
 import { terminalText } from '../show-string';
+import { packageVersion } from '../version';
 import TERMINAL_GOLDEN from './fixtures/terminal-text.json';
 
 /**
@@ -64,6 +66,12 @@ function stdinTakesAWrite(takes: boolean): void {
     throw Object.assign(new Error('EBADF: bad file descriptor, write'), { code: 'EBADF' });
   }) as typeof fs.writeSync);
 }
+
+/** What every input object of --json says about the package and the pattern pack. */
+const IDENTITY = {
+  aicomplyVersion: packageVersion(),
+  pack: { version: PACK_VERSION, sha256: PACK_SHA256 },
+};
 
 let dir: string;
 beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'aicomply-cli-')); });
@@ -539,6 +547,7 @@ describe('aicomply CLI', () => {
         error: 'cannot read (check the path)',
         guardActive: false,
         layers: [],
+        ...IDENTITY,
         findings: [],
       });
       expect(payload[1]).toMatchObject({ source: dirty, verdict: 'VIOLATION' });
@@ -791,6 +800,7 @@ describe('aicomply CLI', () => {
         error: REASON,
         guardActive: false,
         layers: [],
+        ...IDENTITY,
         findings: [],
       });
     });
@@ -1208,6 +1218,126 @@ describe('aicomply CLI', () => {
     expect(payload[0].findings[0]).toHaveProperty('view', null);
   });
 
+  describe('the pattern, the package version and the pack in --json', () => {
+    type JsonFinding = { type: string; patternId: unknown; view: string | null; classifier: string };
+    type JsonInput = { source: string; verdict: string; findings: JsonFinding[] } & Record<string, unknown>;
+
+    /** One line for each of the 8 pattern classes, with a second credential rule. */
+    const VALUES = [
+      '078-05-1120',
+      '4111111111111111',
+      'AKIAIOSFODNN7EXAMPLE',
+      'CUI//SP-PRVCY',
+      'DE89370400440532013000',
+      'AB1234567',
+      'A12345678',
+      '1234567893',
+      'Ab3dEf6hIj9kLm2nOp5q',
+    ];
+    const MIXED =
+      `SSN ${VALUES[0]}\ncard ${VALUES[1]}\naws key ${VALUES[2]}\n${VALUES[3]}\n` +
+      `IBAN: ${VALUES[4]}\nPassport: ${VALUES[5]}\nMRN: ${VALUES[6]}\nNPI: ${VALUES[7]}\n` +
+      `api_key = ${VALUES[8]}\n`;
+
+    async function scanJson(args: string[]): Promise<{ text: string; payload: JsonInput[] }> {
+      const cap = capture();
+      try {
+        await run(['scan', ...args, '--json']);
+      } finally {
+        cap.restore();
+      }
+      const text = cap.out.join('');
+      return { text, payload: JSON.parse(text) as JsonInput[] };
+    }
+
+    /** Fails for a finding of a pattern match that names no pattern of the pack, or one of another class. */
+    function expectPackPattern(finding: JsonFinding): void {
+      const pattern = PATTERNS.find((p) => p.id === finding.patternId);
+      expect({ patternId: finding.patternId, inPack: pattern !== undefined }).toEqual({
+        patternId: expect.any(String),
+        inPack: true,
+      });
+      expect(pattern?.type).toBe(finding.type);
+    }
+
+    it('names on each finding of a pattern match the pack pattern that matched', async () => {
+      const f = fixture('pattern-ids.txt', MIXED);
+      const { text, payload } = await scanJson([f]);
+      expect(Array.isArray(payload)).toBe(true);
+      const matches = payload[0].findings.filter((x) => x.view !== null);
+      for (const finding of matches) expectPackPattern(finding);
+      expect(matches.map((x) => [x.type, x.patternId]).sort()).toEqual([
+        ['CREDENTIAL', 'aws-access-key-id'],
+        ['CREDENTIAL', 'generic-key-assignment'],
+        ['CUI', 'cui-marking'],
+        ['IBAN', 'iban'],
+        ['MRN', 'mrn'],
+        ['NPI', 'npi'],
+        ['PAN', 'pan'],
+        ['PASSPORT', 'passport'],
+        ['SSN', 'ssn'],
+      ]);
+      // The id names the pattern; the value stays masked, with no part of it printed.
+      for (const value of VALUES) expect(text).not.toContain(value);
+      expect(new Set(payload[0].findings.map((x) => (x as unknown as { maskedValue: string }).maskedValue))).toEqual(
+        new Set(['•••']),
+      );
+    });
+
+    it('names the pattern on a finding that surfaced in a decoded view', async () => {
+      const encoded = Buffer.from('My SSN is 078-05-1120').toString('base64');
+      const { payload } = await scanJson([fixture('pattern-id-b64.txt', `note\n${encoded}\n`)]);
+      expect(payload[0].findings.filter((x) => x.view !== null)).toMatchObject([
+        { type: 'SSN', patternId: 'ssn', view: 'decoded-base64' },
+      ]);
+    });
+
+    it('prints a null patternId for a finding that is not a pattern match', async () => {
+      const { renderJson } = await import('../cli');
+      const guard = guardResult('guard');
+      delete (guard.violations[0] as { view?: unknown }).view;
+      const cap = capture();
+      try {
+        renderJson([{ label: 'x.txt', content: 'c', bytes: 1 }], [guard]);
+      } finally {
+        cap.restore();
+      }
+      expect(JSON.parse(cap.out.join(''))[0].findings[0]).toHaveProperty('patternId', null);
+    });
+
+    it('the check on a finding fails for a missing patternId and for an id that is not in the pack', () => {
+      const finding = { type: 'SSN', view: 'normalized', classifier: 'regex' };
+      expect(() => expectPackPattern({ ...finding, patternId: 'ssn' })).not.toThrow();
+      expect(() => expectPackPattern({ ...finding, patternId: undefined })).toThrow();
+      expect(() => expectPackPattern({ ...finding, patternId: null })).toThrow();
+      expect(() => expectPackPattern({ ...finding, patternId: 'ssn-v2' })).toThrow();
+      expect(() => expectPackPattern({ ...finding, patternId: 'pan' })).toThrow();
+    });
+
+    it('names the package version and the pack on every input object, scanned, empty or unreadable', async () => {
+      const dirty = fixture('identity-dirty.txt', 'SSN 078-05-1120\n');
+      const clean = fixture('identity-clean.txt', 'nothing sensitive here\n');
+      const empty = fixture('identity-empty.txt', '');
+      const missing = join(dir, 'identity-missing.txt');
+      const { payload } = await scanJson([dirty, clean, empty, missing]);
+      expect(Array.isArray(payload)).toBe(true);
+      expect(payload.map((x) => x.verdict)).toEqual(['VIOLATION', 'CLEAN', 'EMPTY', 'UNREADABLE']);
+
+      // Read here from the files themselves, apart from the loader's constants.
+      const packBytes = readFileSync(PACK_PATH);
+      const sha256 = createHash('sha256').update(packBytes).digest('hex');
+      const { packVersion } = JSON.parse(packBytes.toString('utf8')) as { packVersion: string };
+      const { version } = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as {
+        version: string;
+      };
+      expect(sha256).toMatch(/^[0-9a-f]{64}$/);
+      for (const input of payload) {
+        expect(input.aicomplyVersion).toBe(version);
+        expect(input.pack).toEqual({ version: packVersion, sha256 });
+      }
+    });
+  });
+
   it('prints no characters of a detected value', async () => {
     // A 7-character passport or record number used to print 6 of its 7
     // characters (A123•••56) and an SSN 5 of its 9 digits (123-•••89).
@@ -1580,7 +1710,7 @@ describe('aicomply CLI', () => {
       expect(cap.err.join('')).toBe('');
       const [entry] = JSON.parse(cap.out.join(''));
       expect(Object.keys(entry)).toEqual([
-        'source', 'bytes', 'verdict', 'guardActive', 'layers', 'findings',
+        'source', 'bytes', 'verdict', 'guardActive', 'layers', 'aicomplyVersion', 'pack', 'findings',
       ]);
       expect(entry).toEqual({
         source: '(stdin)',
@@ -1588,6 +1718,7 @@ describe('aicomply CLI', () => {
         verdict: 'CLEAN',
         guardActive: false,
         layers: ['normalize', 'regex'],
+        ...IDENTITY,
         findings: [],
       });
     });
@@ -1641,6 +1772,7 @@ describe('aicomply CLI', () => {
         verdict: 'EMPTY',
         guardActive: false,
         layers: [],
+        ...IDENTITY,
         findings: [],
       });
       expect(dirtyEntry).toMatchObject({ source: dirty, verdict: 'VIOLATION' });
@@ -1913,7 +2045,7 @@ describe('aicomply CLI', () => {
       const finding = JSON.parse(cap.out.join(''))[0].findings[0];
       expect(finding).toMatchObject({ type: 'SSN', view: 'normalized', line: 3, column });
       expect(Object.keys(finding)).toEqual([
-        'type', 'maskedValue', 'confidence', 'classifier', 'view', 'line', 'column',
+        'type', 'patternId', 'maskedValue', 'confidence', 'classifier', 'view', 'line', 'column',
       ]);
     });
 
@@ -2463,6 +2595,7 @@ require.extensions['.ts'] = (module, filename) => {
         error: REASON,
         guardActive: false,
         layers: [],
+        ...IDENTITY,
         findings: [],
       });
     });
@@ -2669,6 +2802,8 @@ require.extensions['.ts'] = (module, filename) => {
       expect(source.findings).toEqual([
         {
           type: 'PATTERN_NOT_EVALUATED:bearer-token',
+          // Not a match of the pattern, so no pattern id; the type names it.
+          patternId: null,
           maskedValue: '•••',
           confidence: 1,
           classifier: 'regex',

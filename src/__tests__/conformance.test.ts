@@ -9,7 +9,7 @@ import {
   type ConformanceRecord,
 } from '../conformance';
 import { PACK_SHA256, PACK_VERSION } from '../classifier/regex/pack';
-import { scanPatterns } from '../classifier/regex/patterns';
+import { PATTERNS, scanPatterns } from '../classifier/regex/patterns';
 import { normalize } from '../normalize';
 
 const ROOT = join(__dirname, '..', '..');
@@ -288,6 +288,32 @@ describe('pattern pack conformance suite', () => {
     expect(result.passed).toBe(1);
     expect(result.failures.map((f) => f.id)).toEqual(['bad-types', 'bad-offset']);
     expect(result.failures[0].expect.types).toEqual([]);
+  });
+
+  it('names on every stored violation a pattern of the pack whose class is its type', () => {
+    const classOf = new Map<string, string>(PATTERNS.map((p) => [p.id, p.type]));
+    const stored = loadConformanceCases(CASES_DIR).flatMap((c) =>
+      (c.expect.violations ?? []).map((v) => ({ id: c.id, type: v.type, patternId: v.patternId })),
+    );
+    expect(stored.length).toBeGreaterThan(1600);
+    expect(stored.filter((v) => classOf.get(v.patternId as string) !== v.type)).toEqual([]);
+  });
+
+  it('fails a case whose stored violation names no pattern, or another pattern', () => {
+    const input = 'SSN 123-45-6788';
+    const outcome = conformanceOutcome(input);
+    expect(outcome.violations.map((v) => v.patternId)).toEqual(['ssn']);
+    const without = outcome.violations.map((v) => {
+      const { patternId: _dropped, ...rest } = v;
+      return rest;
+    });
+    const result = runCases([
+      { id: 'good', input, expect: outcome },
+      { id: 'no-pattern', input, expect: { ...outcome, violations: without } },
+      { id: 'null-pattern', input, expect: { ...outcome, violations: without.map((v) => ({ ...v, patternId: null })) } },
+      { id: 'other-pattern', input, expect: { ...outcome, violations: without.map((v) => ({ ...v, patternId: 'pan' })) } },
+    ]);
+    expect(result.failures.map((f) => f.id)).toEqual(['no-pattern', 'null-pattern', 'other-pattern']);
   });
 
   it('runs a case that states only the contract fields, types and verdict', () => {

@@ -35,6 +35,8 @@ __all__ = [
 
 @dataclass
 class PatternMatch:
+    #: The pack id of the pattern that matched, e.g. ``aws-access-key-id``.
+    pattern_id: str
     type: PatternType
     value: str
     start: int
@@ -98,6 +100,7 @@ def scan_patterns(content: str) -> list[PatternMatch]:
                 continue
             matches.append(
                 PatternMatch(
+                    pattern_id=pattern.id,
                     type=pattern.type,
                     value=captured,
                     start=match.start(),

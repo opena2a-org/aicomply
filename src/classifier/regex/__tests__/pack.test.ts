@@ -202,6 +202,14 @@ describe('compilePack refuses a pack that breaks the contract', () => {
     ['a context that is not an object', withPattern('ssn', { context: 0.95 }), /context must be an object/],
     ['a missing aiisId', withoutKey('ssn', 'aiisId'), /aiisId/],
     ['an empty techniqueId', withPattern('ssn', { techniqueId: '' }), /techniqueId/],
+    ['a techniqueId with two digits', withPattern('ssn', { techniqueId: 'T-12' }), /pattern ssn: techniqueId must be null or have the form T-0000 or T-0000\.000/],
+    ['a techniqueId with five digits', withPattern('ssn', { techniqueId: 'T-00001' }), /techniqueId must be null or have the form/],
+    ['a techniqueId in lower case', withPattern('ssn', { techniqueId: 't-0001' }), /techniqueId must be null or have the form/],
+    ['a techniqueId with a two-digit part after the dot', withPattern('ssn', { techniqueId: 'T-0001.02' }), /techniqueId must be null or have the form/],
+    ['a techniqueId with a line break after it', withPattern('ssn', { techniqueId: 'T-0001\n' }), /techniqueId must be null or have the form/],
+    ['a techniqueId with text before it', withPattern('ssn', { techniqueId: 'xT-0001' }), /techniqueId must be null or have the form/],
+    ['a techniqueId that is a number', withPattern('ssn', { techniqueId: 12 }), /techniqueId must be null or have the form/],
+    ['an empty aiisId', withPattern('ssn', { aiisId: '' }), /aiisId must be null or a non-empty string/],
     ['an fpEstimate above 1', withPattern('ssn', { fpEstimate: 2 }), /fpEstimate/],
     ['a duplicate id', withPattern('pan', { id: 'ssn' }), /duplicated/],
     ['a source that does not compile', withPattern('ssn', { source: '(\\d{3}' }), /does not compile/],
@@ -226,6 +234,10 @@ describe('compilePack refuses a pack that breaks the contract', () => {
   it('accepts a filled-in aiisId, techniqueId and fpEstimate', () => {
     const bytes = withPattern('ssn', { aiisId: 'AIIS-0001', techniqueId: 'T-0001', fpEstimate: 0.02 });
     expect(compilePack(bytes).patterns.find((p) => p.id === 'ssn')).toBeDefined();
+  });
+
+  it.each(['T-0001', 'T-9999', 'T-0001.002', null])('accepts the techniqueId %p', (techniqueId) => {
+    expect(compilePack(withPattern('ssn', { techniqueId })).patterns.find((p) => p.id === 'ssn')).toBeDefined();
   });
 
   it('refuses another schema version', () => {
