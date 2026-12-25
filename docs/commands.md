@@ -34,7 +34,7 @@ permission and for a file too large to scan as one input:
 ```
 $ aicomply scan clean.txt /nonexistent.txt card.txt
 
-  CLEAN      clean.txt   no finding in the 8 pattern classes (aicomply --help lists them)
+  CLEAN      clean.txt   no finding in the 9 pattern classes (aicomply --help lists them)
 
   UNREADABLE /nonexistent.txt   cannot read (check the path)
 
@@ -111,7 +111,7 @@ or encoded, as in a zip file or a PDF stream, is not. An input whose text holds 
 character is binary, and its line in the report says so:
 
 ```
-  CLEAN      logo.png   binary, scanned as text; no finding in the 8 pattern classes (aicomply --help lists them)
+  CLEAN      logo.png   binary, scanned as text; no finding in the 9 pattern classes (aicomply --help lists them)
   VIOLATION  dump.bin   binary, scanned as text; 1 finding
 ```
 

@@ -162,7 +162,8 @@ memory matters.
 
 SSN, PAN (Luhn + IIN), credentials (AWS keys, GitHub tokens, Google API keys,
 Slack tokens, Bearer tokens, `api_key=` patterns), CUI / controlled markings, IBAN (mod-97), passport
-numbers, MRN, NPI (Luhn with `80840` prefix).
+numbers, MRN, NPI (Luhn with `80840` prefix), DOB (a date directly after a birth label such as
+`DOB:`, `born on` or `date_of_birth`, kept when the calendar has that day).
 
 ## Scope
 

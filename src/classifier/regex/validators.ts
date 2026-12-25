@@ -154,6 +154,75 @@ function containsDigit(value: string): boolean {
   return /[0-9]/.test(value);
 }
 
+/** Days in each month of a leap year; February of another year has 28. */
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+const MONTH_NUMBER: Readonly<Record<string, number>> = Object.freeze({
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+});
+
+/** The first and last four-digit year a date of birth is read with. */
+const FIRST_BIRTH_YEAR = 1900;
+const LAST_BIRTH_YEAR = 2099;
+
+/** True when `month` and `day` name a day of the calendar; `leap` says whether 29 February is one. */
+function isDayOfMonth(month: number, day: number, leap: boolean): boolean {
+  if (month < 1 || month > 12 || day < 1) return false;
+  if (month === 2 && !leap) return day <= 28;
+  return day <= DAYS_IN_MONTH[month - 1];
+}
+
+/** True for a day of the calendar in a four-digit year from 1900 to 2099. */
+function isCalendarDay(year: number, month: number, day: number): boolean {
+  if (year < FIRST_BIRTH_YEAR || year > LAST_BIRTH_YEAR) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return isDayOfMonth(month, day, leap);
+}
+
+const YEAR_FIRST_DATE = /^([0-9]{4})[-/.]([0-9]{1,2})[-/.]([0-9]{1,2})$/;
+const EIGHT_DIGIT_DATE = /^([0-9]{4})([0-9]{2})([0-9]{2})$/;
+const YEAR_LAST_DATE = /^([0-9]{1,2})[-/.]([0-9]{1,2})[-/.]([0-9]{4}|[0-9]{2})$/;
+const DAY_MONTH_NAME_DATE = /^([0-9]{1,2})(?:st|nd|rd|th)?[ \t-]+(?:of[ \t]+)?([a-z]{3})[a-z]*\.?,?[ \t-]+([0-9]{4})$/i;
+const MONTH_NAME_DAY_DATE = /^([a-z]{3})[a-z]*\.?[ \t]+([0-9]{1,2})(?:st|nd|rd|th)?,?[ \t]+([0-9]{4})$/i;
+
+/**
+ * Validate the date of the date-of-birth pattern: a day the calendar has.
+ *
+ * A four-digit year is from 1900 to 2099, which leaves out the placeholder
+ * dates a record carries for "unknown" (0001-01-01, 9999-12-31). The range is
+ * fixed, not read from the clock, so one input gives one result on any day.
+ *
+ * Two numbers before the year are read as month and day or as day and month:
+ * the date is kept when either reading is a day of the calendar, because the
+ * text does not say which order its writer used. A two-digit year names no
+ * century, so it is kept with any value, and 29 February goes with a year
+ * that divides by 4. A two-digit year is read only in last place.
+ */
+function calendarDate(value: string): boolean {
+  let m = YEAR_FIRST_DATE.exec(value) ?? EIGHT_DIGIT_DATE.exec(value);
+  if (m !== null) return isCalendarDay(Number(m[1]), Number(m[2]), Number(m[3]));
+
+  m = YEAR_LAST_DATE.exec(value);
+  if (m !== null) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const year = Number(m[3]);
+    if (m[3].length === 4) return isCalendarDay(year, a, b) || isCalendarDay(year, b, a);
+    const leap = year % 4 === 0;
+    return isDayOfMonth(a, b, leap) || isDayOfMonth(b, a, leap);
+  }
+
+  let day: string;
+  let name: string;
+  let year: string;
+  if ((m = DAY_MONTH_NAME_DATE.exec(value)) !== null) [, day, name, year] = m;
+  else if ((m = MONTH_NAME_DAY_DATE.exec(value)) !== null) [, name, day, year] = m;
+  else return false;
+  const key = name.toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(MONTH_NUMBER, key)) return false;
+  return isCalendarDay(Number(year), MONTH_NUMBER[key], Number(day));
+}
+
 export type Validator = (value: string) => boolean;
 
 /**
@@ -178,4 +247,6 @@ export const VALIDATORS: Readonly<Record<string, Validator>> = Object.freeze({
   npiLuhn: validateNpi,
   notEmptyAssignmentTarget,
   containsDigit,
+  /** Date of birth: a day of the calendar, a four-digit year from 1900 to 2099. */
+  calendarDate,
 });

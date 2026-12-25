@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import random
 import time
+from pathlib import Path
 
 import pytest
 
+from aicomply import comply
 from aicomply.classifier.regex import classify_with_regex, scan_patterns
 from aicomply.classifier.regex.patterns import (
     PATTERNS,
@@ -14,6 +17,7 @@ from aicomply.classifier.regex.patterns import (
     drop_overlapping_repeats,
     luhn_check,
 )
+from aicomply.classifier.regex.validators import VALIDATORS
 
 
 def _types(text: str) -> set[str]:
@@ -530,3 +534,161 @@ def test_reports_a_token_shaped_value_after_an_env_accessor(before, accessor, va
 def test_does_not_report_an_env_accessor_followed_by_a_variable_name(accessor, name):
     assert scan_patterns(f"api_key={accessor}{name}") == []
     assert scan_patterns(f"Authorization: Bearer {accessor}{name}") == []
+
+
+# The date-of-birth class: a date directly after a birth label is a DOB finding,
+# and a date with no birth label is not. The three lists are the ones in
+# src/classifier/regex/__tests__/date-of-birth.test.ts, and together they are the
+# cases of pack/conformance/dob-cases.jsonl, which each runtime's conformance run
+# reproduces with every offset and masked value.
+
+#: Case id, input, and the date the finding captures.
+DOB_MUST_MATCH = [
+    ("dob-label-iso", "DOB: 1984-03-07", "1984-03-07"),
+    ("dob-label-written-day-first", "date of birth 7 March 1984", "7 March 1984"),
+    ("dob-label-born-on", "born on 03/07/1984", "03/07/1984"),
+    ("dob-label-json-dob", '{"dob": "1984-03-07"}', "1984-03-07"),
+    ("dob-label-json-birthdate-timestamp", '{"birthDate":"1984-03-07T00:00:00Z"}', "1984-03-07"),
+    ("dob-label-form-member", "name=Ann+Lee&date_of_birth=1984-03-07", "1984-03-07"),
+    ("dob-label-format-hint", "Date of Birth (MM/DD/YYYY): 03/07/1984", "03/07/1984"),
+    ("dob-label-two-digit-year", "D.O.B. 03/07/84", "03/07/84"),
+    ("dob-label-table-row", "| patient_dob | 1984.03.07 |", "1984.03.07"),
+    ("dob-label-line-above", 'Date of birth:\n1984-03-07', "1984-03-07"),
+    ("dob-label-written-month-first", "She was born March 7th, 1984 in Leeds.", "March 7th, 1984"),
+    ("dob-label-born-on-the", "born on the 7th of March 1984", "7th of March 1984"),
+    ("dob-label-eight-digits", "DOB 19840307", "19840307"),
+    ("dob-label-xml-element", "<dob>1984-03-07</dob>", "1984-03-07"),
+    ("dob-label-escaped-json", '{\\"patientBirthDate\\":\\"07-Mar-1984\\"}', "07-Mar-1984"),
+    ("dob-label-leap-day", "DOB: 29/02/1984", "29/02/1984"),
+    ("dob-label-future-year", "DOB: 2090-01-01", "2090-01-01"),
+    ("dob-label-last-header-cell", 'name,dob\n1984-03-07,Ann Lee', "1984-03-07"),
+]
+
+#: Case id and input: no finding of any class.
+DOB_MUST_NOT_MATCH = [
+    ("dob-none-release-date", "Release date: 2024-03-07"),
+    ("dob-none-log-timestamp", "2024-03-07T12:00:05Z INFO server started"),
+    ("dob-none-expiry-date", "Card expiry date 2027-03-31"),
+    ("dob-none-born-digital", "A born-digital archive, catalogued 2019-05-02."),
+    ("dob-none-version-string", "Upgrade to version 2024.03.07 of the build."),
+    ("dob-none-label-without-date", "Please enter your date of birth."),
+    ("dob-none-date-not-after-label", "Date of birth: not given. Issued 2020-01-01."),
+    ("dob-none-impossible-day", "DOB: 1984-02-30"),
+    ("dob-none-impossible-either-order", "DOB: 31/04/1984"),
+    ("dob-none-impossible-written", "date of birth 30 February 1984"),
+    ("dob-none-not-a-leap-year", "DOB: 1983-02-29"),
+    ("dob-none-placeholder-year", "DOB: 9999-12-31"),
+    ("dob-none-zero-date", "dob=0000-00-00"),
+    ("dob-none-two-digit-year-first", "DOB: 84-03-07"),
+    ("dob-none-longer-digit-run", "DOB: 1984-03-071"),
+    ("dob-none-month-and-year-only", "born in March 1984"),
+    ("dob-none-birthday", "birthday: 1984-03-07"),
+    ("dob-none-dob-inside-a-word", "Adobe shipped it on 2024-03-07."),
+    ("dob-none-camel-case-dob", '{"patientDob": "1984-03-07"}'),
+    ("dob-none-newborn", "The newborn 2024-03-07 cohort"),
+    ("dob-none-column-header", 'dob,name\n1984-03-07,Ann Lee'),
+    ("dob-none-other-cell-between", '| DOB | Name |\n|---|---|\n| 1984-03-07 | Ann Lee |'),
+    ("dob-none-html-cells", "<td>DOB</td><td>1984-03-07</td>"),
+    ("dob-none-weekday-between", "Date of birth: Wednesday, 7 March 1984"),
+    ("dob-none-written-two-digit-year", "DOB: 7 Mar 84"),
+    ("dob-none-year-only", "born in 1984"),
+    ("dob-none-other-language", "Geburtsdatum: 07.03.1984"),
+    ("dob-none-date-before-label", "1984-03-07 is her date of birth."),
+]
+
+#: Case id, input, and the finding types comply() gives through the compact and decoded views.
+DOB_THROUGH_VIEWS = [
+    ("dob-view-spaced-digits", "dob: 1 9 8 4 - 0 3 - 0 7", ["DOB"]),
+    ("dob-view-fullwidth-digits", "DOB: １９８４-０３-０７", ["DOB"]),
+    ("dob-view-base64", "payload=cGF0aWVudCBkb2I6IDE5ODQtMDMtMDc=", ["DOB"]),
+    ("dob-view-colon-spaces", "DOB:" + " " * 45 + "1984-03-07", ["DOB"]),
+    ("dob-view-label-spaces", "DOB" + " " * 45 + "1984-03-07", []),
+]
+
+_DOB_CASES_FILE = Path(__file__).resolve().parents[2] / "pack" / "conformance" / "dob-cases.jsonl"
+
+
+def _birth_dates(text: str) -> list[str]:
+    return [m.value for m in scan_patterns(text) if m.type == "DOB"]
+
+
+def _comply_types(text: str) -> tuple[str, list[str]]:
+    result = comply(text, use_guard=False)
+    return result.verdict, sorted({v.type for v in result.violations})
+
+
+def test_dob_lists_hold_at_least_eight_labelled_dates_and_twelve_inputs_to_leave_alone():
+    assert len(DOB_MUST_MATCH) >= 8
+    assert len(DOB_MUST_NOT_MATCH) >= 12
+
+
+@pytest.mark.parametrize(("case_id", "text", "date"), DOB_MUST_MATCH)
+def test_dob_reports_the_date_under_a_birth_label(case_id, text, date):
+    assert _birth_dates(text) == [date]
+
+
+@pytest.mark.parametrize(("case_id", "text"), DOB_MUST_NOT_MATCH)
+def test_dob_reports_nothing(case_id, text):
+    assert scan_patterns(text) == []
+
+
+def test_dob_gives_the_same_verdict_through_comply_as_through_the_pattern_scan():
+    for case_id, text, _date in DOB_MUST_MATCH:
+        assert (case_id, *_comply_types(text)) == (case_id, "VIOLATION", ["DOB"])
+    for case_id, text in DOB_MUST_NOT_MATCH:
+        assert (case_id, *_comply_types(text)) == (case_id, "CLEAN", [])
+
+
+@pytest.mark.parametrize(("case_id", "text", "types"), DOB_THROUGH_VIEWS)
+def test_dob_reads_the_compact_and_decoded_views_as_every_pattern_does(case_id, text, types):
+    assert _comply_types(text) == ("VIOLATION" if types else "CLEAN", types)
+
+
+def test_dob_lists_are_the_cases_of_the_conformance_file_the_typescript_tests_list_too():
+    lines = _DOB_CASES_FILE.read_text(encoding="utf-8").split("\n")
+    stored = [json.loads(line) for line in lines if line]
+    assert [(c["id"], c["input"], c["expect"]["types"]) for c in stored] == [
+        *((case_id, text, ["DOB"]) for case_id, text, _date in DOB_MUST_MATCH),
+        *((case_id, text, []) for case_id, text in DOB_MUST_NOT_MATCH),
+        *DOB_THROUGH_VIEWS,
+    ]
+
+
+def test_dob_reports_a_two_digit_year_in_last_place_and_not_in_first_place():
+    # The choice for a two-digit year: under a birth label it is a finding when
+    # the year stands last (03/07/84), because the label says what the date is
+    # and forms write birth dates that way. It names no century, so any two
+    # digits are kept. In first place (84-03-07) it is not read as a year, and
+    # a date with a month name needs four digits.
+    assert _birth_dates("D.O.B. 03/07/84") == ["03/07/84"]
+    assert _birth_dates("DOB: 7.3.84") == ["7.3.84"]
+    assert _birth_dates("DOB: 29/02/84") == ["29/02/84"]
+    assert _birth_dates("DOB: 29/02/83") == []
+    assert _birth_dates("DOB: 84-03-07") == []
+    assert _birth_dates("DOB: 7 Mar 84") == []
+
+
+def test_dob_keeps_a_date_the_calendar_has_and_drops_one_it_does_not():
+    calendar_date = VALIDATORS["calendarDate"]
+    kept = [
+        "1984-03-07", "1984/3/7", "19840307", "03/07/1984", "31/12/1984", "12/31/1984",
+        "29.02.2000", "7 March 1984", "7th of March, 1984", "07-Mar-1984", "Sept. 7 1984",
+        "March 7th, 1984", "1900-01-01", "2099-12-31", "03/07/84", "29/02/00",
+    ]  # fmt: skip
+    dropped = [
+        "1984-02-30", "1984-13-01", "1984-00-10", "1984-01-00", "19841301", "31/04/1984",
+        "13/13/1984", "29/02/1900", "29.02.1983", "30 February 1984", "31 June 1984",
+        "Foo 7, 1984", "1899-12-31", "2100-01-01", "0001-01-01", "9999-12-31", "32/01/84",
+        "29/02/83", "84-03-07", "", "tomorrow",
+    ]  # fmt: skip
+    assert [d for d in kept if not calendar_date(d)] == []
+    assert [d for d in dropped if calendar_date(d)] == []
+
+
+def test_dob_separator_is_a_space_a_tab_a_line_break_or_listed_punctuation_at_most_40():
+    separators = [" ", "\t", "\n", "\r\n", ":", "=", "|", ">", '"', "'", "\\", "-", " | ", '": "']
+    assert [s for s in separators if _birth_dates(f"dob{s}1984-03-07") != ["1984-03-07"]] == []
+    others = ["", ",", ";", ".", "(", "/", "#", "_", " is ", " of the patient: "]
+    assert [s for s in others if _birth_dates(f"dob{s}1984-03-07") != []] == []
+    assert _birth_dates("DOB" + " " * 40 + "1984-03-07") == ["1984-03-07"]
+    assert _birth_dates("DOB" + " " * 41 + "1984-03-07") == []

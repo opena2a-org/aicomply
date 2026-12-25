@@ -40,6 +40,7 @@ export const PATTERN_TYPES = [
   'PASSPORT',
   'MRN',
   'NPI',
+  'DOB',
 ] as const;
 
 export type PatternType = (typeof PATTERN_TYPES)[number];

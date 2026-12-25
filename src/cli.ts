@@ -100,11 +100,12 @@ const NAMES_LINE_WIDTH = 80;
 const HELP = `aicomply -- inline content classifier for AI agent I/O
 
 Detects SSNs, card and bank account numbers, passport and medical record
-numbers, provider identifiers (NPI), credentials and CUI markings before your
-agent ships content to a hosted LLM. Runs a deterministic regex layer always,
-plus an optional semantic Guard layer when a local nanomind-daemon is reachable.
-Email addresses, phone numbers, postal addresses, dates of birth and names are
-not detected (see PATTERN CLASSES).
+numbers, provider identifiers (NPI), dates of birth under a birth label,
+credentials and CUI markings before your agent ships content to a hosted LLM.
+Runs a deterministic regex layer always, plus an optional semantic Guard layer
+when a local nanomind-daemon is reachable.
+Email addresses, phone numbers, postal addresses, names and dates with no
+birth label are not detected (see PATTERN CLASSES).
 
 USAGE
   aicomply scan [file...]      Scan files for sensitive content
@@ -127,10 +128,12 @@ PATTERN CLASSES (regex layer)
   PASSPORT    passport numbers
   MRN         medical record numbers
   NPI         US National Provider Identifiers
+  DOB         dates of birth under a birth label (DOB:, born on, date_of_birth)
   CREDENTIAL  API keys and access tokens
   CUI         Controlled Unclassified Information markings
   Content holding only other data, such as email addresses, phone numbers,
-  postal addresses, dates of birth or names, is CLEAN. What is not detected:
+  postal addresses, names or a date with no birth label, is CLEAN. What is not
+  detected:
   https://github.com/opena2a-org/aicomply/blob/main/docs/detection.md
 
 EXIT CODES
@@ -165,9 +168,10 @@ The report lists the first ${MAX_FINDING_LINES} findings of each input and count
 type; --json lists every finding.
 
 The regex layer checks SSNs, card and bank account numbers, passport and
-medical record numbers, provider identifiers (NPI), credentials and CUI
-markings (aicomply --help lists the classes). It does not detect email
-addresses, phone numbers, postal addresses, dates of birth or names:
+medical record numbers, provider identifiers (NPI), dates of birth under a
+birth label, credentials and CUI markings (aicomply --help lists the classes).
+It does not detect email addresses, phone numbers, postal addresses, names or
+a date with no birth label:
   https://github.com/opena2a-org/aicomply/blob/main/docs/detection.md
 
 USAGE

@@ -72,7 +72,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
@@ -96,7 +96,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   binary, scanned as text; no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      a\\nb\\rc\\u001b[2Kd\\u202ee.txt   binary, scanned as text; no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
@@ -221,7 +221,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      plain.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      plain.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
@@ -285,7 +285,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      two more words.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      two more words.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
@@ -349,7 +349,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      r\u00e9sum\u00e9-\u65e5\u672c\u8a9e-\ud83d\ude00.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
@@ -413,7 +413,7 @@
         "{name}"
       ],
       "code": 0,
-      "line": "  CLEAN      pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   no finding in the 8 pattern classes (aicomply --help lists them)",
+      "line": "  CLEAN      pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
       "stderr": ""
     },
     {
