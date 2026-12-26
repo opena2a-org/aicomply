@@ -1,0 +1,6393 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:npm/@opena2a/aicomply@2.3.1",
+      "name": "@opena2a/aicomply",
+      "version": "2.3.1",
+      "purl": "pkg:npm/@opena2a/aicomply@2.3.1"
+    },
+    "properties": [
+      {
+        "name": "aicomply:summary:uses",
+        "value": "27"
+      },
+      {
+        "name": "aicomply:summary:listed-as:shipped code",
+        "value": "18"
+      },
+      {
+        "name": "aicomply:summary:listed-as:repository script",
+        "value": "5"
+      },
+      {
+        "name": "aicomply:summary:listed-as:setting",
+        "value": "4"
+      },
+      {
+        "name": "aicomply:summary:listed-as:test fixture",
+        "value": "17"
+      },
+      {
+        "name": "aicomply:summary:listed-as:detection rule",
+        "value": "24"
+      },
+      {
+        "name": "aicomply:summary:listed-as:vendored code",
+        "value": "0"
+      },
+      {
+        "name": "aicomply:summary:family:classical signature",
+        "value": "0"
+      },
+      {
+        "name": "aicomply:summary:family:post-quantum",
+        "value": "3"
+      },
+      {
+        "name": "aicomply:summary:family:hybrid",
+        "value": "3"
+      },
+      {
+        "name": "aicomply:summary:family:symmetric",
+        "value": "2"
+      },
+      {
+        "name": "aicomply:summary:family:hash",
+        "value": "5"
+      },
+      {
+        "name": "aicomply:summary:family:key derivation",
+        "value": "0"
+      },
+      {
+        "name": "aicomply:summary:family:transport",
+        "value": "9"
+      },
+      {
+        "name": "aicomply:summary:family:signature, algorithm not named here",
+        "value": "3"
+      },
+      {
+        "name": "aicomply:summary:family:random",
+        "value": "2"
+      },
+      {
+        "name": "aicomply:summary:fixed-in-code",
+        "value": "13"
+      },
+      {
+        "name": "aicomply:summary:fixed-in-code-with-no-way-out",
+        "value": "0"
+      },
+      {
+        "name": "aicomply:summary:replacement-breaks-old-records",
+        "value": "0"
+      },
+      {
+        "name": "aicomply:summary:chosen-outside-this-repository",
+        "value": "3"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/release-python.yml:82:9",
+      "name": "chosen by the publishing client, not named in this repository",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/release-python.yml",
+            "line": 82,
+            "offset": 9,
+            "symbol": "Publish to PyPI (Trusted Publishing + attestations)",
+            "additionalContext": "pypa/gh-action-pypi-publish"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "pypa/gh-action-pypi-publish"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "release/v1"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "that a published release was built from this repository"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "as long as a published version can be installed"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "signature, algorithm not named here"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the bundle is made by the publishing client; this repository does not read it"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "not here"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "A newer version of the publishing action and the index it publishes to; nothing in this repository selects the algorithm."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:.github/workflows/release.yml:80:14",
+      "name": "chosen by the publishing client, not named in this repository",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/release.yml",
+            "line": 80,
+            "offset": 14,
+            "symbol": "Publish to npm",
+            "additionalContext": "npm publish --provenance"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "npm"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the npm of the release runner; not pinned here"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "that a published release was built from this repository"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "as long as a published version can be installed"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "signature, algorithm not named here"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the bundle is made by the publishing client; this repository does not read it"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "not here"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:84:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 84,
+            "offset": 7,
+            "symbol": "aws-access-key-id",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:98:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 98,
+            "offset": 7,
+            "symbol": "aws-secret-access-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:112:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 112,
+            "offset": 7,
+            "symbol": "anthropic-api-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:126:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 126,
+            "offset": 7,
+            "symbol": "openai-project-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:140:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 140,
+            "offset": 7,
+            "symbol": "openrouter-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:154:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 154,
+            "offset": 7,
+            "symbol": "openai-legacy-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:168:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 168,
+            "offset": 7,
+            "symbol": "github-pat-classic",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:182:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 182,
+            "offset": 7,
+            "symbol": "github-pat-fine-grained",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:196:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 196,
+            "offset": 7,
+            "symbol": "google-api-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:210:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 210,
+            "offset": 7,
+            "symbol": "slack-token",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:224:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 224,
+            "offset": 7,
+            "symbol": "bearer-token",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:pack/patterns.json:238:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pack/patterns.json",
+            "line": 238,
+            "offset": 7,
+            "symbol": "generic-key-assignment",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:package-lock.json:31:7",
+      "name": "SHA-512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "parameterSetIdentifier": "512"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package-lock.json",
+            "line": 31,
+            "offset": 7,
+            "symbol": "packages",
+            "additionalContext": "integrity sha512"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "verify"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=512"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "npm"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the npm that installs; not pinned here"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the packages installed to build and test a release"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a release"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the lockfile is written again"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the prefix of each `integrity` value (`sha512-`)"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Write the lockfile again with an npm that records another digest; the prefix of each value names the digest."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:package.json:66:5",
+      "name": "chosen by the publishing client, not named in this repository",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "package.json",
+            "line": 66,
+            "offset": 5,
+            "symbol": "publishConfig",
+            "additionalContext": "provenance"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "setting"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "npm"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the npm that publishes; not pinned here"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "that a published release was built from this repository"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "as long as a published version can be installed"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "signature, algorithm not named here"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the bundle is made by the publishing client; this repository does not read it"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "not here"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/bench/release_gate.py:141:14",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/bench/release_gate.py",
+            "line": 141,
+            "offset": 14,
+            "symbol": "_artifact_refusals",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the match between the pack a conformance run tested and the pack a release ships"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a release"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the release is published; the record is made again for each one"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `packSha256` member of the conformance record"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Rename `packSha256` in the conformance record and change both the writer and this gate in one commit; the record is made again for each release."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/src/aicomply/classifier/guard_client/nanomind_adapter.py:145:14",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/classifier/guard_client/nanomind_adapter.py",
+            "line": 145,
+            "offset": 14,
+            "symbol": "classify_with_nanomind_daemon",
+            "additionalContext": "urllib.request.urlopen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python urllib.request"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "content handed to the Guard process, which can hold personal data or a secret"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "personal data stays sensitive after the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Python changes them with no change here, and a `context` argument would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/src/aicomply/classifier/guard_client/nanomind_adapter.py:171:14",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/classifier/guard_client/nanomind_adapter.py",
+            "line": 171,
+            "offset": 14,
+            "symbol": "is_nanomind_daemon_available",
+            "additionalContext": "urllib.request.urlopen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python urllib.request"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing: the request asks whether the Guard daemon answers and carries no content"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Python changes them with no change here, and a `context` argument would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/src/aicomply/classifier/regex/pack.py:371:16",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/classifier/regex/pack.py",
+            "line": 371,
+            "offset": 16,
+            "symbol": "compile_pack",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the identity of the pattern pack that produced a result"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "years"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "as long as a caller keeps a result or a log that names the pack"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `sha256` member of the pack identity"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Add a member named after the new digest beside `sha256` in both packages, fill both for a major version, then drop `sha256`."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:84:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 84,
+            "offset": 7,
+            "symbol": "aws-access-key-id",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:98:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 98,
+            "offset": 7,
+            "symbol": "aws-secret-access-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:112:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 112,
+            "offset": 7,
+            "symbol": "anthropic-api-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:126:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 126,
+            "offset": 7,
+            "symbol": "openai-project-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:140:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 140,
+            "offset": 7,
+            "symbol": "openrouter-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:154:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 154,
+            "offset": 7,
+            "symbol": "openai-legacy-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:168:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 168,
+            "offset": 7,
+            "symbol": "github-pat-classic",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:182:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 182,
+            "offset": 7,
+            "symbol": "github-pat-fine-grained",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:196:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 196,
+            "offset": 7,
+            "symbol": "google-api-key",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:210:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 210,
+            "offset": 7,
+            "symbol": "slack-token",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:224:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 224,
+            "offset": 7,
+            "symbol": "bearer-token",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "crypto:python/src/aicomply/pack/patterns.json:238:7",
+      "name": "none: a pattern, no cryptography",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/src/aicomply/pack/patterns.json",
+            "line": 238,
+            "offset": 7,
+            "symbol": "generic-key-assignment",
+            "additionalContext": "a regular expression"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "detection rule"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "detect"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "pattern pack"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "the pattern pack"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "1.3.0"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not applicable"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a key of someone else, found in text and masked"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the scan"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "the rule matches text and makes no data"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Nothing to replace: the rule follows the format of the key it looks for."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/conftest.py:44:16",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/conftest.py",
+            "line": 44,
+            "offset": 16,
+            "symbol": "recorded_urls.recording_urlopen",
+            "additionalContext": "real_urlopen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python urllib.request"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_cli.py:428:14",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_cli.py",
+            "line": 428,
+            "offset": 14,
+            "symbol": "test_json_names_the_package_version_...",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_license.py:32:12",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_license.py",
+            "line": 32,
+            "offset": 12,
+            "symbol": "canonical_license_sha256",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_pack.py:79:27",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_pack.py",
+            "line": 79,
+            "offset": 27,
+            "symbol": "test_reports_version_and_sha256_of_t...",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_patterns.py:367:11",
+      "name": "non-cryptographic generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_patterns.py",
+            "line": 367,
+            "offset": 11,
+            "symbol": "test_keeps_what_comparing_each_match...",
+            "additionalContext": "random.Random"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python random"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "random bytes read the same whichever generator made them"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_prefilter.py:68:11",
+      "name": "non-cryptographic generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_prefilter.py",
+            "line": 68,
+            "offset": 11,
+            "symbol": "test_prefilter_changes_no_match",
+            "additionalContext": "random.Random"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python random"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "random bytes read the same whichever generator made them"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:python/tests/test_result_pack_layers.py:18:15",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "python/tests/test_result_pack_layers.py",
+            "line": 18,
+            "offset": 15,
+            "symbol": "FILE_SHA256",
+            "additionalContext": "hashlib.sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "Python standard library"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Python hashlib"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Python that runs it, >=3.9 (python/pyproject.toml)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:scripts/bench-ml-dsa-44.mjs:60:14",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "scripts/bench-ml-dsa-44.mjs",
+            "line": 60,
+            "offset": 14,
+            "symbol": "keys",
+            "additionalContext": "ml_dsa44.keygen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "generate key"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a benchmark run: the key and the signature are made to be timed"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a benchmark run keeps only its timings"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Import the other parameter set and change the name in the output."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:scripts/bench-ml-dsa-44.mjs:62:13",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "scripts/bench-ml-dsa-44.mjs",
+            "line": 62,
+            "offset": 13,
+            "symbol": "sig",
+            "additionalContext": "ml_dsa44.sign"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a benchmark run: the key and the signature are made to be timed"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a benchmark run keeps only its timings"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Import the other parameter set and change the name in the output."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:scripts/bench-ml-dsa-44.mjs:65:3",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "scripts/bench-ml-dsa-44.mjs",
+            "line": 65,
+            "offset": 3,
+            "symbol": "verifyResult",
+            "additionalContext": "ml_dsa44.verify"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "verify"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a benchmark run: the key and the signature are made to be timed"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "post-quantum"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a benchmark run keeps only its timings"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Import the other parameter set and change the name in the output."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:scripts/release-gate.mjs:150:18",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "scripts/release-gate.mjs",
+            "line": 150,
+            "offset": 18,
+            "symbol": "refusals",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the match between the pack a conformance run tested and the pack a release ships"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a release"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the release is published; the record is made again for each one"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `packSha256` member of the conformance record"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Rename `packSha256` in the conformance record and change both the writer and this gate in one commit; the record is made again for each release."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/__tests__/cli.test.ts:1328:22",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/__tests__/cli.test.ts",
+            "line": 1328,
+            "offset": 22,
+            "symbol": "(module)",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/__tests__/readme.test.ts:202:12",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/__tests__/readme.test.ts",
+            "line": 202,
+            "offset": 12,
+            "symbol": "(module)",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/__tests__/result-pack-layers.test.ts:28:21",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/__tests__/result-pack-layers.test.ts",
+            "line": 28,
+            "offset": 21,
+            "symbol": "FILE_SHA256",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/__tests__/test-helpers.ts:30:37",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "curve": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/__tests__/test-helpers.ts",
+            "line": 30,
+            "offset": 37,
+            "symbol": "generateTestKeyPair",
+            "additionalContext": "generateKeyPairSync"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "generate key"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "curve=Ed25519"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/__tests__/test-helpers.ts:35:21",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/__tests__/test-helpers.ts",
+            "line": 35,
+            "offset": 21,
+            "symbol": "generateTestKeyPair",
+            "additionalContext": "ml_dsa44.keygen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "generate key"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/__tests__/test-helpers.ts:75:23",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/__tests__/test-helpers.ts",
+            "line": 75,
+            "offset": 23,
+            "symbol": "signGuardResult",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/__tests__/test-helpers.ts:89:22",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/__tests__/test-helpers.ts",
+            "line": 89,
+            "offset": 22,
+            "symbol": "signGuardResult",
+            "additionalContext": "sign through cryptoSign"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "algorithmFrom=the key; the call names none"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/__tests__/test-helpers.ts:92:20",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "sign"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/__tests__/test-helpers.ts",
+            "line": 92,
+            "offset": 20,
+            "symbol": "signGuardResult",
+            "additionalContext": "ml_dsa44.sign"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "sign"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/verify.ts:219:27",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/verify.ts",
+            "line": 219,
+            "offset": 27,
+            "symbol": "verifyClassification",
+            "additionalContext": "createPublicKey"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "read key"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "algorithmFrom=the key; the call names none"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a Guard classification the caller supplies, before it can count as a verdict"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `algorithm` member of the Guard public key"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/verify.ts:228:20",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/verify.ts",
+            "line": 228,
+            "offset": 20,
+            "symbol": "verifyClassification",
+            "additionalContext": "verify through cryptoVerify"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "verify"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "algorithmFrom=the key; the call names none"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a Guard classification the caller supplies, before it can count as a verdict"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `alg` member of the signature, `Ed25519+ML-DSA-44`"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/arp/verify.ts:230:18",
+      "name": "ML-DSA-44",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "parameterSetIdentifier": "ML-DSA-44"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/arp/verify.ts",
+            "line": 230,
+            "offset": 18,
+            "symbol": "verifyClassification",
+            "additionalContext": "ml_dsa44.verify"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "verify"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "parameterSet=ML-DSA-44"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "@noble/post-quantum"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "0.6.1 (package-lock.json)"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "falcon.d.ts: falcon512, falcon512padded, falcon1024, falcon1024padded; hybrid.d.ts: combineKEMS, combineSigners, QSF, QSF_ml_kem768_p256, QSF_ml_kem1024_p384, KitchenSink_ml_kem768_x25519, ml_kem768_x25519, ml_kem768_p256, ml_kem1024_p384, XWing, MLKEM768X25519, MLKEM768P256, MLKEM1024P384, QSFMLKEM768P256, QSFMLKEM1024P384, KitchenSinkMLKEM768X25519; ml-dsa.d.ts: ml_dsa44, ml_dsa65, ml_dsa87; ml-kem.d.ts: ml_kem512, ml_kem768, ml_kem1024; slh-dsa.d.ts: slh_dsa_shake_128f, slh_dsa_shake_128s, slh_dsa_shake_192f, slh_dsa_shake_192s, slh_dsa_shake_256f, slh_dsa_shake_256s, slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_192f, slh_dsa_sha2_192s, slh_dsa_sha2_256f, slh_dsa_sha2_256s"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "a Guard classification the caller supplies, before it can count as a verdict"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hybrid"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `alg` member of the signature, `Ed25519+ML-DSA-44`"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/classifier/guard-client/index.ts:140:22",
+      "name": "none: a connection with no TLS",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/classifier/guard-client/index.ts",
+            "line": 140,
+            "offset": 22,
+            "symbol": "GuardClient.openConnection",
+            "additionalContext": "net.createConnection"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": ""
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js net"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "content handed to the Guard process, which can hold personal data or a secret"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "personal data stays sensitive after the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "none"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "There is no algorithm to replace: the connection is a Unix socket on the same machine, and the permissions of the socket file guard it."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/classifier/guard-client/nanomind-adapter.ts:221:23",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/classifier/guard-client/nanomind-adapter.ts",
+            "line": 221,
+            "offset": 23,
+            "symbol": "classifyWithNanoMindDaemon",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "content handed to the Guard process, which can hold personal data or a secret"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "no end date"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "personal data stays sensitive after the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/classifier/guard-client/nanomind-adapter.ts:269:23",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/classifier/guard-client/nanomind-adapter.ts",
+            "line": 269,
+            "offset": 23,
+            "symbol": "isNanoMindDaemonAvailable",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing: the request asks whether the Guard daemon answers and carries no content"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/classifier/regex/__tests__/pack.test.ts:72:30",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/classifier/regex/__tests__/pack.test.ts",
+            "line": 72,
+            "offset": 30,
+            "symbol": "(module)",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/classifier/regex/pack.ts:323:13",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/classifier/regex/pack.ts",
+            "line": 323,
+            "offset": 13,
+            "symbol": "compilePack",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the identity of the pattern pack that produced a result"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "years"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "as long as a caller keeps a result or a log that names the pack"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `sha256` member of the pack identity"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Add a member named after the new digest beside `sha256` in both packages, fill both for a major version, then drop `sha256`."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/registry/index.ts:522:25",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/registry/index.ts",
+            "line": 522,
+            "offset": 25,
+            "symbol": "RegistryIntelligenceCache._fetchFleet",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=https://api.oa2a.org"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the fleet signals and alerts read from the Registry, and the package names asked about"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the next refresh of the cache"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/registry/index.ts:554:25",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/registry/index.ts",
+            "line": 554,
+            "offset": 25,
+            "symbol": "RegistryIntelligenceCache._fetchPackageFleet",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=https://api.oa2a.org"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the fleet signals and alerts read from the Registry, and the package names asked about"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the next refresh of the cache"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/registry/index.ts:589:25",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/registry/index.ts",
+            "line": 589,
+            "offset": 25,
+            "symbol": "RegistryIntelligenceCache._fetchPackageAlerts",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=https://api.oa2a.org"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the fleet signals and alerts read from the Registry, and the package names asked about"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the next refresh of the cache"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/registry/index.ts:617:25",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/registry/index.ts",
+            "line": 617,
+            "offset": 25,
+            "symbol": "RegistryIntelligenceCache._fetchSupplyChain",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=https://api.oa2a.org"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the fleet signals and alerts read from the Registry, and the package names asked about"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the next refresh of the cache"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/vault/__tests__/vault.test.ts:118:22",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "decrypt"
+          ],
+          "parameterSetIdentifier": "256",
+          "mode": "gcm"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/vault/__tests__/vault.test.ts",
+            "line": 118,
+            "offset": 22,
+            "symbol": "(module)",
+            "additionalContext": "createDecipheriv"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "test fixture"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "decrypt"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "keyBits=256, mode=GCM"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing outside a test run"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the test run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a test run keeps nothing"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change it together with the code it tests."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/vault/index.ts:66:16",
+      "name": "platform random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/vault/index.ts",
+            "line": 66,
+            "offset": 16,
+            "symbol": "SessionVault.constructor",
+            "additionalContext": "randomBytes"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "bytes=32"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the key of a session vault"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "random bytes read the same whichever generator made them"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change `KEY_LENGTH` with the cipher it is a key of; the generator is the one of the runtime."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/vault/index.ts:93:16",
+      "name": "platform random generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/vault/index.ts",
+            "line": 93,
+            "offset": 16,
+            "symbol": "SessionVault.store",
+            "additionalContext": "randomBytes"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "bytes=12"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the initialisation vector of an entry of a session vault"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "random"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "random bytes read the same whichever generator made them"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change `IV_LENGTH` with the cipher it is made for; the generator is the one of the runtime."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/vault/index.ts:94:20",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "encrypt"
+          ],
+          "parameterSetIdentifier": "256",
+          "mode": "gcm"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/vault/index.ts",
+            "line": 94,
+            "offset": 20,
+            "symbol": "SessionVault.store",
+            "additionalContext": "createCipheriv"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "encrypt"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "keyBits=256, mode=GCM"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "content held in memory during a session"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "ciphertext and key live in the memory of one vault and are never written"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change `ALGORITHM` and the lengths beside it in one release; no stored data has to be converted."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:src/vault/index.ts:125:22",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "decrypt"
+          ],
+          "parameterSetIdentifier": "256",
+          "mode": "gcm"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/vault/index.ts",
+            "line": 125,
+            "offset": 22,
+            "symbol": "SessionVault.retrieve",
+            "additionalContext": "createDecipheriv"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "shipped code"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "decrypt"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "keyBits=256, mode=GCM"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "content held in memory during a session"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a session"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "ciphertext and key live in the memory of one vault and are never written"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Change `ALGORITHM` and the lengths beside it in one release; no stored data has to be converted."
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@noble/ciphers",
+      "name": "@noble/ciphers",
+      "version": "2.2.0",
+      "purl": "pkg:npm/%40noble/ciphers@2.2.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "the published package"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@noble/curves",
+      "name": "@noble/curves",
+      "version": "2.2.0",
+      "purl": "pkg:npm/%40noble/curves@2.2.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "the published package"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@noble/ed25519",
+      "name": "@noble/ed25519",
+      "version": "2.3.0",
+      "purl": "pkg:npm/%40noble/ed25519@2.3.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@noble/hashes",
+      "name": "@noble/hashes",
+      "version": "2.2.0",
+      "purl": "pkg:npm/%40noble/hashes@2.2.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "the published package"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@noble/post-quantum",
+      "name": "@noble/post-quantum",
+      "version": "0.6.1",
+      "purl": "pkg:npm/%40noble/post-quantum@0.6.1",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "the published package"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@opena2a/aim-core",
+      "name": "@opena2a/aim-core",
+      "version": "0.1.2",
+      "purl": "pkg:npm/%40opena2a/aim-core@0.1.2",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@opena2a/aim-sdk/node_modules/@noble/hashes",
+      "name": "@noble/hashes",
+      "version": "1.6.0",
+      "purl": "pkg:npm/%40noble/hashes@1.6.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@opena2a/aim-sdk/node_modules/@noble/post-quantum",
+      "name": "@noble/post-quantum",
+      "version": "0.2.1",
+      "purl": "pkg:npm/%40noble/post-quantum@0.2.1",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/@opena2a/atx-verify",
+      "name": "@opena2a/atx-verify",
+      "version": "0.3.0",
+      "purl": "pkg:npm/%40opena2a/atx-verify@0.3.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/hackmyagent/node_modules/@noble/hashes",
+      "name": "@noble/hashes",
+      "version": "1.6.0",
+      "purl": "pkg:npm/%40noble/hashes@1.6.0",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/hackmyagent/node_modules/@noble/post-quantum",
+      "name": "@noble/post-quantum",
+      "version": "0.2.1",
+      "purl": "pkg:npm/%40noble/post-quantum@0.2.1",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/jose",
+      "name": "jose",
+      "version": "6.2.12",
+      "purl": "pkg:npm/jose@6.2.12",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lock:node_modules/tweetnacl",
+      "name": "tweetnacl",
+      "version": "1.0.3",
+      "purl": "pkg:npm/tweetnacl@1.0.3",
+      "properties": [
+        {
+          "name": "aicomply:installed-for",
+          "value": "development only"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/@opena2a/aicomply@2.3.1",
+      "dependsOn": [
+        "crypto:.github/workflows/release-python.yml:82:9",
+        "crypto:.github/workflows/release.yml:80:14",
+        "crypto:pack/patterns.json:84:7",
+        "crypto:pack/patterns.json:98:7",
+        "crypto:pack/patterns.json:112:7",
+        "crypto:pack/patterns.json:126:7",
+        "crypto:pack/patterns.json:140:7",
+        "crypto:pack/patterns.json:154:7",
+        "crypto:pack/patterns.json:168:7",
+        "crypto:pack/patterns.json:182:7",
+        "crypto:pack/patterns.json:196:7",
+        "crypto:pack/patterns.json:210:7",
+        "crypto:pack/patterns.json:224:7",
+        "crypto:pack/patterns.json:238:7",
+        "crypto:package-lock.json:31:7",
+        "crypto:package.json:66:5",
+        "crypto:python/bench/release_gate.py:141:14",
+        "crypto:python/src/aicomply/classifier/guard_client/nanomind_adapter.py:145:14",
+        "crypto:python/src/aicomply/classifier/guard_client/nanomind_adapter.py:171:14",
+        "crypto:python/src/aicomply/classifier/regex/pack.py:371:16",
+        "crypto:python/src/aicomply/pack/patterns.json:84:7",
+        "crypto:python/src/aicomply/pack/patterns.json:98:7",
+        "crypto:python/src/aicomply/pack/patterns.json:112:7",
+        "crypto:python/src/aicomply/pack/patterns.json:126:7",
+        "crypto:python/src/aicomply/pack/patterns.json:140:7",
+        "crypto:python/src/aicomply/pack/patterns.json:154:7",
+        "crypto:python/src/aicomply/pack/patterns.json:168:7",
+        "crypto:python/src/aicomply/pack/patterns.json:182:7",
+        "crypto:python/src/aicomply/pack/patterns.json:196:7",
+        "crypto:python/src/aicomply/pack/patterns.json:210:7",
+        "crypto:python/src/aicomply/pack/patterns.json:224:7",
+        "crypto:python/src/aicomply/pack/patterns.json:238:7",
+        "crypto:python/tests/conftest.py:44:16",
+        "crypto:python/tests/test_cli.py:428:14",
+        "crypto:python/tests/test_license.py:32:12",
+        "crypto:python/tests/test_pack.py:79:27",
+        "crypto:python/tests/test_patterns.py:367:11",
+        "crypto:python/tests/test_prefilter.py:68:11",
+        "crypto:python/tests/test_result_pack_layers.py:18:15",
+        "crypto:scripts/bench-ml-dsa-44.mjs:60:14",
+        "crypto:scripts/bench-ml-dsa-44.mjs:62:13",
+        "crypto:scripts/bench-ml-dsa-44.mjs:65:3",
+        "crypto:scripts/release-gate.mjs:150:18",
+        "crypto:src/__tests__/cli.test.ts:1328:22",
+        "crypto:src/__tests__/readme.test.ts:202:12",
+        "crypto:src/__tests__/result-pack-layers.test.ts:28:21",
+        "crypto:src/arp/__tests__/test-helpers.ts:30:37",
+        "crypto:src/arp/__tests__/test-helpers.ts:35:21",
+        "crypto:src/arp/__tests__/test-helpers.ts:75:23",
+        "crypto:src/arp/__tests__/test-helpers.ts:89:22",
+        "crypto:src/arp/__tests__/test-helpers.ts:92:20",
+        "crypto:src/arp/verify.ts:219:27",
+        "crypto:src/arp/verify.ts:228:20",
+        "crypto:src/arp/verify.ts:230:18",
+        "crypto:src/classifier/guard-client/index.ts:140:22",
+        "crypto:src/classifier/guard-client/nanomind-adapter.ts:221:23",
+        "crypto:src/classifier/guard-client/nanomind-adapter.ts:269:23",
+        "crypto:src/classifier/regex/__tests__/pack.test.ts:72:30",
+        "crypto:src/classifier/regex/pack.ts:323:13",
+        "crypto:src/registry/index.ts:522:25",
+        "crypto:src/registry/index.ts:554:25",
+        "crypto:src/registry/index.ts:589:25",
+        "crypto:src/registry/index.ts:617:25",
+        "crypto:src/vault/__tests__/vault.test.ts:118:22",
+        "crypto:src/vault/index.ts:66:16",
+        "crypto:src/vault/index.ts:93:16",
+        "crypto:src/vault/index.ts:94:20",
+        "crypto:src/vault/index.ts:125:22",
+        "lock:node_modules/@noble/ciphers",
+        "lock:node_modules/@noble/curves",
+        "lock:node_modules/@noble/ed25519",
+        "lock:node_modules/@noble/hashes",
+        "lock:node_modules/@noble/post-quantum",
+        "lock:node_modules/@opena2a/aim-core",
+        "lock:node_modules/@opena2a/aim-sdk/node_modules/@noble/hashes",
+        "lock:node_modules/@opena2a/aim-sdk/node_modules/@noble/post-quantum",
+        "lock:node_modules/@opena2a/atx-verify",
+        "lock:node_modules/hackmyagent/node_modules/@noble/hashes",
+        "lock:node_modules/hackmyagent/node_modules/@noble/post-quantum",
+        "lock:node_modules/jose",
+        "lock:node_modules/tweetnacl"
+      ]
+    }
+  ]
+}

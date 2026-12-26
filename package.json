@@ -29,6 +29,7 @@
   "files": [
     "dist",
     "docs",
+    "!docs/cryptography-inventory.md",
     "pack/patterns.json",
     "README.md",
     "LICENSE",

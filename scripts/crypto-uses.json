@@ -1,0 +1,262 @@
+{
+  "//": "What each cryptographic use protects, for how long, where the data it produces names the algorithm, and how the algorithm would be replaced. Read by scripts/generate-cbom.mjs. Keys are `<enclosing function>/<function called>`; a record covers every such call in that function. `namedIn` says where the algorithm is named; `kept: false` says nothing the call makes is read back later; neither means the data depends on the algorithm and does not name it. `lasts` is one of: no end date, years, a release, a session, one call. Tests and detection rules have one record for each group, in the generator; a record here is used in its place.",
+  ".github/workflows/release-python.yml": {
+    "Publish to PyPI (Trusted Publishing + attestations)/pypa/gh-action-pypi-publish": {
+      "protects": "that a published release was built from this repository",
+      "why": "the bundle is made by the publishing client; this repository does not read it",
+      "lasts": "no end date",
+      "until": "as long as a published version can be installed",
+      "replacedBy": "A newer version of the publishing action and the index it publishes to; nothing in this repository selects the algorithm."
+    }
+  },
+  ".github/workflows/release.yml": {
+    "Publish to npm/npm publish --provenance": {
+      "protects": "that a published release was built from this repository",
+      "why": "the bundle is made by the publishing client; this repository does not read it",
+      "lasts": "no end date",
+      "until": "as long as a published version can be installed",
+      "replacedBy": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+    }
+  },
+  "package-lock.json": {
+    "packages/integrity sha512": {
+      "protects": "the packages installed to build and test a release",
+      "namedIn": "the prefix of each `integrity` value (`sha512-`)",
+      "lasts": "a release",
+      "until": "until the lockfile is written again",
+      "replacedBy": "Write the lockfile again with an npm that records another digest; the prefix of each value names the digest."
+    }
+  },
+  "package.json": {
+    "publishConfig/provenance": {
+      "protects": "that a published release was built from this repository",
+      "why": "the bundle is made by the publishing client; this repository does not read it",
+      "lasts": "no end date",
+      "until": "as long as a published version can be installed",
+      "replacedBy": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+    }
+  },
+  "python/bench/release_gate.py": {
+    "_artifact_refusals/hashlib.sha256": {
+      "protects": "the match between the pack a conformance run tested and the pack a release ships",
+      "namedIn": "the `packSha256` member of the conformance record",
+      "lasts": "a release",
+      "until": "until the release is published; the record is made again for each one",
+      "replacedBy": "Rename `packSha256` in the conformance record and change both the writer and this gate in one commit; the record is made again for each release."
+    }
+  },
+  "python/src/aicomply/classifier/guard_client/nanomind_adapter.py": {
+    "classify_with_nanomind_daemon/urllib.request.urlopen": {
+      "protects": "content handed to the Guard process, which can hold personal data or a secret",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "http://127.0.0.1:47200",
+      "lasts": "no end date",
+      "until": "personal data stays sensitive after the call",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Python changes them with no change here, and a `context` argument would set them in the code."
+    },
+    "is_nanomind_daemon_available/urllib.request.urlopen": {
+      "protects": "nothing: the request asks whether the Guard daemon answers and carries no content",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "http://127.0.0.1:47200",
+      "lasts": "one call",
+      "until": "the end of the call",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Python changes them with no change here, and a `context` argument would set them in the code."
+    }
+  },
+  "python/src/aicomply/classifier/regex/pack.py": {
+    "compile_pack/hashlib.sha256": {
+      "protects": "the identity of the pattern pack that produced a result",
+      "namedIn": "the `sha256` member of the pack identity",
+      "lasts": "years",
+      "until": "as long as a caller keeps a result or a log that names the pack",
+      "replacedBy": "Add a member named after the new digest beside `sha256` in both packages, fill both for a major version, then drop `sha256`."
+    }
+  },
+  "scripts/bench-ml-dsa-44.mjs": {
+    "keys/ml_dsa44.keygen": {
+      "protects": "nothing outside a benchmark run: the key and the signature are made to be timed",
+      "kept": false,
+      "why": "a benchmark run keeps only its timings",
+      "lasts": "one call",
+      "until": "the end of the run",
+      "replacedBy": "Import the other parameter set and change the name in the output."
+    },
+    "sig/ml_dsa44.sign": {
+      "protects": "nothing outside a benchmark run: the key and the signature are made to be timed",
+      "kept": false,
+      "why": "a benchmark run keeps only its timings",
+      "lasts": "one call",
+      "until": "the end of the run",
+      "replacedBy": "Import the other parameter set and change the name in the output."
+    },
+    "verifyResult/ml_dsa44.verify": {
+      "protects": "nothing outside a benchmark run: the key and the signature are made to be timed",
+      "kept": false,
+      "why": "a benchmark run keeps only its timings",
+      "lasts": "one call",
+      "until": "the end of the run",
+      "replacedBy": "Import the other parameter set and change the name in the output."
+    }
+  },
+  "scripts/release-gate.mjs": {
+    "refusals/createHash": {
+      "protects": "the match between the pack a conformance run tested and the pack a release ships",
+      "namedIn": "the `packSha256` member of the conformance record",
+      "lasts": "a release",
+      "until": "until the release is published; the record is made again for each one",
+      "replacedBy": "Rename `packSha256` in the conformance record and change both the writer and this gate in one commit; the record is made again for each release."
+    }
+  },
+  "src/arp/__tests__/test-helpers.ts": {
+    "generateTestKeyPair/generateKeyPairSync": {
+      "kind": "hybrid"
+    },
+    "generateTestKeyPair/ml_dsa44.keygen": {
+      "kind": "hybrid"
+    },
+    "signGuardResult/sign": {
+      "kind": "hybrid",
+      "keyAlgorithm": "Ed25519"
+    },
+    "signGuardResult/ml_dsa44.sign": {
+      "kind": "hybrid"
+    }
+  },
+  "src/arp/verify.ts": {
+    "verifyClassification/createPublicKey": {
+      "protects": "a Guard classification the caller supplies, before it can count as a verdict",
+      "namedIn": "the `algorithm` member of the Guard public key",
+      "keyAlgorithm": "Ed25519",
+      "kind": "hybrid",
+      "lasts": "a session",
+      "until": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it",
+      "replacedBy": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+    },
+    "verifyClassification/verify": {
+      "protects": "a Guard classification the caller supplies, before it can count as a verdict",
+      "namedIn": "the `alg` member of the signature, `Ed25519+ML-DSA-44`",
+      "keyAlgorithm": "Ed25519",
+      "kind": "hybrid",
+      "lasts": "a session",
+      "until": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it",
+      "replacedBy": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+    },
+    "verifyClassification/ml_dsa44.verify": {
+      "protects": "a Guard classification the caller supplies, before it can count as a verdict",
+      "namedIn": "the `alg` member of the signature, `Ed25519+ML-DSA-44`",
+      "kind": "hybrid",
+      "lasts": "a session",
+      "until": "5 minutes for a classification by default (`maxAgeMs`); the Guard key for as long as the caller passes it",
+      "replacedBy": "Add the new name to `HybridAlgorithm`, accept it beside the present one in `verifyClassification()` while Guards move, then drop the old one; the signer lives in another repository and has to move first."
+    }
+  },
+  "src/classifier/guard-client/index.ts": {
+    "GuardClient.openConnection/net.createConnection": {
+      "protects": "content handed to the Guard process, which can hold personal data or a secret",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "lasts": "no end date",
+      "until": "personal data stays sensitive after the call",
+      "replacedBy": "There is no algorithm to replace: the connection is a Unix socket on the same machine, and the permissions of the socket file guard it."
+    }
+  },
+  "src/classifier/guard-client/nanomind-adapter.ts": {
+    "classifyWithNanoMindDaemon/fetch": {
+      "protects": "content handed to the Guard process, which can hold personal data or a secret",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "http://127.0.0.1:47200",
+      "lasts": "no end date",
+      "until": "personal data stays sensitive after the call",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    },
+    "isNanoMindDaemonAvailable/fetch": {
+      "protects": "nothing: the request asks whether the Guard daemon answers and carries no content",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "http://127.0.0.1:47200",
+      "lasts": "one call",
+      "until": "the end of the call",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    }
+  },
+  "src/classifier/regex/pack.ts": {
+    "compilePack/createHash": {
+      "protects": "the identity of the pattern pack that produced a result",
+      "namedIn": "the `sha256` member of the pack identity",
+      "lasts": "years",
+      "until": "as long as a caller keeps a result or a log that names the pack",
+      "replacedBy": "Add a member named after the new digest beside `sha256` in both packages, fill both for a major version, then drop `sha256`."
+    }
+  },
+  "src/registry/index.ts": {
+    "RegistryIntelligenceCache._fetchFleet/fetch": {
+      "protects": "the fleet signals and alerts read from the Registry, and the package names asked about",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "https://api.oa2a.org",
+      "lasts": "a session",
+      "until": "until the next refresh of the cache",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    },
+    "RegistryIntelligenceCache._fetchPackageFleet/fetch": {
+      "protects": "the fleet signals and alerts read from the Registry, and the package names asked about",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "https://api.oa2a.org",
+      "lasts": "a session",
+      "until": "until the next refresh of the cache",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    },
+    "RegistryIntelligenceCache._fetchPackageAlerts/fetch": {
+      "protects": "the fleet signals and alerts read from the Registry, and the package names asked about",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "https://api.oa2a.org",
+      "lasts": "a session",
+      "until": "until the next refresh of the cache",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    },
+    "RegistryIntelligenceCache._fetchSupplyChain/fetch": {
+      "protects": "the fleet signals and alerts read from the Registry, and the package names asked about",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "https://api.oa2a.org",
+      "lasts": "a session",
+      "until": "until the next refresh of the cache",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
+    }
+  },
+  "src/vault/index.ts": {
+    "SessionVault.constructor/randomBytes": {
+      "protects": "the key of a session vault",
+      "lasts": "a session",
+      "until": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)",
+      "replacedBy": "Change `KEY_LENGTH` with the cipher it is a key of; the generator is the one of the runtime."
+    },
+    "SessionVault.store/randomBytes": {
+      "protects": "the initialisation vector of an entry of a session vault",
+      "lasts": "a session",
+      "until": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)",
+      "replacedBy": "Change `IV_LENGTH` with the cipher it is made for; the generator is the one of the runtime."
+    },
+    "SessionVault.store/createCipheriv": {
+      "protects": "content held in memory during a session",
+      "kept": false,
+      "why": "ciphertext and key live in the memory of one vault and are never written",
+      "lasts": "a session",
+      "until": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)",
+      "replacedBy": "Change `ALGORITHM` and the lengths beside it in one release; no stored data has to be converted."
+    },
+    "SessionVault.retrieve/createDecipheriv": {
+      "protects": "content held in memory during a session",
+      "kept": false,
+      "why": "ciphertext and key live in the memory of one vault and are never written",
+      "lasts": "a session",
+      "until": "until `destroy()` or the end of the process; an entry 5 minutes by default (`ttlMs`)",
+      "replacedBy": "Change `ALGORITHM` and the lengths beside it in one release; no stored data has to be converted."
+    }
+  }
+}
