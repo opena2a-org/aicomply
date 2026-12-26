@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-26T16:54:11.646Z",
+  "generatedAt": "2026-12-26T17:03:08.866Z",
   "tool": {
     "name": "@opena2a/aicomply",
     "version": "2.3.1"
@@ -10,8 +10,8 @@
     "sha256": "48e68096294e66edc22dfd627e7d4aa923d36e8418d2873a1aac9a8046ab4a7d"
   },
   "commit": {
-    "sha": "2007e0a7d65de609547ae7737b15f27c7bc75718",
-    "worktree": "has uncommitted changes"
+    "sha": "71459566e7bbedb3545f6220db418bd3833d4fe0",
+    "worktree": "clean"
   },
   "bounds": {
     "about": "The bounds of the bench gate (npm run bench) and of the Python parity checks. A rate is a fraction of the cases, so 0.02 is two cases in a hundred. This is the one file that holds them.",
