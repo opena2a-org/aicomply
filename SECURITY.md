@@ -33,6 +33,19 @@ what `2.2.3` did beside what `2.3.0` does. Move from `2.2.x` to `2.3.0` as
 you would move to a major, with those notes read first. The minor rule
 applies to every minor after `2.3.0`.
 
+`2.3.1` is a patch that does not keep to the patch rule. It changes the API
+surface of `2.3.0` in three places. A `Violation` has a new optional field,
+`originalValueStart`. A `PatternMatch`, which `scanPatterns()` and
+`scanEachPattern()` return, has a new field, `valueStart`. And
+`loadPolicyPack()` declares its `name` parameter as `string | null`, where
+`2.3.0` declared `string`. No declaration of `2.3.0` is removed, and code
+that reads a result still compiles; TypeScript code that builds a
+`PatternMatch` of its own has to set `valueStart` to compile, and a test that
+compares a whole finding with an expected object sees one key more. Its
+[release notes](./docs/releases/2.3.1.md) give each of the three declarations
+as `2.3.0` had it and as `2.3.1` has it. The patch rule applies to every
+patch after `2.3.1`.
+
 Security fixes target the **latest two minor lines** for 90 days after a new
 minor ships, and the latest major line indefinitely. Pre-1.0 lines (`0.x`)
 are no longer supported as of `1.0.0`. In production, pin the exact version
