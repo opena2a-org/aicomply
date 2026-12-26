@@ -11,6 +11,7 @@
     {
       "ids": [
         "ssn",
+        "ssn-labelled",
         "pan",
         "cui-marking",
         "aws-access-key-id",
@@ -32,7 +33,7 @@
         "date-of-birth"
       ],
       "lines": [
-        "    not evaluated: ssn, pan, cui-marking, aws-access-key-id,",
+        "    not evaluated: ssn, ssn-labelled, pan, cui-marking, aws-access-key-id,",
         "                   aws-secret-access-key, anthropic-api-key, openai-project-key,",
         "                   openrouter-key, openai-legacy-key, github-pat-classic,",
         "                   github-pat-fine-grained, google-api-key, slack-token,",

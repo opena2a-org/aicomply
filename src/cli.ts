@@ -122,12 +122,12 @@ OPTIONS
                 A lone - is still stdin after --; name a file called - as ./-
 
 PATTERN CLASSES (regex layer)
-  SSN         US Social Security numbers
+  SSN         US Social Security numbers (with dashes, or nine digits after SSN)
   PAN         payment card numbers
   IBAN        bank account numbers
-  PASSPORT    passport numbers
-  MRN         medical record numbers
-  NPI         US National Provider Identifiers
+  PASSPORT    passport numbers under a label (Passport No., passport_number)
+  MRN         medical record numbers under a label (MRN, medical record no.)
+  NPI         US National Provider Identifiers under a label (NPI, NPI number)
   DOB         dates of birth under a birth label (DOB:, born on, date_of_birth)
   CREDENTIAL  API keys and access tokens
   CUI         Controlled Unclassified Information markings

@@ -126,6 +126,7 @@ describe('pattern pack file follows the pack contract field names', () => {
     const byId = Object.fromEntries((packDoc.patterns as Entry[]).map((p) => [p.id, p.validator]));
     expect(byId).toMatchObject({
       ssn: 'ssnArea',
+      'ssn-labelled': 'ssnArea',
       pan: 'luhn',
       iban: 'mod97',
       npi: 'npiLuhn',

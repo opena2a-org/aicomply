@@ -540,6 +540,35 @@ def test_does_not_report_an_env_accessor_followed_by_a_variable_name(accessor, n
     assert scan_patterns(f"Authorization: Bearer {accessor}{name}") == []
 
 
+@pytest.mark.parametrize(
+    ("text", "type_", "pattern_id", "value"),
+    [
+        ("Passport No. A12345678", "PASSPORT", "passport", "A12345678"),
+        ("Passport Number A12345678", "PASSPORT", "passport", "A12345678"),
+        ("medical record number: 12345678", "MRN", "mrn", "12345678"),
+        ("NPI number: 1234567893", "NPI", "npi", "1234567893"),
+        ("SSN: 123456789", "SSN", "ssn-labelled", "123456789"),
+        ("Passport: 123456789", "PASSPORT", "passport", "123456789"),
+        ("passport_number=A12345678", "PASSPORT", "passport", "A12345678"),
+        ("Passport ID: A12345678", "PASSPORT", "passport", "A12345678"),
+    ],
+)
+def test_a_common_labelled_form_of_an_identifier_is_reported(text, type_, pattern_id, value):
+    # The other forms are the cases of pack/conformance/label-cases.jsonl.
+    found = [(m.type, m.pattern_id, m.value) for m in scan_patterns(text)]
+    assert found == [(type_, pattern_id, value)]
+
+
+def test_ssn_validator_takes_nine_digits_with_both_dashes_or_none():
+    ssn_area = VALIDATORS["ssnArea"]
+    assert [s for s in ["123-45-6789", "123456789"] if not ssn_area(s)] == []
+    dropped = [
+        "000456789", "666456789", "900456789", "123006789", "123450000", "123-456789",
+        "12345-6789", "12345678", "1234567890", "",
+    ]  # fmt: skip
+    assert [s for s in dropped if ssn_area(s)] == []
+
+
 # The date-of-birth class: a date directly after a birth label is a DOB finding,
 # and a date with no birth label is not. The three lists are the ones in
 # src/classifier/regex/__tests__/date-of-birth.test.ts, and together they are the

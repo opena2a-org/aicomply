@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "packVersion": "1.2.0",
+  "packVersion": "1.3.0",
   "referenceForms": [
     {
       "id": "env-dotted-accessor",
@@ -36,7 +36,21 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "Validator rejects area 000, 666 and 900-999, group 00 and serial 0000."
+      "note": "Three, two and four digits joined by -, with or without a label. Validator rejects area 000, 666 and 900-999, group 00 and serial 0000."
+    },
+    {
+      "id": "ssn-labelled",
+      "class": "SSN",
+      "source": "(?:(?:\\b|_)SSN|social[ \\t\\r\\n_-]{0,4}security)(?:[ \\t\\r\\n_-]{0,4}(?:number|num|nbr|no|nr|id|identifier)\\b\\.?){0,2}(?:[ \\t\\r\\n]{1,4}is\\b)?[:\\s#=|>\"'\\\\()*-]*(\\d{9})\\b",
+      "flags": "i",
+      "validator": "ssnArea",
+      "context": {
+        "confidence": 0.85
+      },
+      "aiisId": null,
+      "techniqueId": null,
+      "fpEstimate": null,
+      "note": "Nine digits with no - between them after SSN or social security: without the label they are any nine-digit number. SSN follows no ASCII letter or digit. The validator is that of the ssn rule. Between the label and the value may stand up to two number words (number, num, nbr, no, nr, id or identifier, each with an optional .), then the word is, then separator characters: white space and : # = | > \" ' \\ ( ) * -."
     },
     {
       "id": "pan",
@@ -251,7 +265,7 @@
     {
       "id": "passport",
       "class": "PASSPORT",
-      "source": "(?:passport|travel\\s+document)[:\\s#-]*\\b([A-Z]{1,2}\\d{6,9})\\b",
+      "source": "(?:passport|travel[\\s_-]*document)(?:[ \\t\\r\\n_-]{0,4}(?:number|num|nbr|no|nr|id|identifier)\\b\\.?){0,2}(?:[ \\t\\r\\n]{1,4}is\\b)?[:\\s#=|>\"'\\\\()*-]*\\b([A-Z]{1,2}\\d{6,9}|\\d{9})\\b",
       "flags": "i",
       "validator": "none",
       "context": {
@@ -260,12 +274,12 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "One or two letters and 6-9 digits after a passport or travel document keyword."
+      "note": "One or two letters and 6-9 digits, or 9 digits, after a passport or travel document label. Between the label and the value may stand up to two number words (number, num, nbr, no, nr, id or identifier, each with an optional .), then the word is, then separator characters: white space and : # = | > \" ' \\ ( ) * -."
     },
     {
       "id": "mrn",
       "class": "MRN",
-      "source": "\\bMRN[:\\s#-]*([A-Z0-9]{6,12})\\b",
+      "source": "(?:(?:\\b|_)MRN|medical[ \\t\\r\\n_-]{0,4}records?[ \\t\\r\\n_-]{0,4}(?:(?:number|num|nbr|no|nr|id|identifier)\\b\\.?|#))(?:[ \\t\\r\\n_-]{0,4}(?:number|num|nbr|no|nr|id|identifier)\\b\\.?){0,2}(?:[ \\t\\r\\n]{1,4}is\\b)?[:\\s#=|>\"'\\\\()*-]*([A-Z0-9]{6,12})\\b",
       "flags": "i",
       "validator": "containsDigit",
       "context": {
@@ -274,12 +288,12 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "Medical record number: 6-12 alphanumerics after MRN. The validator requires a digit, which suppresses prose mentions (MRN system, MRN audit logs)."
+      "note": "Medical record number: 6-12 alphanumerics after MRN, or after medical record with a number word or #. MRN follows no ASCII letter or digit. The validator requires a digit, which suppresses prose mentions (MRN system, MRN audit logs). Between the label and the value may stand up to two number words (number, num, nbr, no, nr, id or identifier, each with an optional .), then the word is, then separator characters: white space and : # = | > \" ' \\ ( ) * -."
     },
     {
       "id": "npi",
       "class": "NPI",
-      "source": "\\bNPI[:\\s#-]*(\\d{10})\\b",
+      "source": "(?:(?:\\b|_)NPI|national[ \\t\\r\\n_-]{0,4}provider[ \\t\\r\\n_-]{0,4}(?:identifier|identification|id)\\b)(?:[ \\t\\r\\n_-]{0,4}(?:number|num|nbr|no|nr|id|identifier)\\b\\.?){0,2}(?:[ \\t\\r\\n]{1,4}is\\b)?[:\\s#=|>\"'\\\\()*-]*(\\d{10})\\b",
       "flags": "i",
       "validator": "npiLuhn",
       "context": {
@@ -288,7 +302,7 @@
       "aiisId": null,
       "techniqueId": null,
       "fpEstimate": null,
-      "note": "National Provider Identifier. Validator runs Luhn over the 80840 prefix plus the 10 digits."
+      "note": "National Provider Identifier: 10 digits after NPI, national provider identifier, national provider identification or national provider id. NPI follows no ASCII letter or digit. Validator runs Luhn over the 80840 prefix plus the 10 digits. Between the label and the value may stand up to two number words (number, num, nbr, no, nr, id or identifier, each with an optional .), then the word is, then separator characters: white space and : # = | > \" ' \\ ( ) * -."
     },
     {
       "id": "date-of-birth",
