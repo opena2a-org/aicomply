@@ -31,6 +31,22 @@ To re-run the measured accuracy of the TypeScript package, see
 [docs/accuracy.md](docs/accuracy.md). Report a vulnerability as
 [SECURITY.md](SECURITY.md) describes, not in a public issue or pull request.
 
+## Cryptography inventory
+
+Every place this repository hashes, signs, verifies, encrypts, makes random bytes or opens a
+connection is listed in [docs/cryptography-inventory.md](docs/cryptography-inventory.md), and in
+CycloneDX form in [`cbom.cdx.json`](cbom.cdx.json). One command writes both; it needs Node.js and
+a Python 3.9 or later on PATH:
+
+```bash
+node scripts/generate-cbom.mjs
+```
+
+`npm test` fails, and names the file and line, when a listed use is added, moved or removed, or when
+the version in `package.json` changes, until the command is run again. For a new use, add a record to
+[`scripts/crypto-uses.json`](scripts/crypto-uses.json) that says what it protects, for how long, and
+how its algorithm would be replaced.
+
 ## License of contributions
 
 aicomply is licensed under the Apache License 2.0 (see [LICENSE](LICENSE)), and
