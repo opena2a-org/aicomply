@@ -118,28 +118,21 @@ consumers can audit which canonicalization surfaced each match. Guard,
 `FLEET_ANOMALY_ELEVATED` findings do not come from a pattern match and
 have no `view`.
 
-### Measured accuracy (1.0 baseline)
+### Measured accuracy
 
-Per-class precision / recall / F1 are measured against the synthetic
-corpus at `bench/corpus/*.jsonl` (200 positives + 200 hard-negatives per
-class, 3200 records total). The corpus deliberately includes adversarial
-variants so the baseline reflects normalization coverage:
+`npm run bench` runs every corpus under `bench/corpus/` through the regex
+layer of both runtimes and writes one record; the committed record is
+`bench/baseline.json`. On it the regex layer caught 1600 of 1600 positives,
+flagged 2 of 1600 hard negatives and flagged 0 of 600 benign records, in the
+TypeScript and the Python runtime alike. The corpus includes adversarial
+variants, so the record reflects normalization coverage. The counts per class
+and per corpus, and what the record cannot say, are in
+[docs/accuracy.md](./docs/accuracy.md).
 
-| Class      | Precision | Recall | F1   |
-|------------|-----------|--------|------|
-| SSN        | 1.000     | 1.000  | 1.00 |
-| PAN        | 1.000     | 1.000  | 1.00 |
-| IBAN       | 0.990     | 1.000  | 0.995 |
-| NPI        | 1.000     | 1.000  | 1.00 |
-| CUI        | 1.000     | 1.000  | 1.00 |
-| CREDENTIAL | 1.000     | 1.000  | 1.00 |
-| PASSPORT   | 1.000     | 1.000  | 1.00 |
-| MRN        | 1.000     | 1.000  | 1.00 |
-
-These are baseline numbers on the synthetic corpus, not field-rate
-guarantees. Real-world inputs may differ; treat the baseline as a CI
-regression gate rather than an SLA. The corpus and harness are public
-(`bench/`) so consumers can regenerate against their own data.
+These are counts on a synthetic corpus, not field-rate guarantees. Real-world
+inputs may differ; treat the record as a CI regression gate rather than an
+SLA. The corpus and harness are public (`bench/`) so consumers can regenerate
+against their own data.
 
 ### Semantic Guard layer (added in 2.0)
 
@@ -285,9 +278,8 @@ skipped and only the regex layer runs.
 - **NanoMind semantic classifier (`@nanomind/daemon`).** The model has shipped
   (`nanomind-security-classifier` tme-v0.5.0, served by `@nanomind/daemon`
   over HTTP), but this layer is a preview: the current model over-flags
-  benign text (measured 2026-06-25 against `@nanomind/daemon` 0.3.0: 7 of
-  10 ordinary-benign sentences flagged at the 0.8 block threshold), so it
-  is not a production control. It is off unless a daemon is running;
+  benign text, so it is not a production control. The bench record lists
+  this layer as not run, so no figure for it is stated. It is off unless a daemon is running;
   without one, only the regex layer runs in `comply()` - which is sufficient
   for the syntactic classes above but does not provide semantic context
   detection.
@@ -353,8 +345,8 @@ skipped and only the regex layer runs.
    layer runs. Whichever local process holds port 47200 receives every
    classified input, whether or not it is the nanomind-daemon. Pass
    `useGuard: false` to `comply()` to make no request.
-6. **Synthetic-corpus baseline is not a field SLA.** The accuracy numbers
-   in this document are measured against `bench/corpus/*.jsonl`, which is
+6. **Synthetic-corpus baseline is not a field SLA.** The accuracy counts
+   in this document are measured against `bench/corpus/`, which is
    designed-attacker-aware but not exhaustive of real-world adversarial
    input. Regression-gating is in CI; field accuracy is a separate
    investment.

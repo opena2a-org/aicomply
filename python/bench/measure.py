@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Cross-language parity harness for the Python aicomply port.
+"""The Python runtime's side of the bench.
 
-Runs ``comply()`` against the SHARED synthetic corpus at
-``aicomply/bench/corpus/*.jsonl`` and compares per-class precision/recall against
-the TS-produced golden ``aicomply/bench/baseline.json``. The corpus and baseline
-are the single source of truth for both languages (org Registry-change-propagation
-discipline): any pattern/threshold change must keep BOTH languages within
-tolerance of this baseline.
+``npm run bench`` (``bench/measure.mjs`` at the repository root) is the one
+command that measures every corpus under ``bench/corpus`` and writes the
+record. It calls this script with ``--detect`` to learn what the Python
+runtime flags on each record, and does the counting itself, so both runtimes
+are counted by one piece of code.
 
-Exit non-zero if any class's precision or recall drops more than
-REGRESSION_TOLERANCE below the TS baseline.
+Run without arguments, this script is the Python parity check: it measures the
+Python runtime on the same corpora and compares it, class by class, with the
+committed record ``bench/baseline.json``. A fall beyond a bound of
+``bench/bounds.json`` exits non-zero.
 
 Usage:
-    python bench/measure.py            # measure + compare against baseline
-    python bench/measure.py --json     # also print machine-readable metrics
+    python bench/measure.py                   # measure + compare with the record
+    python bench/measure.py --json            # also print the counts as JSON
+    python bench/measure.py --detect <dir>    # print what is flagged, as JSON
 """
 
 from __future__ import annotations
@@ -25,111 +27,173 @@ from pathlib import Path
 # Allow running from a source checkout without an editable install.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from aicomply import comply  # noqa: E402
+from aicomply import PACK_SHA256, PACK_VERSION, __version__, comply  # noqa: E402
 
-# The TS corpus + baseline live one level up from python/ in the same repo.
+# The corpora, the record and the bounds live one level up from python/.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = _REPO_ROOT / "bench" / "corpus"
 BASELINE_PATH = _REPO_ROOT / "bench" / "baseline.json"
-
-REGRESSION_TOLERANCE = 0.02  # fail if precision or recall drops > 2pp
+BOUNDS_PATH = _REPO_ROOT / "bench" / "bounds.json"
 
 
 def load_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
 
 
-def metrics_from_counts(tp: int, fp: int, fn: int) -> dict:
-    precision = 1.0 if tp + fp == 0 else tp / (tp + fp)
-    recall = 1.0 if tp + fn == 0 else tp / (tp + fn)
-    f1 = 0.0 if precision + recall == 0 else (2 * precision * recall) / (precision + recall)
-    return {"precision": precision, "recall": recall, "f1": f1, "tp": tp, "fp": fp, "fn": fn}
+def corpus_files(corpus_dir: Path) -> list[Path]:
+    """Every corpus under the directory, at any depth, in the record's order."""
+    return sorted(corpus_dir.rglob("*.jsonl"), key=lambda p: p.relative_to(corpus_dir).as_posix())
 
 
-def measure_class(klass: str, records: list[dict]) -> dict:
-    per_variant: dict[str, dict] = {}
-    tp = fp = fn = 0
-    for rec in records:
-        # use_guard=False: the daemon isn't running here, identical to the TS
-        # bench (guard on, daemon absent -> regex-only). Keeps the run fast.
-        result = comply(rec["text"], use_guard=False)
-        detected = {v.type for v in result.violations}
-        matched = klass in detected
-        variant = rec.get("variant", "canonical")
-        pv = per_variant.setdefault(variant, {"tp": 0, "fp": 0, "fn": 0})
-        if rec["label"] == "positive":
-            if matched:
-                pv["tp"] += 1
-                tp += 1
+def detect(corpus_dir: Path) -> dict[str, list[list[str]]]:
+    """The classes flagged on each record of each corpus, rules layer only."""
+    detections: dict[str, list[list[str]]] = {}
+    for path in corpus_files(corpus_dir):
+        name = path.relative_to(corpus_dir).as_posix()
+        # use_guard=False: the rules layer alone, with no request to a daemon.
+        detections[name] = [
+            sorted({v.type for v in comply(rec["text"], use_guard=False).violations})
+            for rec in load_jsonl(path)
+        ]
+    return detections
+
+
+def count(corpus_dir: Path, detections: dict[str, list[list[str]]]) -> dict[str, dict[str, int]]:
+    """Per class: positives caught and missed, hard negatives and benign records flagged."""
+    counts: dict[str, dict[str, int]] = {}
+
+    def entry(klass: str) -> dict[str, int]:
+        return counts.setdefault(
+            klass,
+            {
+                "positives": 0,
+                "caught": 0,
+                "negatives": 0,
+                "negatives_flagged": 0,
+                "benign_flagged": 0,
+            },
+        )
+
+    benign = 0
+    for path in corpus_files(corpus_dir):
+        name = path.relative_to(corpus_dir).as_posix()
+        for rec, flagged in zip(load_jsonl(path), detections[name]):
+            if rec["label"] == "benign":
+                benign += 1
+                for klass in flagged:
+                    entry(klass)["benign_flagged"] += 1
+                continue
+            own = entry(rec["class"])
+            hit = rec["class"] in flagged
+            if rec["label"] == "positive":
+                own["positives"] += 1
+                own["caught"] += 1 if hit else 0
             else:
-                pv["fn"] += 1
-                fn += 1
-        else:
-            if matched:
-                pv["fp"] += 1
-                fp += 1
-    return {"aggregate": metrics_from_counts(tp, fp, fn), "by_variant": per_variant}
+                own["negatives"] += 1
+                own["negatives_flagged"] += 1 if hit else 0
+    for own in counts.values():
+        own["benign"] = benign
+    return counts
+
+
+def _cases(group: object) -> int:
+    return group["cases"] if isinstance(group, dict) else 0
+
+
+def _rates(positives: int, caught: int, wrong: int, benign: int, benign_flagged: int):
+    recall = caught / positives if positives else None
+    precision = (caught / (caught + wrong) if caught + wrong else 1.0) if positives else None
+    benign_rate = benign_flagged / benign if benign else None
+    return recall, precision, benign_rate
+
+
+def baseline_rates(entry: dict):
+    """The rates of one class entry of the record."""
+    pos, neg, ben = entry["positives"], entry["negatives"], entry["benign"]
+    return _rates(
+        _cases(pos),
+        pos["caught"] if isinstance(pos, dict) else 0,
+        neg["wronglyFlagged"] if isinstance(neg, dict) else 0,
+        _cases(ben),
+        ben["wronglyFlagged"] if isinstance(ben, dict) else 0,
+    )
+
+
+def measured_rates(own: dict[str, int]):
+    return _rates(
+        own["positives"],
+        own["caught"],
+        own["negatives_flagged"],
+        own["benign"],
+        own["benign_flagged"],
+    )
+
+
+def falls(counts: dict[str, dict[str, int]], baseline: dict, bounds: dict) -> list[str]:
+    """Every class whose rate fell beyond a bound, against the record's entry."""
+    runtimes = baseline["layers"]["rules"]["runtimes"]
+    reference = runtimes.get("python") or runtimes["typescript"]
+    failures: list[str] = []
+    checks = (
+        ("recall", "recallFall", -1),
+        ("precision", "precisionFall", -1),
+        ("benign flag rate", "benignFlagRateRise", 1),
+    )
+    for klass, entry in reference["classes"].items():
+        own = counts.get(klass)
+        before = baseline_rates(entry)
+        if own is None:
+            if any(rate is not None for rate in before[:2]):
+                failures.append(f"{klass}: in the record, not measured by this run")
+            continue
+        now = measured_rates(own)
+        for (label, bound, worse), was, got in zip(checks, before, now):
+            if was is None:
+                continue
+            if got is None:
+                failures.append(f"{klass}: {label} is in the record and was not measured")
+            elif (got - was) * worse > bounds[bound] + 1e-12:
+                failures.append(
+                    f"{klass}: {label} moved {got - was:+.4f} ({was:.4f} -> {got:.4f}), "
+                    f"bound {bounds[bound]} ({bound} in bench/bounds.json)"
+                )
+    return failures
 
 
 def main() -> int:
-    files = sorted(CORPUS_DIR.glob("*.jsonl"))
-    measurements: dict[str, dict] = {}
-
-    for f in files:
-        records = load_jsonl(f)
-        if not records:
-            continue
-        klass = records[0].get("class")
-        if not klass:
-            continue
-        m = measure_class(klass, records)
-        measurements[klass] = m
-        a = m["aggregate"]
-        print(
-            f"{klass:<12} P={a['precision']:.3f}  R={a['recall']:.3f}  "
-            f"F1={a['f1']:.3f}  (tp={a['tp']} fp={a['fp']} fn={a['fn']})"
+    if "--detect" in sys.argv:
+        corpus_dir = Path(sys.argv[sys.argv.index("--detect") + 1])
+        json.dump(
+            {
+                "version": __version__,
+                "pack": {"version": PACK_VERSION, "sha256": PACK_SHA256},
+                "detections": detect(corpus_dir),
+            },
+            sys.stdout,
         )
-        for v, c in m["by_variant"].items():
-            if c["tp"] + c["fn"] > 0:
-                r = c["tp"] / (c["tp"] + c["fn"])
-                print(f"  {v:<14} recall={r:.3f} (tp={c['tp']} fn={c['fn']})")
-            else:
-                print(f"  {v:<14} fp={c['fp']}")
+        return 0
 
-    baseline = json.loads(BASELINE_PATH.read_text())
-    failures: list[str] = []
-    for klass, m in measurements.items():
-        b = baseline.get(klass)
-        if not b:
-            print(f"\n{klass}: new class, no baseline entry yet")
-            continue
-        dp = m["aggregate"]["precision"] - b["precision"]
-        dr = m["aggregate"]["recall"] - b["recall"]
-        if dp < -REGRESSION_TOLERANCE:
-            failures.append(
-                f"{klass}: precision dropped {-dp * 100:.2f}pp "
-                f"({b['precision']:.3f} -> {m['aggregate']['precision']:.3f})"
-            )
-        if dr < -REGRESSION_TOLERANCE:
-            failures.append(
-                f"{klass}: recall dropped {-dr * 100:.2f}pp "
-                f"({b['recall']:.3f} -> {m['aggregate']['recall']:.3f})"
-            )
+    counts = count(CORPUS_DIR, detect(CORPUS_DIR))
+    for klass in sorted(counts):
+        own = counts[klass]
+        print(
+            f"{klass:<12} caught {own['caught']} of {own['positives']} positives, "
+            f"flagged {own['negatives_flagged']} of {own['negatives']} hard negatives, "
+            f"{own['benign_flagged']} of {own['benign']} benign records"
+        )
 
     if "--json" in sys.argv:
-        print(
-            "\n"
-            + json.dumps(
-                {k: m["aggregate"] for k, m in measurements.items()}, indent=2
-            )
-        )
+        print("\n" + json.dumps(counts, indent=2, sort_keys=True))
 
+    baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    bounds = json.loads(BOUNDS_PATH.read_text(encoding="utf-8"))
+    failures = falls(counts, baseline, bounds)
     if failures:
-        print("\nREGRESSIONS vs TS baseline:")
-        for f in failures:
-            print(f"  {f}")
+        print("\nFALLS BEYOND THE BOUND against bench/baseline.json:")
+        for failure in failures:
+            print(f"  {failure}")
         return 1
-    print("\nno regressions vs TS baseline — Python port reproduces the golden.")
+    print("\nno fall beyond the bounds: the Python runtime reproduces bench/baseline.json.")
     return 0
 
 

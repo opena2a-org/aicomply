@@ -1,42 +1,2379 @@
 {
-  "CREDENTIAL": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "schema": 1,
+  "generatedAt": "2026-12-26T17:03:08.866Z",
+  "tool": {
+    "name": "@opena2a/aicomply",
+    "version": "2.3.1"
   },
-  "CUI": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "pack": {
+    "version": "1.3.0",
+    "sha256": "48e68096294e66edc22dfd627e7d4aa923d36e8418d2873a1aac9a8046ab4a7d"
   },
-  "IBAN": {
-    "precision": 0.9901,
-    "recall": 1,
-    "f1": 0.995
+  "commit": {
+    "sha": "71459566e7bbedb3545f6220db418bd3833d4fe0",
+    "worktree": "clean"
   },
-  "MRN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "bounds": {
+    "about": "The bounds of the bench gate (npm run bench) and of the Python parity checks. A rate is a fraction of the cases, so 0.02 is two cases in a hundred. This is the one file that holds them.",
+    "recallFall": 0.02,
+    "precisionFall": 0.02,
+    "benignFlagRateRise": 0.02,
+    "otherClassFlagRateRise": 0.02,
+    "thinClassBelow": 30
   },
-  "NPI": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "corpora": {
+    "benign/numbers.jsonl": {
+      "sha256": "36e179653b07468c4e406cabcc38c5cde319fb4b90bdffcf158222370e81f68a",
+      "records": 200,
+      "synthetic": 200,
+      "recorded": 0
+    },
+    "benign/prose.jsonl": {
+      "sha256": "462e423190fb937559f9730e4b8ded38e06ebd392ed556d467177175a7231b32",
+      "records": 200,
+      "synthetic": 200,
+      "recorded": 0
+    },
+    "benign/technical.jsonl": {
+      "sha256": "e5ca011c7a5c0c5646fa5fdbae7761f4a5ef6cc09edccffc85e720dd8134ff67",
+      "records": 200,
+      "synthetic": 200,
+      "recorded": 0
+    },
+    "credential.jsonl": {
+      "sha256": "9623513f1f491bc719a7818931d677d554f4fc643418d5f8a54c2081a4b90206",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "cui.jsonl": {
+      "sha256": "d80b11ae5c622cb9a5384c3bb35eab51b24bb684335c950dc650e03b94612d05",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "iban.jsonl": {
+      "sha256": "75cc5f2d9d2c1a7c5963fe9adf8b7fcebb74d1bf4de82e052bca8038186d9971",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "mrn.jsonl": {
+      "sha256": "9f036939307bf16ca724ba917d9219536caf855e6fd182d2cff6e55050b26ff1",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "npi.jsonl": {
+      "sha256": "05835ed1c1ce979d037e275c49617ef68ce975ef953307f06a0fea049fb09cba",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "pan.jsonl": {
+      "sha256": "5b9dd44a186f4e46570fccab2be1105b3118cfbf8ede011e0796edf06f89cfc2",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "passport.jsonl": {
+      "sha256": "8c591ba93628f76bd2de8e551c00983c716c341c1b11f916b51087ec07504221",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    },
+    "ssn.jsonl": {
+      "sha256": "6787ac47c053914d8eb328b6b692c112d25c27a03fd155ea0b7f7e8172118d9f",
+      "records": 400,
+      "synthetic": 400,
+      "recorded": 0
+    }
   },
-  "PAN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "layers": {
+    "rules": {
+      "runtimes": {
+        "typescript": {
+          "totals": {
+            "positives": {
+              "cases": 1600,
+              "caught": 1600,
+              "missed": 0
+            },
+            "negatives": {
+              "cases": 1600,
+              "wronglyFlagged": 2
+            },
+            "benign": {
+              "cases": 600,
+              "wronglyFlagged": 0
+            },
+            "otherClassFlags": 0
+          },
+          "classes": {
+            "CREDENTIAL": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "CUI": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "DOB": {
+              "positives": "no positive cases",
+              "negatives": "no hard negatives",
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 3200,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "IBAN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 2
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 2
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "MRN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "NPI": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "PAN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "PASSPORT": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "SSN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                }
+              }
+            }
+          }
+        },
+        "python": {
+          "totals": {
+            "positives": {
+              "cases": 1600,
+              "caught": 1600,
+              "missed": 0
+            },
+            "negatives": {
+              "cases": 1600,
+              "wronglyFlagged": 2
+            },
+            "benign": {
+              "cases": 600,
+              "wronglyFlagged": 0
+            },
+            "otherClassFlags": 0
+          },
+          "classes": {
+            "CREDENTIAL": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "CUI": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "DOB": {
+              "positives": "no positive cases",
+              "negatives": "no hard negatives",
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 3200,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "IBAN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 2
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 2
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "MRN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "NPI": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "PAN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "PASSPORT": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                },
+                "ssn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                }
+              }
+            },
+            "SSN": {
+              "positives": {
+                "cases": 200,
+                "caught": 200,
+                "missed": 0
+              },
+              "negatives": {
+                "cases": 200,
+                "wronglyFlagged": 0
+              },
+              "benign": {
+                "cases": 600,
+                "wronglyFlagged": 0
+              },
+              "otherClassRecords": {
+                "cases": 2800,
+                "wronglyFlagged": 0
+              },
+              "byCorpus": {
+                "benign/numbers.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/prose.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "benign/technical.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "otherClassRecords": "no cases of another class"
+                },
+                "credential.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "cui.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "iban.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "mrn.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "npi.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "pan.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "passport.jsonl": {
+                  "positives": "no positive cases",
+                  "negatives": "no hard negatives",
+                  "benign": "no benign cases",
+                  "otherClassRecords": {
+                    "cases": 400,
+                    "wronglyFlagged": 0
+                  }
+                },
+                "ssn.jsonl": {
+                  "positives": {
+                    "cases": 200,
+                    "caught": 200,
+                    "missed": 0
+                  },
+                  "negatives": {
+                    "cases": 200,
+                    "wronglyFlagged": 0
+                  },
+                  "benign": "no benign cases",
+                  "otherClassRecords": "no cases of another class"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rules+semantic": {
+      "runtimes": {}
+    }
   },
-  "PASSPORT": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
-  },
-  "SSN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "limits": {
+    "thinClassBelow": 30,
+    "thinClasses": [
+      {
+        "class": "DOB",
+        "positives": 0,
+        "negatives": 0
+      }
+    ],
+    "thinClassesNote": "a class with fewer positive cases than thinClassBelow is too thin to measure: its recall and precision are not gated and no figure for it is to be stated",
+    "sources": {
+      "synthetic": 3800,
+      "recorded": 0
+    },
+    "sourcesNote": "every record is synthetic text written by bench/generate.mjs; none is recorded from real use, so these counts are not field rates",
+    "notRun": [
+      {
+        "layer": "rules+semantic",
+        "runtime": "typescript",
+        "reason": "AICOMPLY_BENCH_GUARD_URL names no running nanomind-daemon; the bench starts no daemon and downloads no model"
+      },
+      {
+        "layer": "rules+semantic",
+        "runtime": "python",
+        "reason": "the bench has no Guard run for the Python runtime"
+      }
+    ]
   }
 }

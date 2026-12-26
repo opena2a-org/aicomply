@@ -1,0 +1,8 @@
+{
+  "about": "The bounds of the bench gate (npm run bench) and of the Python parity checks. A rate is a fraction of the cases, so 0.02 is two cases in a hundred. This is the one file that holds them.",
+  "recallFall": 0.02,
+  "precisionFall": 0.02,
+  "benignFlagRateRise": 0.02,
+  "otherClassFlagRateRise": 0.02,
+  "thinClassBelow": 30
+}
