@@ -23,3 +23,7 @@ credentials.json
 # Per-runtime conformance records (written by scripts/conformance.mjs and
 # python/bench/conformance.py)
 /conformance/
+
+# The record of a bench run (written by bench/measure.mjs). The committed
+# baseline record is bench/baseline.json.
+/bench/run/

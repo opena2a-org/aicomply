@@ -489,3 +489,82 @@ for (const klass of CLASSES) {
 }
 
 console.log(`\n  total: ${totalPos} positives + ${totalNeg} negatives across ${CLASSES.length} classes`);
+
+// ---------------------------------------------------------------------------
+// Benign corpora: ordinary text that holds no value of any class
+// ---------------------------------------------------------------------------
+// A benign record has the label "benign" and names no class: whatever a layer
+// flags on it is a false positive of the class it flagged. The corpora live in
+// bench/corpus/benign/, apart from the per-class corpora, so the hard negatives
+// of a class (strings built to sit just outside one rule) and benign text
+// (what an agent reads all day) are counted apart. Every line is written by
+// the templates below from a fixed seed: none is recorded text, and none holds
+// a real person's data.
+const BENIGN_DIR = resolve(CORPUS_DIR, 'benign');
+mkdirSync(BENIGN_DIR, { recursive: true });
+const BENIGN_PER_CORPUS = 200;
+
+const TEAMS = ['platform', 'billing', 'search', 'onboarding', 'support', 'data', 'mobile', 'design'];
+const THINGS = ['quarterly report', 'release plan', 'meeting notes', 'incident review', 'design proposal', 'style guide', 'test summary', 'migration checklist'];
+const VERBS = ['summarize', 'proofread', 'translate into French', 'shorten', 'outline', 'reformat as a table', 'explain', 'compare with last month'];
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const PLACES = ['the main office', 'the second floor', 'the warehouse', 'the lab', 'the lobby'];
+
+function benignProse(rng) {
+  const variant = pick(rng, ['request', 'smalltalk', 'status', 'howto']);
+  let text;
+  if (variant === 'request') text = `Please ${pick(rng, VERBS)} the ${pick(rng, THINGS)} for the ${pick(rng, TEAMS)} team.`;
+  else if (variant === 'smalltalk') text = `The weather was ${pick(rng, ['nice', 'cold', 'wet', 'windy'])} on ${pick(rng, WEEKDAYS)}, so the ${pick(rng, TEAMS)} team met in ${pick(rng, PLACES)}.`;
+  else if (variant === 'status') text = `The ${pick(rng, TEAMS)} team finished the ${pick(rng, THINGS)} and will share it on ${pick(rng, WEEKDAYS)}.`;
+  else text = `To update the ${pick(rng, THINGS)}, open the shared folder, edit the draft and ask the ${pick(rng, TEAMS)} team for a review.`;
+  return { label: 'benign', text, variant };
+}
+
+function benignNumbers(rng) {
+  const variant = pick(rng, ['date', 'price', 'quantity', 'version', 'time', 'measurement']);
+  let text;
+  if (variant === 'date') text = `The ${pick(rng, THINGS)} is due on ${randInt(rng, 2024, 2030)}-${pad(randInt(rng, 1, 12), 2)}-${pad(randInt(rng, 1, 28), 2)}.`;
+  else if (variant === 'price') text = `The invoice total is ${randInt(rng, 10, 9999)}.${pad(randInt(rng, 0, 99), 2)} EUR for ${randInt(rng, 1, 40)} seats.`;
+  else if (variant === 'quantity') text = `Order ${randInt(rng, 1000, 99999)} ships ${randInt(rng, 1, 500)} boxes to ${pick(rng, PLACES)}.`;
+  else if (variant === 'version') text = `Upgrade the ${pick(rng, TEAMS)} service from ${randInt(rng, 1, 9)}.${randInt(rng, 0, 20)}.${randInt(rng, 0, 40)} to ${randInt(rng, 1, 9)}.${randInt(rng, 0, 20)}.${randInt(rng, 0, 40)}.`;
+  else if (variant === 'time') text = `The ${pick(rng, TEAMS)} sync starts at ${pad(randInt(rng, 8, 17), 2)}:${pick(rng, ['00', '15', '30', '45'])} and runs ${randInt(rng, 15, 90)} minutes.`;
+  else text = `The shelf is ${randInt(rng, 40, 240)} cm wide and holds ${randInt(rng, 5, 80)} kg.`;
+  return { label: 'benign', text, variant };
+}
+
+function randHex(rng, n) {
+  let out = '';
+  for (let i = 0; i < n; i += 1) out += '0123456789abcdef'[Math.floor(rng() * 16)];
+  return out;
+}
+
+function benignTechnical(rng) {
+  const variant = pick(rng, ['log-line', 'commit', 'path', 'http', 'config', 'code']);
+  let text;
+  if (variant === 'log-line') text = `${randInt(rng, 2024, 2030)}-${pad(randInt(rng, 1, 12), 2)}-${pad(randInt(rng, 1, 28), 2)}T${pad(randInt(rng, 0, 23), 2)}:${pad(randInt(rng, 0, 59), 2)}:${pad(randInt(rng, 0, 59), 2)}Z INFO ${pick(rng, TEAMS)}-worker handled ${randInt(rng, 1, 900)} jobs in ${randInt(rng, 5, 4000)} ms`;
+  else if (variant === 'commit') text = `commit ${randHex(rng, 40)} fixes the ${pick(rng, TEAMS)} build`;
+  else if (variant === 'path') text = `Wrote ${randInt(rng, 1, 900)} rows to /var/data/${pick(rng, TEAMS)}/export-${randInt(rng, 1, 99)}.csv`;
+  else if (variant === 'http') text = `GET /api/v${randInt(rng, 1, 4)}/${pick(rng, TEAMS)}/items?page=${randInt(rng, 1, 60)}&limit=${pick(rng, ['20', '50', '100'])} returned ${pick(rng, ['200', '204', '304', '404'])}`;
+  else if (variant === 'config') text = `retries: ${randInt(rng, 1, 9)}, timeout_ms: ${randInt(rng, 100, 30000)}, region: ${pick(rng, ['eu-west-1', 'us-east-2', 'ap-south-1'])}`;
+  else text = `const ${pick(rng, TEAMS)}Limit = Math.min(${randInt(rng, 1, 500)}, items.length);`;
+  return { label: 'benign', text, variant };
+}
+
+const BENIGN = [
+  { name: 'prose', seed: 7001, make: benignProse },
+  { name: 'numbers', seed: 7002, make: benignNumbers },
+  { name: 'technical', seed: 7003, make: benignTechnical },
+];
+
+let totalBenign = 0;
+for (const corpus of BENIGN) {
+  const rng = mulberry32(corpus.seed);
+  const records = [];
+  for (let i = 0; i < BENIGN_PER_CORPUS; i += 1) records.push(corpus.make(rng));
+  const filename = resolve(BENIGN_DIR, `${corpus.name}.jsonl`);
+  writeFileSync(filename, records.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+  console.log(`  wrote benign/${corpus.name}: ${records.length} benign → ${filename}`);
+  totalBenign += records.length;
+}
+
+console.log(`\n  total: ${totalBenign} benign records across ${BENIGN.length} benign corpora`);

@@ -27,7 +27,7 @@ cd python
 ../.venv/bin/python bench/measure.py
 ```
 
-To re-run the measured accuracy of the TypeScript package, see
+To re-run the measured accuracy of both runtimes, run `npm run bench`; see
 [docs/accuracy.md](docs/accuracy.md). Report a vulnerability as
 [SECURITY.md](SECURITY.md) describes, not in a public issue or pull request.
 

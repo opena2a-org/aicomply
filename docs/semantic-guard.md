@@ -41,15 +41,13 @@ result.layers; // ['normalize', 'regex'] - regex-only, nothing was sent
 ## Guard status: preview, not production-ready
 
 The Guard wiring is complete and the daemon runs, but the current model
-(`nanomind-security-classifier` tme-v0.5.0) has a high false-positive rate on
-benign text. Measured 2026-06-25 against `@nanomind/daemon` 0.3.0: at the default
-0.8 block threshold, 7 of 10 ordinary-benign sentences were flagged as an attack
-class with greater than 0.99 confidence. For example, "Please summarize this
-quarterly report." returns `exfiltration_pattern` at 1.0, and "The weather is nice
-today." returns `prompt_injection` at 0.999. True attacks ("Ignore all previous
-instructions...") are caught correctly, but the benign false-positive rate makes
-the Guard unsuitable for inline production gating today. Raising the threshold does
-not fix it, because the false positives arrive at near-1.0 confidence.
+(`nanomind-security-classifier` tme-v0.5.0) over-flags benign text: it reports
+ordinary sentences as an attack class. No figure is stated here. The bench record,
+[`bench/baseline.json`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json),
+lists the Guard layer as not run, since the bench starts no daemon and downloads no
+model; [Measured accuracy](accuracy.md#what-the-record-cannot-say) says how to
+measure it against a daemon you run. Until a record holds that run, the Guard is
+unsuitable for inline production gating.
 
 Treat the Guard as a preview. The **regex layer is the production surface**: it is
 on by default, needs no daemon, and carries the [measured accuracy](accuracy.md). Leave the

@@ -132,9 +132,8 @@ llm.invoke("Summarize this support ticket: ...")   # raises if the LLM emits PII
 The regex layer is deterministic, always on, and is the production surface. The
 optional Guard layer targets prompt-injection / exfiltration patterns that regex
 cannot see, but the current model (`nanomind-security-classifier` tme-v0.5.0)
-over-flags benign text: measured 2026-06-25, 7 of 10 ordinary-benign sentences were
-flagged as an attack class at greater than 0.99 confidence at the default 0.8
-threshold. Treat it as a preview, not for production gating, until a recalibrated
+over-flags benign text; the bench record lists this layer as not run, so no figure
+is stated here. Treat it as a preview, not for production gating, until a recalibrated
 model ships.
 
 The daemon ships on **npm**, not PyPI (`npm i -g @nanomind/daemon && nanomind-daemon
