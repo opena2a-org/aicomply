@@ -18,6 +18,15 @@
       "replacedBy": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
     }
   },
+  "bench/measure.mjs": {
+    "loadCorpus/createHash": {
+      "protects": "the match between a bench record and the corpus files it was measured on",
+      "namedIn": "the `sha256` member of each corpus entry in the bench record",
+      "lasts": "a release",
+      "until": "until the baseline is measured again; the record is written whole by each run",
+      "replacedBy": "Rename `sha256` in the corpus entries of the bench record and change the writer in one commit; `npm run accuracy:update-baseline` writes the record again."
+    }
+  },
   "package-lock.json": {
     "packages/integrity sha512": {
       "protects": "the packages installed to build and test a release",

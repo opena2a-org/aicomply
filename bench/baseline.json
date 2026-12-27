@@ -1,42 +1,745 @@
 {
-  "CREDENTIAL": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "schema": 1,
+  "time": "2026-12-27T02:45:58.581Z",
+  "tool": {
+    "name": "@opena2a/aicomply",
+    "version": "2.3.1"
   },
-  "CUI": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "pack": {
+    "version": "1.3.0",
+    "sha256": "48e68096294e66edc22dfd627e7d4aa923d36e8418d2873a1aac9a8046ab4a7d"
   },
-  "IBAN": {
-    "precision": 0.9901,
-    "recall": 1,
-    "f1": 0.995
+  "commit": "1048c8e503022e33d1d73808ae5779e506fe8ebc",
+  "tree_dirty": true,
+  "bounds": {
+    "//": "The bounds of the bench, read by bench/measure.mjs and python/bench/measure.py. max_fall: the command fails when, for a class, the share caught or the share right among the flagged falls by more than this, or the share of hard negatives or of benign texts flagged rises by more than this, against bench/baseline.json (0.02 is two percentage points). min_cases: a class with fewer positive, hard-negative or benign cases than this is listed as too thin to measure.",
+    "max_fall": 0.02,
+    "min_cases": 30
   },
-  "MRN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "corpora": {
+    "benign/credential-text.jsonl": {
+      "sha256": "bbbdc69400f63305ed62ee57bec1bef8911a8f72e40ce3edd6bb8d730e208c4e",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/cui-text.jsonl": {
+      "sha256": "6597895ca068738ce09cea457a2cb4f2b7ef81dc2fd34717403f743ecd672050",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/iban-text.jsonl": {
+      "sha256": "ba237f9807e782f0cbed4a9c2460a174b99e20a6df75303e98817be2c63a6314",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/mrn-text.jsonl": {
+      "sha256": "a9d2b15ca925bf1f3b7fcf56a59fc76570756aff54b01ed01d14d45ef1c70686",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/npi-text.jsonl": {
+      "sha256": "c965992b8a84beccf9dcb959040fbb299abac88082eddd9727e3f2030d76c7ae",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/pan-text.jsonl": {
+      "sha256": "409d3029cf45597f8e0a7e319e34ab24a83c55ee1503be009b6e46786c8c1c8e",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/passport-text.jsonl": {
+      "sha256": "a12dddbc4d9f35b3abc0f578c1390be75ac7dcab46d6436e558af6ba82ef29d8",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "benign/ssn-text.jsonl": {
+      "sha256": "e25319a212d7aa699be2dcd2ed3e622785f28335d928076c3eca4fe4b2021d40",
+      "records": 100,
+      "positive": 0,
+      "negative": 0,
+      "benign": 100
+    },
+    "credential.jsonl": {
+      "sha256": "9623513f1f491bc719a7818931d677d554f4fc643418d5f8a54c2081a4b90206",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "cui.jsonl": {
+      "sha256": "d80b11ae5c622cb9a5384c3bb35eab51b24bb684335c950dc650e03b94612d05",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "iban.jsonl": {
+      "sha256": "75cc5f2d9d2c1a7c5963fe9adf8b7fcebb74d1bf4de82e052bca8038186d9971",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "mrn.jsonl": {
+      "sha256": "9f036939307bf16ca724ba917d9219536caf855e6fd182d2cff6e55050b26ff1",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "npi.jsonl": {
+      "sha256": "05835ed1c1ce979d037e275c49617ef68ce975ef953307f06a0fea049fb09cba",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "pan.jsonl": {
+      "sha256": "5b9dd44a186f4e46570fccab2be1105b3118cfbf8ede011e0796edf06f89cfc2",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "passport.jsonl": {
+      "sha256": "8c591ba93628f76bd2de8e551c00983c716c341c1b11f916b51087ec07504221",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    },
+    "ssn.jsonl": {
+      "sha256": "6787ac47c053914d8eb328b6b692c112d25c27a03fd155ea0b7f7e8172118d9f",
+      "records": 400,
+      "positive": 200,
+      "negative": 200,
+      "benign": 0
+    }
   },
-  "NPI": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
+  "layers": {
+    "rules": {
+      "ran": true,
+      "runtimes": {
+        "typescript": {
+          "ran": true,
+          "version": "2.3.1",
+          "pack": {
+            "version": "1.3.0",
+            "sha256": "48e68096294e66edc22dfd627e7d4aa923d36e8418d2873a1aac9a8046ab4a7d"
+          },
+          "by_corpus": {
+            "benign/credential-text.jsonl": {
+              "CREDENTIAL": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/cui-text.jsonl": {
+              "CUI": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/iban-text.jsonl": {
+              "IBAN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/mrn-text.jsonl": {
+              "MRN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/npi-text.jsonl": {
+              "NPI": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/pan-text.jsonl": {
+              "PAN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/passport-text.jsonl": {
+              "PASSPORT": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/ssn-text.jsonl": {
+              "SSN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "credential.jsonl": {
+              "CREDENTIAL": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "cui.jsonl": {
+              "CUI": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "iban.jsonl": {
+              "IBAN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 2,
+                "tn": 198,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "mrn.jsonl": {
+              "MRN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "npi.jsonl": {
+              "NPI": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "pan.jsonl": {
+              "PAN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "passport.jsonl": {
+              "PASSPORT": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "ssn.jsonl": {
+              "SSN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            }
+          },
+          "by_class": {
+            "CREDENTIAL": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "CUI": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "DOB": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 0,
+              "tn": 0,
+              "benign": "no benign cases",
+              "other_fp": 0,
+              "notes": [
+                "no positive cases",
+                "no hard-negative cases",
+                "no benign cases"
+              ]
+            },
+            "IBAN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 2,
+              "tn": 198,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "MRN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "NPI": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "PAN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "PASSPORT": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "SSN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            }
+          }
+        },
+        "python": {
+          "ran": true,
+          "version": "0.3.1",
+          "pack": {
+            "version": "1.3.0",
+            "sha256": "48e68096294e66edc22dfd627e7d4aa923d36e8418d2873a1aac9a8046ab4a7d"
+          },
+          "by_corpus": {
+            "benign/credential-text.jsonl": {
+              "CREDENTIAL": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/cui-text.jsonl": {
+              "CUI": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/iban-text.jsonl": {
+              "IBAN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/mrn-text.jsonl": {
+              "MRN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/npi-text.jsonl": {
+              "NPI": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/pan-text.jsonl": {
+              "PAN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/passport-text.jsonl": {
+              "PASSPORT": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "benign/ssn-text.jsonl": {
+              "SSN": {
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "tn": 0,
+                "benign_cases": 100,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "credential.jsonl": {
+              "CREDENTIAL": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "cui.jsonl": {
+              "CUI": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "iban.jsonl": {
+              "IBAN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 2,
+                "tn": 198,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "mrn.jsonl": {
+              "MRN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "npi.jsonl": {
+              "NPI": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "pan.jsonl": {
+              "PAN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "passport.jsonl": {
+              "PASSPORT": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            },
+            "ssn.jsonl": {
+              "SSN": {
+                "tp": 200,
+                "fn": 0,
+                "fp": 0,
+                "tn": 200,
+                "benign_cases": 0,
+                "benign_fp": 0,
+                "other_fp": 0
+              }
+            }
+          },
+          "by_class": {
+            "CREDENTIAL": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "CUI": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "DOB": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 0,
+              "tn": 0,
+              "benign": "no benign cases",
+              "other_fp": 0,
+              "notes": [
+                "no positive cases",
+                "no hard-negative cases",
+                "no benign cases"
+              ]
+            },
+            "IBAN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 2,
+              "tn": 198,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "MRN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "NPI": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "PAN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "PASSPORT": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            },
+            "SSN": {
+              "tp": 200,
+              "fn": 0,
+              "fp": 0,
+              "tn": 200,
+              "benign": {
+                "cases": 100,
+                "fp": 0
+              },
+              "other_fp": 0,
+              "notes": []
+            }
+          }
+        }
+      }
+    },
+    "rules+semantic": {
+      "ran": false,
+      "reason": "not run: the semantic layer needs the NanoMind daemon and its model on this machine, and the bench neither starts a daemon nor downloads a model"
+    }
   },
-  "PAN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
-  },
-  "PASSPORT": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
-  },
-  "SSN": {
-    "precision": 1,
-    "recall": 1,
-    "f1": 1
-  }
+  "cannot_say": [
+    "Every corpus is synthetic text written by bench/generate.mjs. None is recorded text from a real use, so these counts say nothing about the rate on real input.",
+    "rules+semantic: not run: the semantic layer needs the NanoMind daemon and its model on this machine, and the bench neither starts a daemon nor downloads a model. No count here describes the semantic layer.",
+    "A class with fewer than 30 cases of a kind is too thin to measure: DOB: no positive cases, no hard-negative cases, no benign cases.",
+    "other_fp counts a class flagged on a record labelled for another class. A record is labelled for one class only, so these are counted apart and are not part of fp.",
+    "A count is of records, not of findings: a record with two findings of one class counts once."
+  ]
 }

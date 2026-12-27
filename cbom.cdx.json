@@ -14,7 +14,7 @@
     "properties": [
       {
         "name": "aicomply:summary:uses",
-        "value": "27"
+        "value": "28"
       },
       {
         "name": "aicomply:summary:listed-as:shipped code",
@@ -22,7 +22,7 @@
       },
       {
         "name": "aicomply:summary:listed-as:repository script",
-        "value": "5"
+        "value": "6"
       },
       {
         "name": "aicomply:summary:listed-as:setting",
@@ -58,7 +58,7 @@
       },
       {
         "name": "aicomply:summary:family:hash",
-        "value": "5"
+        "value": "6"
       },
       {
         "name": "aicomply:summary:family:key derivation",
@@ -78,7 +78,7 @@
       },
       {
         "name": "aicomply:summary:fixed-in-code",
-        "value": "13"
+        "value": "14"
       },
       {
         "name": "aicomply:summary:fixed-in-code-with-no-way-out",
@@ -278,6 +278,100 @@
         {
           "name": "aicomply:replacement",
           "value": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:bench/measure.mjs:64:20",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "bench/measure.mjs",
+            "line": 64,
+            "offset": 20,
+            "symbol": "loadCorpus",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the match between a bench record and the corpus files it was measured on"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a release"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the baseline is measured again; the record is written whole by each run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `sha256` member of each corpus entry in the bench record"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Rename `sha256` in the corpus entries of the bench record and change the writer in one commit; `npm run accuracy:update-baseline` writes the record again."
         }
       ]
     },
@@ -6308,6 +6402,7 @@
       "dependsOn": [
         "crypto:.github/workflows/release-python.yml:82:9",
         "crypto:.github/workflows/release.yml:80:14",
+        "crypto:bench/measure.mjs:64:20",
         "crypto:pack/patterns.json:84:7",
         "crypto:pack/patterns.json:98:7",
         "crypto:pack/patterns.json:112:7",

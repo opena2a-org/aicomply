@@ -1,0 +1,5 @@
+{
+  "//": "The bounds of the bench, read by bench/measure.mjs and python/bench/measure.py. max_fall: the command fails when, for a class, the share caught or the share right among the flagged falls by more than this, or the share of hard negatives or of benign texts flagged rises by more than this, against bench/baseline.json (0.02 is two percentage points). min_cases: a class with fewer positive, hard-negative or benign cases than this is listed as too thin to measure.",
+  "max_fall": 0.02,
+  "min_cases": 30
+}

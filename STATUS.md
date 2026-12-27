@@ -6,9 +6,18 @@
 
 ## Stage rationale
 
-`@opena2a/aicomply 1.0.0` (released 2026-05-28) closes the three v0.x README gaps - adversarial-mutation handling (NFKC + zero-width + targeted whitespace + bounded Base64/URL decode), a measured-accuracy baseline (3200 synthetic samples, per-class P/R/F1 in CI), and a socket IPC client in aicomply's own protocol (it sends `content` and reads `verdict`; the NanoMind-Guard daemon reads `text`), tested against a mock socket. Semver applies from 1.0.0; breaking changes require a major bump and migration note. 2.3.0 departs from that: it is a minor with breaking changes, which [SECURITY.md](./SECURITY.md#supported-versions) records as the exception; its [release notes](./docs/releases/2.3.0.md) are the migration note. 2.3.1 departs from semver as well: it is a patch that changes three declarations of the API surface, where a patch is to change none. SECURITY.md records it in the same place, and [its release notes](./docs/releases/2.3.1.md) list the three.
+`@opena2a/aicomply 1.0.0` (released 2026-05-28) closes the three v0.x README gaps - adversarial-mutation handling (NFKC + zero-width + targeted whitespace + bounded Base64/URL decode), a measured-accuracy baseline on a synthetic corpus, checked in CI, and a socket IPC client in aicomply's own protocol (it sends `content` and reads `verdict`; the NanoMind-Guard daemon reads `text`), tested against a mock socket. Semver applies from 1.0.0; breaking changes require a major bump and migration note. 2.3.0 departs from that: it is a minor with breaking changes, which [SECURITY.md](./SECURITY.md#supported-versions) records as the exception; its [release notes](./docs/releases/2.3.0.md) are the migration note. 2.3.1 departs from semver as well: it is a patch that changes three declarations of the API surface, where a patch is to change none. SECURITY.md records it in the same place, and [its release notes](./docs/releases/2.3.1.md) list the three.
 
 The semantic Guard layer is wired and the NanoMind model has shipped (`nanomind-security-classifier` tme-v0.5.0, served by `@nanomind/daemon` over HTTP on `127.0.0.1:47200`). However, the current model over-flags benign text (measured 2026-06-25: roughly 70% benign false positives at the 0.8 block threshold, many at near-1.0 confidence), so the Guard remains a **preview** and is not recommended for production gating. The regex layer is the stable production surface and carries the measured accuracy in [SECURITY.md](./SECURITY.md); `comply()` runs regex-only whenever no daemon is reachable, which is the default. Promoting the Guard out of preview is gated on a model recalibration that fixes the benign false-positive rate.
+
+**Measured accuracy.** The numbers below are written from the record of a bench run by `node bench/docs.mjs --write`; [docs/accuracy.md](./docs/accuracy.md) has them per class.
+
+<!-- bench:summary:start -->
+On the synthetic corpus, the rules layer caught 1600 of 1600 positive cases and flagged 2 of 1600 hard negatives and 0 of 800 benign texts, in the TypeScript and the Python runtime alike.
+Measured with version 2.3.1 and pack 1.3.0; the record of the run is [`bench/baseline.json`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).
+No cases, so no count: `DOB`.
+The semantic layer was not run, and every case is synthetic text: none of this is a rate on real input.
+<!-- bench:summary:end -->
 
 ## Agent identity (HackMyAgent AIM-001)
 
