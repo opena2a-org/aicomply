@@ -118,23 +118,41 @@ consumers can audit which canonicalization surfaced each match. Guard,
 `FLEET_ANOMALY_ELEVATED` findings do not come from a pattern match and
 have no `view`.
 
-### Measured accuracy (1.0 baseline)
+### Measured accuracy
 
-Per-class precision / recall / F1 are measured against the synthetic
-corpus at `bench/corpus/*.jsonl` (200 positives + 200 hard-negatives per
-class, 3200 records total). The corpus deliberately includes adversarial
-variants so the baseline reflects normalization coverage:
+What the bench caught, missed and wrongly flagged, per class, on the
+synthetic corpus under `bench/corpus`. The corpus deliberately includes
+adversarial variants, so the counts reflect normalization coverage. The
+numbers are written from the record of a run, `bench/baseline.json`, by
+`node bench/docs.mjs --write`:
 
-| Class      | Precision | Recall | F1   |
-|------------|-----------|--------|------|
-| SSN        | 1.000     | 1.000  | 1.00 |
-| PAN        | 1.000     | 1.000  | 1.00 |
-| IBAN       | 0.990     | 1.000  | 0.995 |
-| NPI        | 1.000     | 1.000  | 1.00 |
-| CUI        | 1.000     | 1.000  | 1.00 |
-| CREDENTIAL | 1.000     | 1.000  | 1.00 |
-| PASSPORT   | 1.000     | 1.000  | 1.00 |
-| MRN        | 1.000     | 1.000  | 1.00 |
+<!-- bench:table:start -->
+Rules layer, the TypeScript and the Python runtime alike:
+
+| Class | Caught | Missed | Hard negatives flagged | Benign texts flagged | Flagged on another class's cases |
+|---|---|---|---|---|---|
+| CREDENTIAL | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| CUI | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| DOB | no positive cases | no positive cases | no hard-negative cases | no benign cases | 0 |
+| IBAN | 200 of 200 | 0 | 2 of 200 | 0 of 100 | 0 |
+| MRN | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| NPI | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| PAN | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| PASSPORT | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+| SSN | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
+
+The corpus is 16 files under `bench/corpus`: 1600 positive cases, 1600 hard negatives and 800 benign texts. The record names each file with its SHA-256, the tool version (2.3.1), the pack (1.3.0) and the commit.
+
+The command fails when a class falls by more than 2 percentage points against the record; a class with fewer than 30 cases of a kind is listed as too thin to measure. Both bounds are in `bench/bounds.json`.
+
+What these counts cannot say:
+
+- Every corpus is synthetic text written by bench/generate.mjs. None is recorded text from a real use, so these counts say nothing about the rate on real input.
+- rules+semantic: not run: no NanoMind daemon answered at http://127.0.0.1:47200 (ECONNREFUSED); the bench starts no daemon and downloads no model. No count here describes the semantic layer.
+- A class with fewer than 30 cases of a kind is too thin to measure: DOB: no positive cases, no hard-negative cases, no benign cases.
+- other_fp counts a class flagged on a record labelled for another class. A record is labelled for one class only, so these are counted apart and are not part of fp.
+- A count is of records, not of findings: a record with two findings of one class counts once.
+<!-- bench:table:end -->
 
 These are baseline numbers on the synthetic corpus, not field-rate
 guarantees. Real-world inputs may differ; treat the baseline as a CI

@@ -14,7 +14,7 @@ about any standard or regulation.
 
 ## Summary
 
-27 uses: 18 in shipped code, 5 in repository scripts, 4 in settings.
+29 uses: 18 in shipped code, 7 in repository scripts, 4 in settings.
 Listed apart and not counted below: 17 uses in tests, 24 detection rules, 0 uses in vendored code.
 
 | Family | Uses |
@@ -23,13 +23,13 @@ Listed apart and not counted below: 17 uses in tests, 24 detection rules, 0 uses
 | post-quantum | 3 |
 | hybrid | 3 |
 | symmetric | 2 |
-| hash | 5 |
+| hash | 6 |
 | key derivation | 0 |
-| transport | 9 |
+| transport | 10 |
 | signature, algorithm not named here | 3 |
 | random | 2 |
 
-- **One algorithm fixed in the code:** 13. Of these, 0 with no way out: the data is kept and does not name the algorithm.
+- **One algorithm fixed in the code:** 14. Of these, 0 with no way out: the data is kept and does not name the algorithm.
 - **Cannot be replaced without breaking old records:** 0.
 - **Algorithm chosen outside this repository:** 3.
 
@@ -60,12 +60,14 @@ Protects, Trusted for, Replaceable and How it would be replaced are recorded by 
 about the data and not about the call. A call with no record shows `not recorded`, and `npm test`
 fails on it. Tests and detection rules share one record for each group.
 
-## The 27 uses
+## The 29 uses
 
 | Where | Operation | Algorithm and parameters | Provided by | Protects | Trusted for | Kind | Replaceable | How it would be replaced |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `.github/workflows/release-python.yml:82` in `Publish to PyPI (Trusted Publishing + attestations)` | sign | chosen by the publishing client, not named in this repository; called as `pypa/gh-action-pypi-publish` | pypa/gh-action-pypi-publish, release/v1 | that a published release was built from this repository | no end date: as long as a published version can be installed | not verified | not here: the bundle is made by the publishing client; this repository does not read it | A newer version of the publishing action and the index it publishes to; nothing in this repository selects the algorithm. |
 | `.github/workflows/release.yml:80` in `Publish to npm` | sign | chosen by the publishing client, not named in this repository; called as `npm publish --provenance` | npm, the npm of the release runner; not pinned here | that a published release was built from this repository | no end date: as long as a published version can be installed | not verified | not here: the bundle is made by the publishing client; this repository does not read it | A newer npm and the registry it publishes to; nothing in this repository selects the algorithm. |
+| `bench/measure.mjs:78` in `loadCorpus` | hash | SHA-256 (digestBits=256); called as `createHash` | Node.js crypto, the Node.js that runs it; package.json states none | the match between a bench record and the corpus files it was measured on | a release: until the baseline is measured again; the record is written whole by each run | classical only | yes: named in the `sha256` member of each corpus entry in the bench record | Rename `sha256` in the corpus entries of the bench record and change the writer in one commit; `npm run accuracy:update-baseline` writes the record again. |
+| `bench/measure.mjs:126` in `probeDaemon` | transport | TLS chosen by the runtime, only when the address is https (protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200); called as `fetch` | Node.js fetch, the Node.js that runs it; package.json states none | nothing: the request asks whether a Guard daemon answers on the machine the bench runs on and carries no content | one call: the end of the call | not verified | yes: a connection leaves nothing that is read back | The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code. |
 | `package-lock.json:31` in `packages` | verify | SHA-512 (digestBits=512); called as `integrity sha512` | npm, the npm that installs; not pinned here | the packages installed to build and test a release | a release: until the lockfile is written again | classical only | yes: named in the prefix of each `integrity` value (`sha512-`) | Write the lockfile again with an npm that records another digest; the prefix of each value names the digest. |
 | `package.json:66` in `publishConfig` | sign | chosen by the publishing client, not named in this repository; called as `provenance` | npm, the npm that publishes; not pinned here | that a published release was built from this repository | no end date: as long as a published version can be installed | not verified | not here: the bundle is made by the publishing client; this repository does not read it | A newer npm and the registry it publishes to; nothing in this repository selects the algorithm. |
 | `python/bench/release_gate.py:141` in `_artifact_refusals` | hash | SHA-256 (digestBits=256); called as `hashlib.sha256` | Python hashlib, the Python that runs it, >=3.9 (python/pyproject.toml) | the match between the pack a conformance run tested and the pack a release ships | a release: until the release is published; the record is made again for each one | classical only | yes: named in the `packSha256` member of the conformance record | Rename `packSha256` in the conformance record and change both the writer and this gate in one commit; the record is made again for each release. |

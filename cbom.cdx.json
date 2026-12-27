@@ -14,7 +14,7 @@
     "properties": [
       {
         "name": "aicomply:summary:uses",
-        "value": "27"
+        "value": "29"
       },
       {
         "name": "aicomply:summary:listed-as:shipped code",
@@ -22,7 +22,7 @@
       },
       {
         "name": "aicomply:summary:listed-as:repository script",
-        "value": "5"
+        "value": "7"
       },
       {
         "name": "aicomply:summary:listed-as:setting",
@@ -58,7 +58,7 @@
       },
       {
         "name": "aicomply:summary:family:hash",
-        "value": "5"
+        "value": "6"
       },
       {
         "name": "aicomply:summary:family:key derivation",
@@ -66,7 +66,7 @@
       },
       {
         "name": "aicomply:summary:family:transport",
-        "value": "9"
+        "value": "10"
       },
       {
         "name": "aicomply:summary:family:signature, algorithm not named here",
@@ -78,7 +78,7 @@
       },
       {
         "name": "aicomply:summary:fixed-in-code",
-        "value": "13"
+        "value": "14"
       },
       {
         "name": "aicomply:summary:fixed-in-code-with-no-way-out",
@@ -278,6 +278,188 @@
         {
           "name": "aicomply:replacement",
           "value": "A newer npm and the registry it publishes to; nothing in this repository selects the algorithm."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:bench/measure.mjs:78:20",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "bench/measure.mjs",
+            "line": 78,
+            "offset": 20,
+            "symbol": "loadCorpus",
+            "additionalContext": "createHash"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform crypto module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "digestBits=256"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js crypto"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "the match between a bench record and the corpus files it was measured on"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "a release"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "until the baseline is measured again; the record is written whole by each run"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "classical only"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "hash"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "named in the `sha256` member of each corpus entry in the bench record"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "Rename `sha256` in the corpus entries of the bench record and change the writer in one commit; `npm run accuracy:update-baseline` writes the record again."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto:bench/measure.mjs:126:23",
+      "name": "TLS chosen by the runtime, only when the address is https",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "bench/measure.mjs",
+            "line": 126,
+            "offset": 23,
+            "symbol": "probeDaemon",
+            "additionalContext": "fetch"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "aicomply:listed-as",
+          "value": "repository script"
+        },
+        {
+          "name": "aicomply:operation",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:source",
+          "value": "platform network module"
+        },
+        {
+          "name": "aicomply:parameters",
+          "value": "protocolAndSuites=not set in the code, defaultAddress=http://127.0.0.1:47200"
+        },
+        {
+          "name": "aicomply:library",
+          "value": "Node.js fetch"
+        },
+        {
+          "name": "aicomply:library-version",
+          "value": "the Node.js that runs it; package.json states none"
+        },
+        {
+          "name": "aicomply:library-offers",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:protects",
+          "value": "nothing: the request asks whether a Guard daemon answers on the machine the bench runs on and carries no content"
+        },
+        {
+          "name": "aicomply:trusted-for",
+          "value": "one call"
+        },
+        {
+          "name": "aicomply:trusted-until",
+          "value": "the end of the call"
+        },
+        {
+          "name": "aicomply:kind",
+          "value": "not verified"
+        },
+        {
+          "name": "aicomply:family",
+          "value": "transport"
+        },
+        {
+          "name": "aicomply:fixed-in-code",
+          "value": "no"
+        },
+        {
+          "name": "aicomply:algorithm-named-in",
+          "value": "a connection leaves nothing that is read back"
+        },
+        {
+          "name": "aicomply:replaceable",
+          "value": "yes"
+        },
+        {
+          "name": "aicomply:replacement",
+          "value": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
         }
       ]
     },
@@ -6308,6 +6490,8 @@
       "dependsOn": [
         "crypto:.github/workflows/release-python.yml:82:9",
         "crypto:.github/workflows/release.yml:80:14",
+        "crypto:bench/measure.mjs:78:20",
+        "crypto:bench/measure.mjs:126:23",
         "crypto:pack/patterns.json:84:7",
         "crypto:pack/patterns.json:98:7",
         "crypto:pack/patterns.json:112:7",

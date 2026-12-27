@@ -2,8 +2,9 @@
 // Deterministic synthetic corpus generator for the aicomply accuracy harness.
 //
 // Produces 200 positives + 200 hard-negatives per detection class into
-// bench/corpus/<class>.jsonl. Re-running with no args reproduces the same
-// corpus byte-for-byte (Mulberry32 PRNG with fixed seeds).
+// bench/corpus/<class>.jsonl, and 100 benign texts per class into
+// bench/corpus/benign/<class>-text.jsonl. Re-running with no args reproduces
+// the same corpus byte-for-byte (Mulberry32 PRNG with fixed seeds).
 //
 // NO REAL PII. SSNs are constructed from synthetic area/group/serial triples
 // that satisfy the regex + validator without corresponding to real records.
@@ -15,10 +16,11 @@
 //
 // where:
 //   class   = SSN | PAN | IBAN | CUI | CREDENTIAL | PASSPORT | MRN | NPI
-//   label   = "positive" | "negative"
+//   label   = "positive" | "negative" (a hard negative) | "benign" (ordinary text)
 //   text    = the content to scan
 //   variant = canonical | nfkc | zero-width | whitespace | base64 |
-//             url-encoded | near-miss | prose-mention | wrong-format
+//             url-encoded | near-miss | prose-mention | wrong-format |
+//             ordinary-text
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -489,3 +491,96 @@ for (const klass of CLASSES) {
 }
 
 console.log(`\n  total: ${totalPos} positives + ${totalNeg} negatives across ${CLASSES.length} classes`);
+
+// ---------------------------------------------------------------------------
+// Benign corpora: ordinary text in each class's subject area that holds
+// nothing to detect. Written to bench/corpus/benign/<class>-text.jsonl, apart
+// from the class corpora, so the false-positive count on ordinary text is
+// reported on its own and never mixed with the hard negatives above.
+// Every value is made up: no name, number or address of a person appears.
+// ---------------------------------------------------------------------------
+const BENIGN_COUNT = 100;
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const TEAMS = ['billing', 'support', 'platform', 'records', 'payroll', 'onboarding', 'travel desk', 'front office'];
+const ROOMS = ['room 4', 'the east wing', 'the second floor', 'desk 12', 'the main lobby', 'building C'];
+
+const BENIGN_TEMPLATES = {
+  SSN: [
+    (r) => `The benefits office in ${pick(r, ROOMS)} is open on ${pick(r, WEEKDAYS)} from ${randInt(r, 8, 11)} am.`,
+    (r) => `Please bring a photo ID when you apply for a replacement social security card.`,
+    (r) => `The ${pick(r, TEAMS)} team asked ${randInt(r, 2, 40)} employees to confirm their tax forms by ${pick(r, WEEKDAYS)}.`,
+    (r) => `Ticket ${randInt(r, 100, 9999)} was closed after the ${pick(r, TEAMS)} team replied.`,
+    (r) => `We never ask for a social security number by email; call the ${pick(r, TEAMS)} line instead.`,
+    (r) => `The meeting moved to ${randInt(r, 1, 12)}:${pad(randInt(r, 0, 59), 2)} on ${pick(r, WEEKDAYS)} in ${pick(r, ROOMS)}.`,
+  ],
+  PAN: [
+    (r) => `Your order of ${randInt(r, 1, 12)} items shipped on ${pick(r, WEEKDAYS)} and arrives in ${randInt(r, 2, 9)} days.`,
+    (r) => `We accept card payments at the counter in ${pick(r, ROOMS)}; the total was ${randInt(r, 5, 900)}.${pad(randInt(r, 0, 99), 2)} dollars.`,
+    (r) => `The ${pick(r, TEAMS)} team will refund the charge within ${randInt(r, 3, 10)} business days.`,
+    (r) => `Never send a card number in chat; the ${pick(r, TEAMS)} team will call you back on ${pick(r, WEEKDAYS)}.`,
+    (r) => `Invoice ${randInt(r, 1000, 99999)} lists ${randInt(r, 1, 30)} line items and no outstanding balance.`,
+    (r) => `The card reader in ${pick(r, ROOMS)} was replaced on ${pick(r, WEEKDAYS)}.`,
+  ],
+  IBAN: [
+    (r) => `The wire to the supplier is scheduled for ${pick(r, WEEKDAYS)} and settles in ${randInt(r, 1, 5)} days.`,
+    (r) => `Ask the ${pick(r, TEAMS)} team for the bank details form; do not paste an account number here.`,
+    (r) => `The bank branch near ${pick(r, ROOMS)} closes at ${randInt(r, 3, 6)} pm on ${pick(r, WEEKDAYS)}.`,
+    (r) => `Transfer fees went up by ${randInt(r, 1, 9)} percent for payments outside the euro area.`,
+    (r) => `Payment run ${randInt(r, 10, 999)} holds ${randInt(r, 2, 80)} transfers awaiting approval.`,
+    (r) => `The ${pick(r, TEAMS)} team reconciles the bank statement every ${pick(r, WEEKDAYS)}.`,
+  ],
+  NPI: [
+    (r) => `The clinic in ${pick(r, ROOMS)} has ${randInt(r, 2, 14)} providers on call this ${pick(r, WEEKDAYS)}.`,
+    (r) => `Provider enrollment takes about ${randInt(r, 2, 8)} weeks once the ${pick(r, TEAMS)} team has the forms.`,
+    (r) => `Dr. on call for ${pick(r, WEEKDAYS)} will see walk-in visits after ${randInt(r, 1, 5)} pm.`,
+    (r) => `The provider directory was updated with ${randInt(r, 3, 60)} new listings.`,
+    (r) => `Referral ${randInt(r, 100, 9999)} was sent to the specialist clinic on ${pick(r, WEEKDAYS)}.`,
+  ],
+  CUI: [
+    (r) => `The training on handling sensitive documents is on ${pick(r, WEEKDAYS)} in ${pick(r, ROOMS)}.`,
+    (r) => `Please label draft reports clearly before sending them to the ${pick(r, TEAMS)} team.`,
+    (r) => `The public summary has ${randInt(r, 2, 40)} pages and may be shared with anyone.`,
+    (r) => `The ${pick(r, TEAMS)} team reviewed ${randInt(r, 3, 50)} documents and found nothing restricted.`,
+    (r) => `This newsletter is unclassified and approved for public release.`,
+    (r) => `Shred printed drafts in the bin near ${pick(r, ROOMS)} at the end of each ${pick(r, WEEKDAYS)}.`,
+  ],
+  CREDENTIAL: [
+    (r) => `Rotate your password every ${randInt(r, 30, 180)} days and never share it with the ${pick(r, TEAMS)} team.`,
+    (r) => `The deploy on ${pick(r, WEEKDAYS)} failed because the service could not reach the database.`,
+    (r) => `Store keys in the secret manager; the README explains how to request access.`,
+    (r) => `The ${pick(r, TEAMS)} team enabled two-factor sign-in for ${randInt(r, 5, 300)} accounts.`,
+    (r) => `Build ${randInt(r, 100, 9999)} passed all ${randInt(r, 20, 900)} tests in ${randInt(r, 1, 30)} minutes.`,
+    (r) => `Set the log level with an environment variable before starting the worker.`,
+  ],
+  PASSPORT: [
+    (r) => `The passport office in ${pick(r, ROOMS)} takes appointments on ${pick(r, WEEKDAYS)} only.`,
+    (r) => `Renewing a passport takes about ${randInt(r, 3, 12)} weeks, so plan the trip early.`,
+    (r) => `The ${pick(r, TEAMS)} team books flights once your travel request is approved.`,
+    (r) => `Bring two photos and the signed form to the consulate before ${randInt(r, 9, 12)} am.`,
+    (r) => `The trip in week ${randInt(r, 1, 52)} needs a visa for ${randInt(r, 1, 6)} travelers.`,
+    (r) => `Check that your travel document is valid for ${randInt(r, 3, 6)} months after the return date.`,
+  ],
+  MRN: [
+    (r) => `The records desk in ${pick(r, ROOMS)} is staffed on ${pick(r, WEEKDAYS)} from ${randInt(r, 7, 10)} am.`,
+    (r) => `The medical records system will be offline for ${randInt(r, 1, 6)} hours of maintenance.`,
+    (r) => `The ${pick(r, TEAMS)} team filed ${randInt(r, 4, 90)} charts before the audit.`,
+    (r) => `Patients can ask for a copy of their chart at the front desk.`,
+    (r) => `The ward has ${randInt(r, 4, 30)} beds and ${randInt(r, 1, 8)} nurses on the ${pick(r, WEEKDAYS)} shift.`,
+    (r) => `Discharge summaries are due within ${randInt(r, 1, 3)} days of the visit.`,
+  ],
+};
+
+mkdirSync(resolve(CORPUS_DIR, 'benign'), { recursive: true });
+let totalBenign = 0;
+for (const [klass, templates] of Object.entries(BENIGN_TEMPLATES)) {
+  const rng = mulberry32(klass.charCodeAt(0) * 3001 + klass.length * 17 + 3);
+  const records = [];
+  for (let i = 0; i < BENIGN_COUNT; i += 1) {
+    records.push({ class: klass, label: 'benign', text: templates[i % templates.length](rng), variant: 'ordinary-text' });
+  }
+  const filename = resolve(CORPUS_DIR, 'benign', `${klass.toLowerCase()}-text.jsonl`);
+  writeFileSync(filename, records.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+  console.log(`  wrote ${klass}: ${records.length} benign → ${filename}`);
+  totalBenign += records.length;
+}
+console.log(`  total: ${totalBenign} benign texts across ${Object.keys(BENIGN_TEMPLATES).length} classes`);
