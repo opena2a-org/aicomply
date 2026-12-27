@@ -59,7 +59,7 @@ function node(root: string, script: string, args: string[] = []): Run {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>;
 
 const readJson = (file: string): Json => JSON.parse(fs.readFileSync(file, 'utf8')) as Json;
 const runRecord = (root: string): Json => readJson(path.join(root, 'bench', 'run', 'record.json'));
