@@ -60,13 +60,18 @@ function totals(runtime) {
 }
 
 const NAMES = { typescript: 'TypeScript', python: 'Python' };
+const LAYERS = { rules: 'the rules layer', 'rules+semantic': 'the rules layer with the semantic layer' };
+const layerPhrase = (name) => LAYERS[name] ?? `the ${name} layer`;
 
-/** The runtimes that ran, grouped where their per-class counts are equal. */
-function groups(record) {
+/** The layers that ran, in the order of the record. */
+const layersRun = (record) => Object.entries(record.layers).filter(([, layer]) => layer.ran);
+
+/** The runtimes of a layer that ran, grouped where their counts are equal. */
+function groups(layer) {
   const out = [];
-  for (const [name, runtime] of Object.entries(record.layers.rules.runtimes)) {
+  for (const [name, runtime] of Object.entries(layer.runtimes)) {
     if (!runtime.ran) continue;
-    const key = JSON.stringify(runtime.by_class);
+    const key = JSON.stringify([runtime.by_class, runtime.guard]);
     const same = out.find((g) => g.key === key);
     if (same) same.names.push(NAMES[name] ?? name);
     else out.push({ key, names: [NAMES[name] ?? name], runtime });
@@ -76,22 +81,39 @@ function groups(record) {
 
 const runtimesPhrase = (names) => (names.length === 1 ? `the ${names[0]} runtime` : `the ${names.join(' and the ')} runtime alike`);
 
+/** What the semantic layer itself said, where the runtime asked it: of all texts, and of the benign ones. */
+function guardSentence(record, runtime) {
+  if (!runtime.guard) return '';
+  const files = Object.entries(runtime.guard);
+  const sum = (key, list = files) => list.reduce((n, [, g]) => n + g[key], 0);
+  const benign = files.filter(([file]) => record.corpora[file]?.benign > 0 && record.corpora[file].benign === record.corpora[file].records);
+  return ` The semantic layer answered for ${sum('answered')} texts and flagged ${sum('flagged')} of them, ${sum('flagged', benign)} of them among the ${sum('answered', benign)} benign texts.`;
+}
+
 function summary(record) {
-  const lines = groups(record).map(({ names, runtime }) => {
-    const t = totals(runtime);
-    return `On the synthetic corpus, the rules layer caught ${t.tp} of ${t.tp + t.fn} positive cases and flagged ${t.fp} of ${t.fp + t.tn} hard negatives and ${t.benign_fp} of ${t.benign_cases} benign texts, in ${runtimesPhrase(names)}.`;
-  });
-  const first = Object.values(record.layers.rules.runtimes).find((r) => r.ran);
+  const lines = layersRun(record).flatMap(([layerName, layer]) =>
+    groups(layer).map(({ names, runtime }) => {
+      const t = totals(runtime);
+      return `On the synthetic corpus, ${layerPhrase(layerName)} caught ${t.tp} of ${t.tp + t.fn} positive cases and flagged ${t.fp} of ${t.fp + t.tn} hard negatives and ${t.benign_fp} of ${t.benign_cases} benign texts, in ${runtimesPhrase(names)}.${guardSentence(record, runtime)}`;
+    }),
+  );
+  const rules = record.layers.rules.runtimes;
+  const first = Object.values(rules).find((r) => r.ran);
   const unmeasured = Object.entries(first.by_class)
     .filter(([, c]) => c.tp + c.fn === 0)
     .map(([klass]) => `\`${klass}\``);
-  const notRun = Object.entries(record.layers.rules.runtimes).filter(([, r]) => !r.ran).map(([name]) => NAMES[name] ?? name);
+  const notRun = Object.entries(rules).filter(([, r]) => !r.ran).map(([name]) => NAMES[name] ?? name);
+  const semantic = record.layers['rules+semantic'];
+  const semanticNotRun = semantic?.ran ? Object.entries(semantic.runtimes).filter(([name, r]) => !r.ran && rules[name]?.ran).map(([name]) => NAMES[name] ?? name) : [];
   return [
     ...lines,
     `Measured with version ${record.tool.version} and pack ${record.pack.version}; the record of the run is [\`bench/baseline.json\`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).`,
     unmeasured.length > 0 ? `No cases, so no count: ${unmeasured.join(', ')}.` : '',
     notRun.length > 0 ? `Not run: the ${notRun.join(' and the ')} runtime.` : '',
-    'The semantic layer was not run, and every case is synthetic text: none of this is a rate on real input.',
+    semanticNotRun.length > 0 ? `Not run with the semantic layer: the ${semanticNotRun.join(' and the ')} runtime.` : '',
+    semantic?.ran
+      ? 'Every case is synthetic text: none of this is a rate on real input.'
+      : 'The semantic layer was not run, and every case is synthetic text: none of this is a rate on real input.',
   ]
     .filter((line) => line.length > 0)
     .join('\n');
@@ -99,19 +121,23 @@ function summary(record) {
 
 function table(record) {
   const out = [];
-  for (const { names, runtime } of groups(record)) {
-    out.push(`Rules layer, ${runtimesPhrase(names)}:`, '');
-    out.push('| Class | Caught | Missed | Hard negatives flagged | Benign texts flagged | Flagged on another class\'s cases |');
-    out.push('|---|---|---|---|---|---|');
-    for (const [klass, c] of Object.entries(runtime.by_class)) {
-      const positives = c.tp + c.fn;
-      const negatives = c.fp + c.tn;
-      out.push(
-        `| ${klass} | ${positives === 0 ? 'no positive cases' : `${c.tp} of ${positives}`} | ${positives === 0 ? 'no positive cases' : c.fn} | ` +
-          `${negatives === 0 ? 'no hard-negative cases' : `${c.fp} of ${negatives}`} | ${c.benign === NO_BENIGN ? NO_BENIGN : `${c.benign.fp} of ${c.benign.cases}`} | ${c.other_fp} |`,
-      );
+  for (const [layerName, layer] of layersRun(record)) {
+    for (const { names, runtime } of groups(layer)) {
+      const phrase = layerPhrase(layerName).replace(/^the /, '');
+      out.push(`${phrase[0].toUpperCase()}${phrase.slice(1)}, ${runtimesPhrase(names)}:`, '');
+      out.push('| Class | Caught | Missed | Hard negatives flagged | Benign texts flagged | Flagged on another class\'s cases |');
+      out.push('|---|---|---|---|---|---|');
+      for (const [klass, c] of Object.entries(runtime.by_class)) {
+        const positives = c.tp + c.fn;
+        const negatives = c.fp + c.tn;
+        out.push(
+          `| ${klass} | ${positives === 0 ? 'no positive cases' : `${c.tp} of ${positives}`} | ${positives === 0 ? 'no positive cases' : c.fn} | ` +
+            `${negatives === 0 ? 'no hard-negative cases' : `${c.fp} of ${negatives}`} | ${c.benign === NO_BENIGN ? NO_BENIGN : `${c.benign.fp} of ${c.benign.cases}`} | ${c.other_fp} |`,
+        );
+      }
+      out.push('');
+      if (runtime.guard) out.push(guardSentence(record, runtime).trim(), '');
     }
-    out.push('');
   }
   const corpora = Object.values(record.corpora);
   const count = (key) => corpora.reduce((n, c) => n + c[key], 0);

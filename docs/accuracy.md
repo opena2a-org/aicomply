@@ -24,7 +24,7 @@ The command fails when a class falls by more than 2 percentage points against th
 What these counts cannot say:
 
 - Every corpus is synthetic text written by bench/generate.mjs. None is recorded text from a real use, so these counts say nothing about the rate on real input.
-- rules+semantic: not run: the semantic layer needs the NanoMind daemon and its model on this machine, and the bench neither starts a daemon nor downloads a model. No count here describes the semantic layer.
+- rules+semantic: not run: no NanoMind daemon answered at http://127.0.0.1:47200 (ECONNREFUSED); the bench starts no daemon and downloads no model. No count here describes the semantic layer.
 - A class with fewer than 30 cases of a kind is too thin to measure: DOB: no positive cases, no hard-negative cases, no benign cases.
 - other_fp counts a class flagged on a record labelled for another class. A record is labelled for one class only, so these are counted apart and are not part of fp.
 - A count is of records, not of findings: a record with two findings of one class counts once.
@@ -38,7 +38,13 @@ In a clone of this repository:
 npm run accuracy:measure
 ```
 
-It builds the package, runs every `*.jsonl` file under `bench/corpus` through the rules layer in the TypeScript and the Python runtime, writes the record of the run to `bench/run/record.json`, prints the difference from `bench/baseline.json` per class, and exits non-zero when a class falls beyond the bound in `bench/bounds.json`. The Python runtime is run with `$AICOMPLY_BENCH_PYTHON`, else `.venv/bin/python`, else `python3`; where none starts, the record says that the runtime was not run.
+It builds the package, runs every `*.jsonl` file under `bench/corpus` through the rules layer in the TypeScript and the Python runtime, writes the record of the run to `bench/run/record.json`, prints the difference from `bench/baseline.json` per class, and exits non-zero when a class falls beyond the bound in `bench/bounds.json`.
+
+The Python runtime is run with `$AICOMPLY_BENCH_PYTHON`, else `.venv/bin/python`, else `python3`. Where no interpreter is found, the record says that the runtime was not run. Where one starts and gives no record, the record holds its error and the command exits non-zero.
+
+The semantic layer is tried on every run. The command asks `GET /health` of the NanoMind daemon at `$AICOMPLY_BENCH_NANOMIND_URL`, else at `http://127.0.0.1:47200`. Where a daemon answers, every corpus is run again through the rules with the semantic layer, in each runtime, and the record holds those counts beside the number of texts the semantic layer answered for and flagged. Where none answers, the record holds the address and what the request met. Where one answers `/health` and then gives no usable answer to a text, the command exits non-zero. The command starts no daemon, downloads no model, and asks no address outside the machine it runs on.
+
+A runtime or a layer that `bench/baseline.json` measured and a run did not is a failure of that run too: the command names it and exits non-zero. `npm run accuracy:update-baseline` writes no baseline from a run in which a runtime or a layer started and did not finish.
 
 The record holds the tool version, the pack version and its SHA-256, the commit, the SHA-256 of each corpus file, and per corpus and per class the counts of true and false positives and negatives (`tp`, `fn`, `fp`, `tn`), of benign texts and those flagged (`benign`), and of flags on a record labelled for another class (`other_fp`). A second run on the same commit writes the same record but for its `time`.
 

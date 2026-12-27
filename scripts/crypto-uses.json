@@ -25,6 +25,15 @@
       "lasts": "a release",
       "until": "until the baseline is measured again; the record is written whole by each run",
       "replacedBy": "Rename `sha256` in the corpus entries of the bench record and change the writer in one commit; `npm run accuracy:update-baseline` writes the record again."
+    },
+    "probeDaemon/fetch": {
+      "protects": "nothing: the request asks whether a Guard daemon answers on the machine the bench runs on and carries no content",
+      "kept": false,
+      "why": "a connection leaves nothing that is read back",
+      "address": "http://127.0.0.1:47200",
+      "lasts": "one call",
+      "until": "the end of the call",
+      "replacedBy": "The runtime chooses the protocol and suites: a newer Node.js changes them with no change here, and a `dispatcher` option would set them in the code."
     }
   },
   "package-lock.json": {

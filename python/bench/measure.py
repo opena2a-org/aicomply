@@ -12,6 +12,10 @@ Usage:
                                        # bench/baseline.json per class, exit 1
                                        # on a fall beyond bench/bounds.json
     python bench/measure.py --record   # print this runtime's counts as JSON
+    python bench/measure.py --record --semantic URL
+                                       # as above, and the counts of the rules
+                                       # with the semantic layer, asked of the
+                                       # NanoMind daemon at URL
     python bench/measure.py --json     # as the first, and print the counts
 
 The one command that measures every runtime and writes the record is
@@ -22,12 +26,19 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 # Allow running from a source checkout without an editable install.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from aicomply import PACK_SHA256, PACK_VERSION, __version__, comply  # noqa: E402
+from aicomply import (  # noqa: E402
+    PACK_SHA256,
+    PACK_VERSION,
+    NanoMindAdapterOptions,
+    __version__,
+    comply,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = _REPO_ROOT / "bench" / "corpus"
@@ -50,12 +61,22 @@ def _empty() -> dict[str, int]:
     return {key: 0 for key in _KEYS}
 
 
-def count_corpus(records: list[dict]) -> dict[str, dict[str, int]]:
+class NoAnswer(Exception):
+    """The daemon gave no usable answer to a text: no count of the layer is kept."""
+
+
+def _rules(text: str) -> set[str]:
+    # use_guard=False makes no request to a daemon: the rules layer alone.
+    return {v.type for v in comply(text, use_guard=False).violations}
+
+
+def count_corpus(
+    records: list[dict], detect: Callable[[str], set[str]] = _rules
+) -> dict[str, dict[str, int]]:
     """Counts for one corpus, as bench/measure.mjs countCorpus counts them."""
     cells: dict[str, dict[str, int]] = {}
     for rec in records:
-        # use_guard=False makes no request to a daemon: the rules layer alone.
-        detected = {v.type for v in comply(rec["text"], use_guard=False).violations}
+        detected = detect(rec["text"])
         klass = rec["class"]
         hit = klass in detected
         own = cells.setdefault(klass, _empty())
@@ -88,6 +109,43 @@ def measure() -> dict:
         "pack": {"version": PACK_VERSION, "sha256": PACK_SHA256},
         "by_corpus": by_corpus,
     }
+
+
+def _semantic_corpus(
+    name: str, records: list[dict], address: str
+) -> tuple[dict[str, dict[str, int]], dict[str, int]]:
+    """One corpus through the rules with the semantic layer, and what the daemon said."""
+    options = NanoMindAdapterOptions(base_url=address)
+    guard = {"answered": 0, "flagged": 0}
+
+    def detect(text: str) -> set[str]:
+        result = comply(text, guard_options=options)
+        if text.strip():  # comply() sends no blank text to the daemon
+            answer = result.classifier_results.get("guard")
+            if answer is None:
+                raise NoAnswer(
+                    f"the daemon at {address} gave the Python runtime no usable answer "
+                    f"to a text of {name}"
+                )
+            guard["answered"] += 1
+            if answer.verdict == "VIOLATION":
+                guard["flagged"] += 1
+        return {v.type for v in result.violations}
+
+    return count_corpus(records, detect), guard
+
+
+def measure_semantic(address: str) -> dict:
+    """The rules with the semantic layer, or the error that stopped the run."""
+    by_corpus: dict[str, dict[str, dict[str, int]]] = {}
+    guard: dict[str, dict[str, int]] = {}
+    try:
+        for path in corpus_files():
+            name = path.relative_to(CORPUS_DIR).as_posix()
+            by_corpus[name], guard[name] = _semantic_corpus(name, load_jsonl(path), address)
+    except NoAnswer as error:
+        return {"error": str(error)}
+    return {"by_corpus": by_corpus, "guard": guard}
 
 
 def by_class(by_corpus: dict[str, dict[str, dict[str, int]]]) -> dict[str, dict[str, int]]:
@@ -158,6 +216,8 @@ def compare(
 def main() -> int:
     record = measure()
     if "--record" in sys.argv:
+        if "--semantic" in sys.argv:
+            record["semantic"] = measure_semantic(sys.argv[sys.argv.index("--semantic") + 1])
         print(json.dumps(record))
         return 0
 

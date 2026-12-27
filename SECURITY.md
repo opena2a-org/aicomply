@@ -148,7 +148,7 @@ The command fails when a class falls by more than 2 percentage points against th
 What these counts cannot say:
 
 - Every corpus is synthetic text written by bench/generate.mjs. None is recorded text from a real use, so these counts say nothing about the rate on real input.
-- rules+semantic: not run: the semantic layer needs the NanoMind daemon and its model on this machine, and the bench neither starts a daemon nor downloads a model. No count here describes the semantic layer.
+- rules+semantic: not run: no NanoMind daemon answered at http://127.0.0.1:47200 (ECONNREFUSED); the bench starts no daemon and downloads no model. No count here describes the semantic layer.
 - A class with fewer than 30 cases of a kind is too thin to measure: DOB: no positive cases, no hard-negative cases, no benign cases.
 - other_fp counts a class flagged on a record labelled for another class. A record is labelled for one class only, so these are counted apart and are not part of fp.
 - A count is of records, not of findings: a record with two findings of one class counts once.
