@@ -42,8 +42,8 @@ a Python 3.9 or later on PATH:
 node scripts/generate-cbom.mjs
 ```
 
-`npm test` fails, and names the file and line, when a listed use is added, moved or removed, or when
-the version in `package.json` changes, until the command is run again. For a new use, add a record to
+`npm test` fails, and names the file and line, when a listed use is added, moved or removed, until the
+command is run again. A new version in `package.json` alone needs no run. For a new use, add a record to
 [`scripts/crypto-uses.json`](scripts/crypto-uses.json) that says what it protects, for how long, and
 how its algorithm would be replaced.
 

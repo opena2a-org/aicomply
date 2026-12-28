@@ -6,7 +6,9 @@
  * `bench/docs.mjs`.
  *
  * These tests hold that the committed record is what the command measures,
- * that a second run differs only in its time, that a rule disabled in a copy
+ * whatever version the package has reached since (a release changes the version
+ * and nothing that is measured), that a second run differs only in its time,
+ * that a rule disabled in a copy
  * of the pack is reported as a fall in its class with a non-zero exit, that
  * a number in the README that is not the record's fails the check, and that
  * a layer or a runtime that did not run is recorded with what the command
@@ -70,12 +72,25 @@ const readJson = (file: string): Json => JSON.parse(fs.readFileSync(file, 'utf8'
 const runRecord = (root: string): Json => readJson(path.join(root, 'bench', 'run', 'record.json'));
 const committed = (): Json => readJson(path.join(REPO_ROOT, 'bench', 'baseline.json'));
 
-/** A record without what names the moment and the checkout it was measured in. */
+/** The version of the package under `root`. */
+const packageVersion = (root: string): string => readJson(path.join(root, 'package.json')).version as string;
+
+/** Below 0 where the version `a` is before `b`, 0 where they are the same. */
+function compareVersions(a: string, b: string): number {
+  const [x, y] = [a, b].map((version) => version.split('.').map(Number));
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}
+
+/** A record without what names the moment, the checkout and the versions it was measured in. */
 function measured(record: Json, { withoutPython = false, withoutSemantic = false } = {}): Json {
   const copy = JSON.parse(JSON.stringify(record)) as Json;
   delete copy.time;
   delete copy.commit;
   delete copy.tree_dirty;
+  delete copy.tool.version;
+  for (const layer of Object.values(copy.layers) as Json[]) {
+    for (const runtime of Object.values(layer.runtimes ?? {}) as Json[]) delete runtime.version;
+  }
   if (withoutPython) {
     delete copy.layers.rules.runtimes.python;
     copy.cannot_say = copy.cannot_say.filter((line: string) => !line.startsWith('python runtime:'));
@@ -126,6 +141,25 @@ describe('the bench command', () => {
     expect(measured(firstRecord, { withoutPython, withoutSemantic })).toEqual(measured(committed(), { withoutPython, withoutSemantic }));
   });
 
+  it('names the version of the package in the record of a run', () => {
+    const version = packageVersion(root);
+    expect(firstRecord.tool).toEqual({ name: '@opena2a/aicomply', version });
+    expect(firstRecord.layers.rules.runtimes.typescript.version).toBe(version);
+  });
+
+  it('gives the same exit and the same counts after a release that changes the version alone', () => {
+    const released = copyOfRepository();
+    const manifest = readJson(path.join(released, 'package.json'));
+    const [major, minor, patch] = manifest.version.split('.').map(Number);
+    manifest.version = `${major}.${minor}.${patch + 1}`;
+    fs.writeFileSync(path.join(released, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+    expect(node(released, 'bench/measure.mjs').status).toBe(first.status);
+    const record = runRecord(released);
+    expect(record.tool.version).toBe(manifest.version);
+    expect(measured(record)).toEqual(measured(firstRecord));
+  });
+
   it('writes the same record on a second run, but for the time', () => {
     expect(node(root, 'bench/measure.mjs').status).toBe(first.status);
     const second = runRecord(root);
@@ -135,7 +169,10 @@ describe('the bench command', () => {
 
   it('records the tool version, the pack, the commit and a hash for every corpus file', () => {
     const record = committed();
-    expect(record.tool).toEqual({ name: '@opena2a/aicomply', version: readJson(path.join(REPO_ROOT, 'package.json')).version });
+    // The version the run measured: this one, or an earlier one where a release came after the run.
+    expect(record.tool).toEqual({ name: '@opena2a/aicomply', version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
+    expect(compareVersions(record.tool.version, packageVersion(REPO_ROOT))).toBeLessThanOrEqual(0);
+    expect(record.layers.rules.runtimes.typescript.version).toBe(record.tool.version);
     expect(record.pack.version).toBe(readJson(path.join(REPO_ROOT, 'pack', 'patterns.json')).packVersion);
     expect(record.pack.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(record.commit).toMatch(/^[0-9a-f]{40}$/);

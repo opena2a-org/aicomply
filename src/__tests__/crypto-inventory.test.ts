@@ -10,8 +10,9 @@
  * where it is, what provides it, what it protects and for how long, and how it
  * would be replaced; a call planted in a copy of the TypeScript or the Python
  * source is reported by file and line, and so is a committed row that points
- * at no code; tests and detection rules are listed apart; and text that only
- * looks like a call is not reported.
+ * at no code; tests and detection rules are listed apart; text that only
+ * looks like a call is not reported; and a release, which changes the version
+ * of the package alone, leaves the committed files as they are.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -43,7 +44,7 @@ interface Cbom {
   serialNumber?: string;
   metadata: {
     timestamp?: string;
-    component: { name: string };
+    component: { name: string; version?: string };
     properties: Array<{ name: string; value: string }>;
   };
   components: Component[];
@@ -162,6 +163,22 @@ describe('the committed cryptography inventory', () => {
     expect(written[0][0]).toBe(fs.readFileSync(path.join(REPO_ROOT, CBOM_PATH), 'utf8'));
     expect(readCbom().serialNumber).toBeUndefined();
     expect(readCbom().metadata.timestamp).toBeUndefined();
+  });
+
+  it('needs no regeneration after a release that changes the version of the package alone', () => {
+    const root = copyOfRepository();
+    for (const file of ['package.json', 'package-lock.json']) {
+      const manifest = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')) as {
+        version: string;
+        packages?: Record<string, { version?: string }>;
+      };
+      manifest.version = '999.0.0';
+      if (manifest.packages !== undefined) manifest.packages[''].version = '999.0.0';
+      fs.writeFileSync(path.join(root, file), `${JSON.stringify(manifest, null, 2)}\n`);
+    }
+    const result = run(['--check', '--root', root]);
+    expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+    expect(readCbom().metadata.component.version).toBeUndefined();
   });
 
   it('is a CycloneDX document whose every entry points at a line that exists', () => {

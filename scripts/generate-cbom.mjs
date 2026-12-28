@@ -1572,9 +1572,14 @@ function cryptoProperties(use) {
   return { assetType: 'algorithm', algorithmProperties };
 }
 
-/** The CycloneDX document for a list of uses, the locked packages and a package.json. */
+/**
+ * The CycloneDX document for a list of uses, the locked packages and a
+ * package.json. It names the package and not its version: it describes the
+ * source it is committed with, and a release that changes the version alone
+ * changes no use.
+ */
 export function buildCbom(uses, packages, manifest) {
-  const rootRef = `pkg:npm/${manifest.name}@${manifest.version}`;
+  const rootRef = `pkg:npm/${manifest.name}`;
   const components = uses.map((use) => ({
     type: use.group === RULE ? 'data' : 'cryptographic-asset',
     'bom-ref': refOf(use),
@@ -1628,7 +1633,7 @@ export function buildCbom(uses, packages, manifest) {
     specVersion: SPEC_VERSION,
     version: 1,
     metadata: {
-      component: { type: 'application', 'bom-ref': rootRef, name: manifest.name, version: manifest.version, purl: rootRef },
+      component: { type: 'application', 'bom-ref': rootRef, name: manifest.name, purl: rootRef },
       properties: facts.map(([name, value]) => ({ name: `aicomply:summary:${name}`, value: String(value) })),
     },
     components: [...components, ...libraries],
