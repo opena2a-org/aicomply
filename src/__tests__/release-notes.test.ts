@@ -11,6 +11,9 @@
  * The 2.3.3 notes give the help commands that 2.3.2 refuses, as recorded in
  * fixtures/help-results.json, and a new usage line in `aicomply --help` needs
  * release notes that name it.
+ * The 2.3.4 notes give the help commands with an argument after the command,
+ * which 2.3.3 answers with the help, as recorded in
+ * fixtures/help-argument-results.json.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -20,7 +23,7 @@ import { run } from '../cli';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -35,6 +38,13 @@ const help = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'help-results.j
   commits: Record<'2.3.2' | '2.3.3', string>;
   usage: string[];
   commands: Array<Record<'command' | '2.3.1' | '2.3.2' | '2.3.3', string>>;
+};
+
+const helpArguments = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'help-argument-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.3' | '2.3.4', string>;
+  commands: Array<Record<'command' | '2.3.3' | '2.3.4', string>>;
 };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
@@ -164,11 +174,46 @@ describe('the 2.3.3 release notes', () => {
   });
 });
 
+describe('the 2.3.4 release notes', () => {
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.4').slice(0, notes('2.3.4').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`aicomply help` with an argument after its command is a usage error, exit `2`, where 2.3.3 ignores the argument and prints the help, exit `0`',
+    );
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.3.md)');
+    for (const commit of Object.values(helpArguments.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each help command the result recorded for each version', () => {
+    expect(rows(section('2.3.4', '`aicomply help` refuses an argument after its command'))).toEqual(
+      helpArguments.commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show a command that turns from the help to a usage error, and one that stays as it is', () => {
+    const turned = helpArguments.commands.filter((c) => c['2.3.3'].endsWith(', exit 0') && c['2.3.4'].endsWith(', exit 2'));
+    expect(turned.map((c) => c.command)).toContain('aicomply help scan extra');
+    for (const c of turned) expect(c['2.3.4']).toMatch(/^unexpected argument '.+' after 'help (scan|help)', exit 2$/);
+    const same = helpArguments.commands.filter((c) => c['2.3.3'] === c['2.3.4']);
+    expect(same.map((c) => c.command)).toEqual(expect.arrayContaining(['aicomply help', 'aicomply help scan']));
+  });
+
+  // The 2.3.3 notes and these record the same version from the same commit.
+  it('give 2.3.3 the results the 2.3.3 notes give it, for the commands both list', () => {
+    expect(helpArguments.commits['2.3.3']).toBe(help.commits['2.3.3']);
+    const before = new Map(help.commands.map((c) => [c.command, c['2.3.3']]));
+    const both = helpArguments.commands.filter((c) => before.has(c.command));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.3'])).toEqual([]);
+  });
+});
+
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.3, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3'];
+  it('are there for each release from 2.3.0 to 2.3.4, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
