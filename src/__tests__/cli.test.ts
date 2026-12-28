@@ -265,6 +265,25 @@ describe('aicomply CLI', () => {
     });
   });
 
+  // `aicomply help scan extra` printed the help of scan and exited 0.
+  it.each([
+    { argv: ['help', 'scan', 'extra'], says: "unexpected argument 'extra' after 'help scan'" },
+    { argv: ['help', 'scan', 'extra', 'more'], says: "unexpected argument 'extra' after 'help scan'" },
+    { argv: ['help', 'scan', 'extra', '--help'], says: "unexpected argument 'extra' after 'help scan'" },
+    { argv: ['help', 'scan', 'scan'], says: "unexpected argument 'scan' after 'help scan'" },
+    { argv: ['help', 'help', 'extra'], says: "unexpected argument 'extra' after 'help help'" },
+    { argv: ['help', 'frobnicate', 'extra'], says: "unknown command 'frobnicate'" },
+  ])('$argv exits 2 and says $says', async ({ argv, says }) => {
+    const cap = capture();
+    const code = await run(argv);
+    cap.restore();
+    expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+      code: 2,
+      out: '',
+      err: `aicomply: ${says}. Try 'aicomply --help'.\n`,
+    });
+  });
+
   it('scan help scans a file called help', async () => {
     fixture('help', 'SSN 078-05-1120\n');
     const cwd = process.cwd();
