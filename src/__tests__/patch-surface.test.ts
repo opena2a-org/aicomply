@@ -87,7 +87,10 @@ describe('the API surface of 2.3.1, a patch release', () => {
 
   it('differs from the surface of 2.3.0 in the declarations the 2.3.1 notes list, and in no other', () => {
     expect(changed.length).toBeGreaterThan(0);
-    expect(rows(notes())).toEqual(changed.map((c) => [code(c.declaration), code(c.before), code(c.after)]));
+    // The notes hold other tables below, of results; the declarations have a section of their own.
+    const declarations = notes().split(/^## /m).filter((part) => part.startsWith('Declarations that 2.3.1 changes\n'));
+    expect(declarations).toHaveLength(1);
+    expect(rows(declarations[0])).toEqual(changed.map((c) => [code(c.declaration), code(c.before), code(c.after)]));
     expect(flat(notes())).toContain('2.3.1 removes no declaration that 2.3.0 exports, and changes no other.');
     expect(changed.filter((c) => c.after === undefined)).toEqual([]);
     const counted = ['no', 'one', 'two', 'three', 'four', 'five'][changed.length];
