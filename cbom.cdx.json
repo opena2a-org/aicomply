@@ -3071,7 +3071,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto:python/tests/test_cli.py:428:14",
+      "bom-ref": "crypto:python/tests/test_cli.py:463:14",
       "name": "SHA-256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -3089,7 +3089,7 @@
         "occurrences": [
           {
             "location": "python/tests/test_cli.py",
-            "line": 428,
+            "line": 463,
             "offset": 14,
             "symbol": "test_json_names_the_package_version_...",
             "additionalContext": "hashlib.sha256"
@@ -4009,7 +4009,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto:src/__tests__/cli.test.ts:1328:22",
+      "bom-ref": "crypto:src/__tests__/cli.test.ts:1373:22",
       "name": "SHA-256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -4027,7 +4027,7 @@
         "occurrences": [
           {
             "location": "src/__tests__/cli.test.ts",
-            "line": 1328,
+            "line": 1373,
             "offset": 22,
             "symbol": "(module)",
             "additionalContext": "createHash"
@@ -6522,7 +6522,7 @@
         "crypto:python/src/aicomply/pack/patterns.json:224:7",
         "crypto:python/src/aicomply/pack/patterns.json:238:7",
         "crypto:python/tests/conftest.py:44:16",
-        "crypto:python/tests/test_cli.py:428:14",
+        "crypto:python/tests/test_cli.py:463:14",
         "crypto:python/tests/test_license.py:32:12",
         "crypto:python/tests/test_pack.py:79:27",
         "crypto:python/tests/test_patterns.py:367:11",
@@ -6532,7 +6532,7 @@
         "crypto:scripts/bench-ml-dsa-44.mjs:62:13",
         "crypto:scripts/bench-ml-dsa-44.mjs:65:3",
         "crypto:scripts/release-gate.mjs:150:18",
-        "crypto:src/__tests__/cli.test.ts:1328:22",
+        "crypto:src/__tests__/cli.test.ts:1373:22",
         "crypto:src/__tests__/readme.test.ts:202:12",
         "crypto:src/__tests__/result-pack-layers.test.ts:28:21",
         "crypto:src/arp/__tests__/test-helpers.ts:30:37",

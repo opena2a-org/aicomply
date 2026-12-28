@@ -236,6 +236,51 @@ describe('aicomply CLI', () => {
     expect(out.trimStart().startsWith('aicomply --')).toBe(true);
   });
 
+  // `aicomply help` was rejected as an unknown command.
+  it.each([
+    { argv: ['help'], same: ['--help'] },
+    { argv: ['help', 'help'], same: ['--help'] },
+    { argv: ['help', '--help'], same: ['--help'] },
+    { argv: ['help', 'scan'], same: ['scan', '--help'] },
+  ])('$argv prints what $same prints and exits 0', async ({ argv, same }) => {
+    const outcome = async (args: string[]) => {
+      const cap = capture();
+      const code = await run(args);
+      cap.restore();
+      return { code, out: cap.out.join(''), err: cap.err.join('') };
+    };
+    const expected = await outcome(same);
+    expect(expected).toMatchObject({ code: 0, err: '' });
+    expect(await outcome(argv)).toEqual(expected);
+  });
+
+  it('help with an unknown command exits 2 and names that command', async () => {
+    const cap = capture();
+    const code = await run(['help', 'frobnicate']);
+    cap.restore();
+    expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+      code: 2,
+      out: '',
+      err: "aicomply: unknown command 'frobnicate'. Try 'aicomply --help'.\n",
+    });
+  });
+
+  it('scan help scans a file called help', async () => {
+    fixture('help', 'SSN 078-05-1120\n');
+    const cwd = process.cwd();
+    const cap = capture();
+    let code: number;
+    try {
+      process.chdir(dir);
+      code = await run(['scan', '--json', 'help']);
+    } finally {
+      process.chdir(cwd);
+      cap.restore();
+    }
+    expect(code).toBe(1);
+    expect(JSON.parse(cap.out.join(''))).toMatchObject([{ source: 'help', verdict: 'VIOLATION' }]);
+  });
+
   it('no command exits 2 (usage)', async () => {
     const cap = capture();
     const code = await run([]);
