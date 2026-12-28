@@ -78,6 +78,41 @@ def test_scan_help_is_scan_scoped(capsys):
     assert "stdin" in out.lower()
 
 
+# ``aicomply help`` was rejected as an unknown command (mirror of the TS CLI tests).
+@pytest.mark.parametrize(
+    ("argv", "same"),
+    [
+        (["help"], ["--help"]),
+        (["help", "help"], ["--help"]),
+        (["help", "--help"], ["--help"]),
+        (["help", "scan"], ["scan", "--help"]),
+    ],
+)
+def test_help_command_prints_what_the_option_prints(capsys, argv, same):
+    assert run(same) == 0
+    expected = capsys.readouterr()
+    assert expected.err == ""
+    assert run(argv) == 0
+    assert capsys.readouterr() == expected
+
+
+def test_help_with_an_unknown_command_exits_2_and_names_it(capsys):
+    assert run(["help", "frobnicate"]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        "aicomply: unknown command 'frobnicate'. Try 'aicomply --help'.\n",
+    )
+
+
+def test_scan_help_scans_a_file_called_help(tmp_path, monkeypatch, capsys):
+    (tmp_path / "help").write_text("SSN 078-05-1120\n")
+    monkeypatch.chdir(tmp_path)
+    assert run(["scan", "--json", "help"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert [(p["source"], p["verdict"]) for p in payload] == [("help", "VIOLATION")]
+
+
 def test_no_command_prints_help_exit_2(capsys):
     assert run([]) == 2
     assert "USAGE" in capsys.readouterr().out

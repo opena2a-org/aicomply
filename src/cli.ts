@@ -111,6 +111,7 @@ USAGE
   aicomply scan [file...]      Scan files for sensitive content
   aicomply scan -              Read content from stdin
   echo "text" | aicomply scan  Pipe content from stdin
+  aicomply help [scan]         This help, or the help of scan
 
 OPTIONS
   --json        Machine-readable JSON output (verdict + findings)
@@ -1203,6 +1204,13 @@ async function runInner(argv: string[]): Promise<number> {
   if (args.version) {
     process.stdout.write(`${packageVersion()}\n`);
     return 0;
+  }
+  // `aicomply help [command]` is `aicomply [command] --help`, but a command it
+  // does not know is an error below, as there is no help for it.
+  if (args.command === 'help') {
+    const topic = args.files[0];
+    args.command = topic === 'help' ? undefined : topic;
+    args.help = args.command === undefined || args.command === 'scan';
   }
   // Scan-scoped help: `aicomply scan --help` documents the scan command and its
   // flags, rather than falling through to the generic top-level banner.

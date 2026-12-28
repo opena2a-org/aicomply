@@ -1,6 +1,6 @@
 # Commands
 
-The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a/aicomply scan --help` lists its options.
+The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a/aicomply scan --help` lists its options. `aicomply help` prints the same as `aicomply --help`, and `aicomply help scan` the same as `aicomply scan --help`.
 
 ## Exit codes
 

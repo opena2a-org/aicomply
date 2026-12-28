@@ -139,6 +139,7 @@ USAGE
   aicomply scan [file...]      Scan files for sensitive content
   aicomply scan -              Read content from stdin
   echo "text" | aicomply scan  Pipe content from stdin
+  aicomply help [scan]         This help, or the help of scan
 
 OPTIONS
   --json        Machine-readable JSON output (verdict + findings)
@@ -952,6 +953,12 @@ def _run_inner(argv: list[str]) -> int:
     if args.version:
         _Utf8Stdout().write(f"{__version__}\n")
         return 0
+    # `aicomply help [command]` is `aicomply [command] --help`, but a command it
+    # does not know is an error below, as there is no help for it.
+    if args.command == "help":
+        topic = args.files[0] if args.files else None
+        args.command = None if topic == "help" else topic
+        args.help = args.command in (None, "scan")
     # Scan-scoped help: `aicomply scan --help` documents the scan command and
     # its flags rather than falling through to the generic top-level banner.
     if args.command == "scan" and args.help:
