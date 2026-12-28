@@ -1,0 +1,59 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-28 under Node.js v26.13.1. 'the general help' is the output of aicomply --help of that version, 'the help of scan' that of aicomply scan --help. 2.3.1 is the package on npm, installed from the registry. 2.3.2 and 2.3.3 were not on npm when this was recorded: their results come from the packages npm pack made of the commits named here, those of the tags v2.3.2 and v2.3.3. usage is the USAGE block of aicomply --help in 2.3.2. A released version does not change, so a change to the source is no reason to edit a result here. Read by src/__tests__/release-notes.test.ts.",
+  "commits": { "2.3.2": "576c4f2", "2.3.3": "56f890f" },
+  "usage": [
+    "aicomply scan [file...]      Scan files for sensitive content",
+    "aicomply scan -              Read content from stdin",
+    "echo \"text\" | aicomply scan  Pipe content from stdin"
+  ],
+  "commands": [
+    {
+      "command": "aicomply help",
+      "2.3.1": "unknown command 'help', exit 2",
+      "2.3.2": "unknown command 'help', exit 2",
+      "2.3.3": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply help help",
+      "2.3.1": "unknown command 'help', exit 2",
+      "2.3.2": "unknown command 'help', exit 2",
+      "2.3.3": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply help scan",
+      "2.3.1": "unknown command 'help', exit 2",
+      "2.3.2": "unknown command 'help', exit 2",
+      "2.3.3": "the help of scan, exit 0"
+    },
+    {
+      "command": "aicomply help frobnicate",
+      "2.3.1": "unknown command 'help', exit 2",
+      "2.3.2": "unknown command 'help', exit 2",
+      "2.3.3": "unknown command 'frobnicate', exit 2"
+    },
+    {
+      "command": "aicomply help --help",
+      "2.3.1": "the general help, exit 0",
+      "2.3.2": "the general help, exit 0",
+      "2.3.3": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply --help",
+      "2.3.1": "the general help, exit 0",
+      "2.3.2": "the general help, exit 0",
+      "2.3.3": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply scan --help",
+      "2.3.1": "the help of scan, exit 0",
+      "2.3.2": "the help of scan, exit 0",
+      "2.3.3": "the help of scan, exit 0"
+    },
+    {
+      "command": "aicomply frobnicate",
+      "2.3.1": "unknown command 'frobnicate', exit 2",
+      "2.3.2": "unknown command 'frobnicate', exit 2",
+      "2.3.3": "unknown command 'frobnicate', exit 2"
+    }
+  ]
+}
