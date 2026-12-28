@@ -17,7 +17,7 @@ Rules layer, the TypeScript and the Python runtime alike:
 | PASSPORT | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
 | SSN | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
 
-The corpus is 16 files under `bench/corpus`: 1600 positive cases, 1600 hard negatives and 800 benign texts. The record names each file with its SHA-256, the tool version (2.3.1), the pack (1.3.0) and the commit.
+The corpus is 16 files under `bench/corpus`: 1600 positive cases, 1600 hard negatives and 800 benign texts. The record names each file with its SHA-256, the pack (1.3.0) and the commit of the run.
 
 The command fails when a class falls by more than 2 percentage points against the record; a class with fewer than 30 cases of a kind is listed as too thin to measure. Both bounds are in `bench/bounds.json`.
 
@@ -47,6 +47,8 @@ The semantic layer is tried on every run. The command asks `GET /health` of the 
 A runtime or a layer that `bench/baseline.json` measured and a run did not is a failure of that run too: the command names it and exits non-zero. `npm run accuracy:update-baseline` writes no baseline from a run in which a runtime or a layer started and did not finish.
 
 The record holds the tool version, the pack version and its SHA-256, the commit, the SHA-256 of each corpus file, and per corpus and per class the counts of true and false positives and negatives (`tp`, `fn`, `fp`, `tn`), of benign texts and those flagged (`benign`), and of flags on a record labelled for another class (`other_fp`). A second run on the same commit writes the same record but for its `time`.
+
+The tool version in the record is the one `package.json` had at the commit of the run. Between two releases that is the number of the last release, and a release changes the number and nothing that is measured. So the text above names the pack and no tool version. The pack it names is the pack this version ships: `node bench/docs.mjs --check` fails when the record was measured with another pack than `pack/patterns.json`, and `npm test` runs the command on the code as it is and fails when the counts are not those of the record.
 
 ## The corpus
 

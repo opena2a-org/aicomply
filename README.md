@@ -117,7 +117,7 @@ Pass `useGuard: false` to make no request: [what the Guard attempt sends](docs/s
 
 <!-- bench:summary:start -->
 On the synthetic corpus, the rules layer caught 1600 of 1600 positive cases and flagged 2 of 1600 hard negatives and 0 of 800 benign texts, in the TypeScript and the Python runtime alike.
-Measured with version 2.3.1 and pack 1.3.0; the record of the run is [`bench/baseline.json`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).
+Measured with pack 1.3.0, the pack this version ships; the record of the run is [`bench/baseline.json`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).
 No cases, so no count: `DOB`.
 The semantic layer was not run, and every case is synthetic text: none of this is a rate on real input.
 <!-- bench:summary:end -->

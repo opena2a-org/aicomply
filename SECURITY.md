@@ -143,7 +143,7 @@ Rules layer, the TypeScript and the Python runtime alike:
 | PASSPORT | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
 | SSN | 200 of 200 | 0 | 0 of 200 | 0 of 100 | 0 |
 
-The corpus is 16 files under `bench/corpus`: 1600 positive cases, 1600 hard negatives and 800 benign texts. The record names each file with its SHA-256, the tool version (2.3.1), the pack (1.3.0) and the commit.
+The corpus is 16 files under `bench/corpus`: 1600 positive cases, 1600 hard negatives and 800 benign texts. The record names each file with its SHA-256, the pack (1.3.0) and the commit of the run.
 
 The command fails when a class falls by more than 2 percentage points against the record; a class with fewer than 30 cases of a kind is listed as too thin to measure. Both bounds are in `bench/bounds.json`.
 

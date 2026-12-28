@@ -11,8 +11,19 @@
 //   node bench/docs.mjs --write   write each block from the record
 //   node bench/docs.mjs --check   exit 1 when a block is not what the record
 //                                 gives, when a file is to hold a block and
-//                                 does not, or when a bench number stands
-//                                 outside a block
+//                                 does not, when a bench number stands
+//                                 outside a block, or when the record was
+//                                 measured with another pack than
+//                                 pack/patterns.json
+//
+// The blocks name the pack of the run and no version of the tool. The record
+// holds the version package.json had at the commit of the run. Between two
+// releases that is the number of the last release, on code and a pack that
+// release may not have: named beside the pack, it reads as a published
+// package that does not exist. And a release changes the number alone, so a
+// block that named it would name the version before in every package after.
+// What a block can say of the package it ships in is the pack: the check
+// holds that the pack version of the record is that of pack/patterns.json.
 //
 // `--root DIR` reads and writes under DIR in place of the repository.
 
@@ -24,6 +35,7 @@ const args = process.argv.slice(2);
 const rootAt = args.indexOf('--root');
 const ROOT = rootAt >= 0 ? resolve(args[rootAt + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NO_BENIGN = 'no benign cases';
+const PACK = 'pack/patterns.json';
 
 // The blocks each file is to hold.
 const BLOCKS = {
@@ -107,7 +119,7 @@ function summary(record) {
   const semanticNotRun = semantic?.ran ? Object.entries(semantic.runtimes).filter(([name, r]) => !r.ran && rules[name]?.ran).map(([name]) => NAMES[name] ?? name) : [];
   return [
     ...lines,
-    `Measured with version ${record.tool.version} and pack ${record.pack.version}; the record of the run is [\`bench/baseline.json\`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).`,
+    `Measured with pack ${record.pack.version}, the pack this version ships; the record of the run is [\`bench/baseline.json\`](https://github.com/opena2a-org/aicomply/blob/main/bench/baseline.json).`,
     unmeasured.length > 0 ? `No cases, so no count: ${unmeasured.join(', ')}.` : '',
     notRun.length > 0 ? `Not run: the ${notRun.join(' and the ')} runtime.` : '',
     semanticNotRun.length > 0 ? `Not run with the semantic layer: the ${semanticNotRun.join(' and the ')} runtime.` : '',
@@ -143,7 +155,7 @@ function table(record) {
   const count = (key) => corpora.reduce((n, c) => n + c[key], 0);
   out.push(
     `The corpus is ${corpora.length} files under \`bench/corpus\`: ${count('positive')} positive cases, ${count('negative')} hard negatives and ${count('benign')} benign texts. ` +
-      `The record names each file with its SHA-256, the tool version (${record.tool.version}), the pack (${record.pack.version}) and the commit.`,
+      `The record names each file with its SHA-256, the pack (${record.pack.version}) and the commit of the run.`,
     '',
     `The command fails when a class falls by more than ${Number((record.bounds.max_fall * 100).toFixed(4))} percentage points against the record; a class with fewer than ${record.bounds.min_cases} cases of a kind is listed as too thin to measure. Both bounds are in \`bench/bounds.json\`.`,
     '',
@@ -171,10 +183,32 @@ function scanned() {
   return ['README.md', 'STATUS.md', 'SECURITY.md', 'python/README.md', ...docs].filter((f) => existsSync(join(ROOT, f)));
 }
 
+/** Why the pack of the record is not the pack under ROOT, or null where it is. */
+function otherPack(record) {
+  let version;
+  try {
+    version = JSON.parse(readFileSync(join(ROOT, PACK), 'utf8')).packVersion;
+  } catch {
+    return `${PACK}: not read, so the pack the public text names cannot be held to the pack shipped`;
+  }
+  if (typeof version === 'string' && record.pack?.version === version) return null;
+  return (
+    `bench/baseline.json: measured with pack ${record.pack?.version}, and ${PACK} is pack ${version}. ` +
+    'The public text says the pack measured is the pack shipped. Run: npm run accuracy:update-baseline'
+  );
+}
+
 function main() {
   const record = JSON.parse(readFileSync(join(ROOT, 'bench', 'baseline.json'), 'utf8'));
   const write = args.includes('--write');
   const problems = [];
+
+  const other = otherPack(record);
+  if (other) {
+    // Nothing is written from a record of another pack: the text would say of this pack what was measured of that one.
+    console.error(other);
+    process.exit(1);
+  }
 
   for (const [file, names] of Object.entries(BLOCKS)) {
     const path = join(ROOT, file);

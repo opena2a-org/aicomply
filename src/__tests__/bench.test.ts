@@ -10,7 +10,11 @@
  * and nothing that is measured), that a second run differs only in its time,
  * that a rule disabled in a copy
  * of the pack is reported as a fall in its class with a non-zero exit, that
- * a number in the README that is not the record's fails the check, and that
+ * a number in the README that is not the record's fails the check, that the
+ * public text names the pack the package ships and no version of the tool
+ * (the record holds the version of the commit it was measured on, which a
+ * release leaves behind and no published package need pair with that pack),
+ * and that
  * a layer or a runtime that did not run is recorded with what the command
  * met: a daemon that answers, one that does not, a Python that breaks, none.
  *
@@ -504,13 +508,27 @@ describe('a layer or a runtime the bench could not measure', () => {
   });
 });
 
+/** The files of the public text that hold a block written by bench/docs.mjs. */
+const PUBLIC_TEXT = ['README.md', 'STATUS.md', 'SECURITY.md', 'docs/accuracy.md'];
+
+/** What stands between the bench markers of a file under `root`. */
+function benchBlocks(root: string, file: string): string {
+  const text = fs.readFileSync(path.join(root, file), 'utf8');
+  const blocks = text.match(/<!-- bench:(\w+):start -->\n[\s\S]*?\n<!-- bench:\1:end -->/g) ?? [];
+  expect({ file, blocks: blocks.length }).toEqual({ file, blocks: 1 });
+  return blocks.join('\n');
+}
+
+/** Every version a text names, once each: three numbers, and not three of the four of an address. */
+const versionsNamed = (text: string): string[] => [...new Set(text.match(/(?<![\d.])\d+\.\d+\.\d+(?!\.?\d)/g) ?? [])];
+
 describe('the bench numbers in the public text', () => {
   it('are equal to the committed record', () => {
     const check = node(REPO_ROOT, 'bench/docs.mjs', ['--check']);
     expect({ status: check.status, stderr: check.stderr }).toEqual({ status: 0, stderr: '' });
   });
 
-  it.each(['README.md', 'STATUS.md', 'SECURITY.md', 'docs/accuracy.md'])('fail the check when a number in %s is changed by one', (file) => {
+  it.each(PUBLIC_TEXT)('fail the check when a number in %s is changed by one', (file) => {
     const root = copyOfRepository();
     expect(node(root, 'bench/docs.mjs', ['--check', '--root', root]).status).toBe(0);
 
@@ -531,6 +549,67 @@ describe('the bench numbers in the public text', () => {
     // Written again from the record, the text is the committed text.
     expect(node(root, 'bench/docs.mjs', ['--write', '--root', root]).status).toBe(0);
     expect(fs.readFileSync(path.join(root, file), 'utf8')).toBe(text);
+  });
+
+  it('name the pack the built command prints, and no version of the tool', () => {
+    const scan = spawnSync(process.execPath, [path.join(REPO_ROOT, 'dist', 'cli.js'), 'scan', '--json'], { cwd: REPO_ROOT, encoding: 'utf8', input: 'Passport No. A12345678\n' });
+    const [printed] = JSON.parse(scan.stdout) as Json[];
+    expect(printed.aicomplyVersion).toBe(packageVersion(REPO_ROOT));
+    expect(printed.pack.version).toMatch(/^\d+\.\d+\.\d+$/);
+
+    for (const file of PUBLIC_TEXT) {
+      // The pack is the one this package ships. A version of the tool is not named: the record holds the
+      // one of the commit it was measured on, which no published package need pair with this pack.
+      expect({ file, named: versionsNamed(benchBlocks(REPO_ROOT, file)) }).toEqual({ file, named: [printed.pack.version] });
+    }
+  });
+
+  it('name what the command prints after a release that changes the version alone', () => {
+    const released = copyOfRepository();
+    const manifest = readJson(path.join(released, 'package.json'));
+    const [major, minor, patch] = manifest.version.split('.').map(Number);
+    manifest.version = `${major}.${minor}.${patch + 1}`;
+    fs.writeFileSync(path.join(released, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+    const scan = spawnSync(process.execPath, [path.join(released, 'dist', 'cli.js'), 'scan', '--json'], { cwd: released, encoding: 'utf8', input: 'Passport No. A12345678\n' });
+    const [printed] = JSON.parse(scan.stdout) as Json[];
+    expect(printed.aicomplyVersion).toBe(manifest.version);
+
+    const check = node(released, 'bench/docs.mjs', ['--check', '--root', released]);
+    expect({ status: check.status, stderr: check.stderr }).toEqual({ status: 0, stderr: '' });
+    for (const file of PUBLIC_TEXT) {
+      expect({ file, named: versionsNamed(benchBlocks(released, file)) }).toEqual({ file, named: [printed.pack.version] });
+    }
+  });
+
+  it('fail the check, and are not written, when the record was measured with another pack than the one shipped', () => {
+    const root = copyOfRepository();
+    const before = PUBLIC_TEXT.map((file) => fs.readFileSync(path.join(root, file), 'utf8'));
+    const shipped = readJson(path.join(root, 'pack', 'patterns.json')).packVersion as string;
+
+    // The pack moves on and the record stays: the record is of the pack before.
+    const pack = readJson(path.join(root, 'pack', 'patterns.json'));
+    const [major, minor] = shipped.split('.').map(Number);
+    pack.packVersion = `${major}.${minor + 1}.0`;
+    fs.writeFileSync(path.join(root, 'pack', 'patterns.json'), JSON.stringify(pack, null, 2) + '\n');
+
+    for (const mode of ['--check', '--write']) {
+      const refused = node(root, 'bench/docs.mjs', [mode, '--root', root]);
+      expect(refused.status).toBe(1);
+      expect(refused.stderr).toContain(`bench/baseline.json: measured with pack ${shipped}`);
+      expect(refused.stderr).toContain(`pack/patterns.json is pack ${pack.packVersion}`);
+      expect(refused.stderr).toContain('npm run accuracy:update-baseline');
+    }
+    expect(PUBLIC_TEXT.map((file) => fs.readFileSync(path.join(root, file), 'utf8'))).toEqual(before);
+
+    // With no pack to read, the text cannot be held to one.
+    fs.rmSync(path.join(root, 'pack', 'patterns.json'));
+    const unread = node(root, 'bench/docs.mjs', ['--check', '--root', root]);
+    expect(unread.status).toBe(1);
+    expect(unread.stderr).toContain('pack/patterns.json: not read');
+
+    fs.copyFileSync(path.join(REPO_ROOT, 'pack', 'patterns.json'), path.join(root, 'pack', 'patterns.json'));
+    expect(node(root, 'bench/docs.mjs', ['--check', '--root', root]).status).toBe(0);
   });
 
   it('fail the check when a bench number stands outside a generated block, or a block is removed', () => {
