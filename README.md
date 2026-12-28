@@ -134,7 +134,7 @@ Per class and per corpus: [docs/accuracy.md](docs/accuracy.md).
 - [Policy packs](docs/policy-packs.md): deny or warn on finding types with `policyPack`, and check a pack with `validatePolicyConfig()`.
 - [Verdicts and per-classifier results](docs/verdicts.md): what `CLEAN`, `VIOLATION` and `DENY` mean, and the `classifierResults`, `layers` and `pack` fields.
 - [Audit trail](docs/audit-trail.md): `originalContent` and `normalizedContent`, which hold the raw input, and `normalizations`, the transforms applied; log the masked `violations` instead.
-- [Release notes](docs/releases/): what each release from 2.3.0 on changes, with the result of the version before beside it. A patch can turn a `CLEAN` input into a `VIOLATION`. A version with no file there changes no verdict, result or command.
+- [Release notes](docs/releases/): what each release from 2.3.0 on changes, with the result of the version before beside it. A patch can turn a `CLEAN` input into a `VIOLATION`.
 - [SECURITY.md](./SECURITY.md): vulnerability disclosure and threat-model scope.
 
 ## License

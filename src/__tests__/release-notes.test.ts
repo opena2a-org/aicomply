@@ -175,8 +175,14 @@ describe('the release notes in docs/releases', () => {
     }
   });
 
-  it('are described by the README with what a version that has no file means', () => {
-    expect(read('README.md')).toContain('A version with no file there changes no verdict, result or command.');
+  // The README says the notes cover each release from one version on, and excepts
+  // none: the first file is that version, and the test below holds the last.
+  it('start at the release the README says they start at', () => {
+    const from = /\(docs\/releases\/\): what each release from (\d+\.\d+\.\d+) on changes/.exec(read('README.md'))?.[1];
+    const parts = (file: string): number[] => file.replace(/\.md$/, '').split('.').map(Number);
+    const first = [...files].sort((a, b) => parts(a).reduce((order, part, i) => order || part - parts(b)[i], 0))[0];
+    expect(from).toBeDefined();
+    expect(first).toBe(`${from}.md`);
   });
 
   // Held to the version in package.json: one file for each version, so a release
