@@ -114,6 +114,18 @@ function editPacks(root: string, edit: (pack: Json) => void): void {
   }
 }
 
+// The bench measures the built package, and dist/ is not committed. The release
+// of 2.3.2 ran this suite before its build step, failed here and published nothing.
+describe('the workflows that run this suite', () => {
+  it.each(['ci.yml', 'release.yml'])('%s builds the package before it runs the tests', (name) => {
+    const workflow = fs.readFileSync(path.join(REPO_ROOT, '.github', 'workflows', name), 'utf8');
+    const commands = [...workflow.matchAll(/^\s+(?:- )?run: (npm .*?)\s*$/gm)].map((match) => match[1]);
+    expect(commands).toContain('npm test');
+    expect(commands).toContain('npm run build');
+    expect(commands.indexOf('npm run build')).toBeLessThan(commands.indexOf('npm test'));
+  });
+});
+
 describe('the bench command', () => {
   let root: string;
   let first: Run;

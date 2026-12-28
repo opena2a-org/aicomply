@@ -2296,8 +2296,8 @@ describe('aicomply CLI', () => {
 
   // The bin wrapper exits the process, so it runs only when cli.ts is the main
   // module. These tests start the source in a child process, with a preloaded
-  // hook that transpiles each .ts file as it is required: the release workflow
-  // runs `npm test` before `npm run build`, and a local dist/ can be stale.
+  // hook that transpiles each .ts file as it is required: a checkout has no
+  // dist/ until it is built, and a local dist/ can be stale.
   const CLI = join(__dirname, '..', 'cli.ts');
   const HOOK = `const { readFileSync } = require('fs');
 const ts = require(${JSON.stringify(require.resolve('typescript'))});
