@@ -1206,11 +1206,15 @@ async function runInner(argv: string[]): Promise<number> {
     return 0;
   }
   // `aicomply help [command]` is `aicomply [command] --help`, but a command it
-  // does not know is an error below, as there is no help for it.
+  // does not know is an error below, as there is no help for it. An argument
+  // after a known command is an error too: help takes one command.
   if (args.command === 'help') {
-    const topic = args.files[0];
+    const [topic, extra] = args.files;
     args.command = topic === 'help' ? undefined : topic;
     args.help = args.command === undefined || args.command === 'scan';
+    if (args.help && extra !== undefined) {
+      throw new UsageError(`unexpected argument '${terminalText(extra)}' after 'help ${topic}'. Try 'aicomply --help'.`);
+    }
   }
   // Scan-scoped help: `aicomply scan --help` documents the scan command and its
   // flags, rather than falling through to the generic top-level banner.

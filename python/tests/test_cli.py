@@ -105,6 +105,24 @@ def test_help_with_an_unknown_command_exits_2_and_names_it(capsys):
     )
 
 
+# ``aicomply help scan extra`` printed the help of scan and exited 0.
+@pytest.mark.parametrize(
+    ("argv", "says"),
+    [
+        (["help", "scan", "extra"], "unexpected argument 'extra' after 'help scan'"),
+        (["help", "scan", "extra", "more"], "unexpected argument 'extra' after 'help scan'"),
+        (["help", "scan", "extra", "--help"], "unexpected argument 'extra' after 'help scan'"),
+        (["help", "scan", "scan"], "unexpected argument 'scan' after 'help scan'"),
+        (["help", "help", "extra"], "unexpected argument 'extra' after 'help help'"),
+        (["help", "frobnicate", "extra"], "unknown command 'frobnicate'"),
+    ],
+)
+def test_help_with_an_extra_argument_exits_2_and_names_it(capsys, argv, says):
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("", f"aicomply: {says}. Try 'aicomply --help'.\n")
+
+
 def test_scan_help_scans_a_file_called_help(tmp_path, monkeypatch, capsys):
     (tmp_path / "help").write_text("SSN 078-05-1120\n")
     monkeypatch.chdir(tmp_path)
