@@ -123,6 +123,61 @@ def test_help_with_an_extra_argument_exits_2_and_names_it(capsys, argv, says):
     assert (captured.out, captured.err) == ("", f"aicomply: {says}. Try 'aicomply --help'.\n")
 
 
+# ``aicomply --help bogus``, ``aicomply scan --help extra`` and
+# ``aicomply --version extra`` left the argument out and exited 0 (mirror of the
+# TS CLI tests).
+@pytest.mark.parametrize(
+    ("argv", "says"),
+    [
+        (["--help", "bogus"], "unknown command 'bogus'"),
+        (["bogus", "--help"], "unknown command 'bogus'"),
+        (["-h", "bogus"], "unknown command 'bogus'"),
+        (["bogus", "extra", "--help"], "unknown command 'bogus'"),
+        (["--version", "extra"], "unknown command 'extra'"),
+        (["bogus", "--version"], "unknown command 'bogus'"),
+        (["bogus", "-V"], "unknown command 'bogus'"),
+        (["help", "bogus", "--version"], "unknown command 'bogus'"),
+        (["scan", "--help", "extra"], "unexpected argument 'extra' with --help"),
+        (["scan", "extra", "--help"], "unexpected argument 'extra' with --help"),
+        (["--help", "scan", "extra", "more"], "unexpected argument 'extra' with --help"),
+        (["scan", "-h", "-"], "unexpected argument '-' with --help"),
+        (["scan", "--help", "--", "--json"], "unexpected argument '--json' with --help"),
+        (["scan", "--version", "extra"], "unexpected argument 'extra' with --version"),
+        (["scan", "extra", "-V"], "unexpected argument 'extra' with --version"),
+        (["scan", "--help", "--version", "extra"], "unexpected argument 'extra' with --version"),
+        (["scan", "--help", "a\nb"], "unexpected argument 'a\\nb' with --help"),
+    ],
+)
+def test_help_or_version_with_an_extra_argument_exits_2_and_names_it(capsys, argv, says):
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("", f"aicomply: {says}. Try 'aicomply --help'.\n")
+
+
+# An option is not such an argument, and neither is the one command.
+@pytest.mark.parametrize(
+    ("argv", "same"),
+    [
+        (["--help", "--json"], ["--help"]),
+        (["--help", "scan"], ["scan", "--help"]),
+        (["scan", "-q", "--help"], ["scan", "--help"]),
+        (["help", "scan", "--help"], ["scan", "--help"]),
+        (["help", "scan", "--json"], ["scan", "--help"]),
+        (["-V"], ["--version"]),
+        (["scan", "--version"], ["--version"]),
+        (["--version", "--help"], ["--version"]),
+        (["help", "--version"], ["--version"]),
+        (["help", "scan", "--version"], ["--version"]),
+    ],
+)
+def test_help_or_version_with_an_option_or_the_command_still_prints(capsys, argv, same):
+    assert run(same) == 0
+    expected = capsys.readouterr()
+    assert expected.out != "" and expected.err == ""
+    assert run(argv) == 0
+    assert capsys.readouterr() == expected
+
+
 def test_scan_help_scans_a_file_called_help(tmp_path, monkeypatch, capsys):
     (tmp_path / "help").write_text("SSN 078-05-1120\n")
     monkeypatch.chdir(tmp_path)

@@ -1201,10 +1201,6 @@ export async function run(argv: string[]): Promise<number> {
 async function runInner(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
 
-  if (args.version) {
-    process.stdout.write(`${packageVersion()}\n`);
-    return 0;
-  }
   // `aicomply help [command]` is `aicomply [command] --help`, but a command it
   // does not know is an error below, as there is no help for it. An argument
   // after a known command is an error too: help takes one command.
@@ -1215,6 +1211,22 @@ async function runInner(argv: string[]): Promise<number> {
     if (args.help && extra !== undefined) {
       throw new UsageError(`unexpected argument '${terminalText(extra)}' after 'help ${topic}'. Try 'aicomply --help'.`);
     }
+    args.files = [];
+  }
+  // Before --help and --version are answered: neither prints for a command
+  // line that names a command aicomply does not have.
+  if (args.command !== undefined && args.command !== 'scan') {
+    throw new UsageError(`unknown command '${terminalText(args.command)}'. Try 'aicomply --help'.`);
+  }
+  // Neither reads an input, so one named with them is an error, as an argument
+  // after `help scan` is, rather than left out without a word.
+  if ((args.help || args.version) && args.files.length > 0) {
+    const option = args.version ? '--version' : '--help';
+    throw new UsageError(`unexpected argument '${terminalText(args.files[0])}' with ${option}. Try 'aicomply --help'.`);
+  }
+  if (args.version) {
+    process.stdout.write(`${packageVersion()}\n`);
+    return 0;
   }
   // Scan-scoped help: `aicomply scan --help` documents the scan command and its
   // flags, rather than falling through to the generic top-level banner.
@@ -1224,11 +1236,7 @@ async function runInner(argv: string[]): Promise<number> {
   }
   if (args.help || args.command === undefined) {
     process.stdout.write(HELP);
-    return args.command === undefined && !args.help ? 2 : 0;
-  }
-  if (args.command !== 'scan') {
-    process.stderr.write(`aicomply: unknown command '${terminalText(args.command)}'. Try 'aicomply --help'.\n`);
-    return 2;
+    return args.help ? 0 : 2;
   }
 
   // A file with content on stdin is a usage error before any scan; a pipe or
