@@ -11,6 +11,7 @@
  * The 2.3.3 notes give the help commands that 2.3.2 refuses, as recorded in
  * fixtures/help-results.json, and a new usage line in `aicomply --help` needs
  * release notes that name it.
+ * Each version has its file: the version in package.json needs one.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -176,6 +177,13 @@ describe('the release notes in docs/releases', () => {
 
   it('are described by the README with what a version that has no file means', () => {
     expect(read('README.md')).toContain('A version with no file there changes no verdict, result or command.');
+  });
+
+  // Held to the version in package.json: one file for each version, so a release
+  // whose notes are not written fails here and not in the hands of its users.
+  it('have a file for the version in package.json', () => {
+    const { version } = JSON.parse(read('package.json')) as { version: string };
+    expect(files).toContain(`${version}.md`);
   });
 
   // Held to the help and not to the version in package.json, as the pack is below.

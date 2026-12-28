@@ -33,12 +33,13 @@ To re-run the measured accuracy of the TypeScript package, see
 
 ## Release notes
 
-The package ships its release notes under [docs/releases](docs/releases/), one file for each
-version that changes what a user gets. A change that gives an input another verdict, a call another
+The package ships its release notes, one file for each version under
+[docs/releases](docs/releases/). A change that gives an input another verdict, a call another
 result, or a command another output or exit code, comes with its entry in the notes of the next
 version, with the result of the last published version beside the new one. `npm test` fails when the
-pattern pack has a `packVersion`, or `aicomply --help` a usage line, that no release notes name. A
-new version in `package.json` alone needs no file.
+version in `package.json` has no file there, or when the pattern pack has a `packVersion`, or
+`aicomply --help` a usage line, that no release notes name: the notes of a version are written
+before its release.
 
 ## Cryptography inventory
 
