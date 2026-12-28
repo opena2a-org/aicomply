@@ -8,15 +8,20 @@
  * The 2.3.2 notes give the labelled identifiers that 2.3.1 calls CLEAN and
  * 2.3.2 reports, as recorded in fixtures/label-results.json, and a pattern pack
  * with a new version needs release notes that name that version.
+ * The 2.3.3 notes give the help commands that 2.3.2 refuses, as recorded in
+ * fixtures/help-results.json, and a new usage line in `aicomply --help` needs
+ * release notes that name it.
+ * Each version has its file: the version in package.json needs one.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { run } from '../cli';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2';
-type Recorded = Record<Exclude<Version, '2.3.2'>, string>;
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3';
+type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'published-results.json'), 'utf8'),
@@ -25,6 +30,12 @@ const { calls, places } = JSON.parse(
 const { commit, labelled } = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'label-results.json'), 'utf8'),
 ) as { commit: string; labelled: Array<Record<'input' | '2.3.1' | '2.3.2', string>> };
+
+const help = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'help-results.json'), 'utf8')) as {
+  commits: Record<'2.3.2' | '2.3.3', string>;
+  usage: string[];
+  commands: Array<Record<'command' | '2.3.1' | '2.3.2' | '2.3.3', string>>;
+};
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -137,12 +148,71 @@ describe('the 2.3.2 release notes', () => {
   });
 });
 
+describe('the 2.3.3 release notes', () => {
+  it('say before the first section what changes, from which commits, and where the verdict changes are', () => {
+    const intro = flat(notes('2.3.3').slice(0, notes('2.3.3').indexOf('\n## ')));
+    expect(intro).toContain('`aicomply help` prints the help, exit `0`, where 2.3.2 refuses it as an unknown command, exit `2`');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.2.md)');
+    for (const commit of Object.values(help.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each help command the result recorded for each version', () => {
+    expect(rows(section('2.3.3', '`aicomply help` prints the help'))).toEqual(
+      help.commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+});
+
 describe('the release notes in docs/releases', () => {
+  const files = readdirSync(join(ROOT, 'docs', 'releases'));
+
+  it('are there for each release from 2.3.0 to 2.3.3, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3'];
+    expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
+    for (const file of files) {
+      expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
+    }
+  });
+
+  // The README says the notes cover each release from one version on, and excepts
+  // none: the first file is that version, and the test below holds the last.
+  it('start at the release the README says they start at', () => {
+    const from = /\(docs\/releases\/\): what each release from (\d+\.\d+\.\d+) on changes/.exec(read('README.md'))?.[1];
+    const parts = (file: string): number[] => file.replace(/\.md$/, '').split('.').map(Number);
+    const first = [...files].sort((a, b) => parts(a).reduce((order, part, i) => order || part - parts(b)[i], 0))[0];
+    expect(from).toBeDefined();
+    expect(first).toBe(`${from}.md`);
+  });
+
+  // Held to the version in package.json: one file for each version, so a release
+  // whose notes are not written fails here and not in the hands of its users.
+  it('have a file for the version in package.json', () => {
+    const { version } = JSON.parse(read('package.json')) as { version: string };
+    expect(files).toContain(`${version}.md`);
+  });
+
+  // Held to the help and not to the version in package.json, as the pack is below.
+  it('name each usage line of aicomply --help that 2.3.2 does not print', async () => {
+    const out: string[] = [];
+    const write = jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => out.push(String(chunk)) > 0);
+    try {
+      expect(await run(['--help'])).toBe(0);
+    } finally {
+      write.mockRestore();
+    }
+    const block = /^USAGE\n((?: {2}.+\n)+)/m.exec(out.join(''))?.[1] ?? '';
+    const added = block.trimEnd().split('\n').map((line) => line.trim()).filter((line) => !help.usage.includes(line));
+    expect(added).not.toEqual([]);
+    const all = files.map((file) => flat(read('docs', 'releases', file))).join('\n');
+    expect(added.filter((line) => !all.includes(`\`${line.split(/ {2,}/)[0]}\``))).toEqual([]);
+  });
+
   // Held to the pack and not to the version in package.json: a release changes
   // that version alone, and the change to the pack is what needs the notes.
   it('name the PACK_VERSION this tree ships', () => {
     const { packVersion } = JSON.parse(read('pack', 'patterns.json')) as { packVersion: string };
-    const naming = readdirSync(join(ROOT, 'docs', 'releases')).filter((file) =>
+    const naming = files.filter((file) =>
       flat(read('docs', 'releases', file)).includes(`ships \`PACK_VERSION\` ${packVersion}`),
     );
     expect(naming).not.toEqual([]);
