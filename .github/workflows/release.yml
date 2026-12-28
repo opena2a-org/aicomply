@@ -42,14 +42,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build
+        run: npm run build
+
       - name: Type check
         run: npm run lint
 
       - name: Test
         run: npm test
-
-      - name: Build
-        run: npm run build
 
       - name: Smoke test (pack + install + real comply())
         run: npm run smoke-test
