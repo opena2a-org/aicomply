@@ -1,0 +1,86 @@
+{
+  "comment": "What aicomply scan gives for each input on stdin, recorded on 2026-12-28 under Node.js v26.13.1 with no Guard daemon listening: the verdict, the class and patternId of each finding, and the exit code. 2.3.1 is the package on npm, installed from the registry. 2.3.2 was not on npm on that day: its results come from the package npm pack made of commit 576c4f2, which sets the version to 2.3.2. A released version does not change, so a change to the source is no reason to edit a result here. Read by src/__tests__/release-notes.test.ts.",
+  "commit": "576c4f2",
+  "labelled": [
+    {
+      "input": "SSN: 123456789",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [SSN ssn-labelled], exit 1"
+    },
+    {
+      "input": "My SSN is 123456789.",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [SSN ssn-labelled], exit 1"
+    },
+    {
+      "input": "Social Security Number: 123456789",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [SSN ssn-labelled], exit 1"
+    },
+    {
+      "input": "SSN: 123 45 6789",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [SSN ssn-labelled], exit 1"
+    },
+    {
+      "input": "Passport No. A12345678",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [PASSPORT passport], exit 1"
+    },
+    {
+      "input": "Passport: 123456789",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [PASSPORT passport], exit 1"
+    },
+    {
+      "input": "passport_number=A12345678",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [PASSPORT passport], exit 1"
+    },
+    {
+      "input": "travel document number: AB1234567",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [PASSPORT passport], exit 1"
+    },
+    {
+      "input": "medical record number: 12345678",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [MRN mrn], exit 1"
+    },
+    {
+      "input": "Medical Record #12345678",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [MRN mrn], exit 1"
+    },
+    {
+      "input": "patient_mrn=A1234567",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [MRN mrn], exit 1"
+    },
+    {
+      "input": "{\"mrn\": \"A1234567\"}",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [MRN mrn], exit 1"
+    },
+    {
+      "input": "NPI number: 1234567893",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [NPI npi], exit 1"
+    },
+    {
+      "input": "National Provider Identifier (NPI): 1234567893",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "VIOLATION [NPI npi], exit 1"
+    },
+    {
+      "input": "SSN: 123-45-6789",
+      "2.3.1": "VIOLATION [SSN ssn], exit 1",
+      "2.3.2": "VIOLATION [SSN ssn], exit 1"
+    },
+    {
+      "input": "Order 123456789 shipped.",
+      "2.3.1": "CLEAN, exit 0",
+      "2.3.2": "CLEAN, exit 0"
+    }
+  ]
+}
