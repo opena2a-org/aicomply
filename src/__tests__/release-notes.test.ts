@@ -5,19 +5,26 @@
  * tree: a later fix changes the source, and notes held to the source would then
  * credit a published version with a fix it does not have. Behaviour changed
  * after a release belongs in the notes of the release that carries it.
+ * The 2.3.2 notes give the labelled identifiers that 2.3.1 calls CLEAN and
+ * 2.3.2 reports, as recorded in fixtures/label-results.json, and a pattern pack
+ * with a new version needs release notes that name that version.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1';
-type Recorded = Record<Version, string>;
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2';
+type Recorded = Record<Exclude<Version, '2.3.2'>, string>;
 
 const { calls, places } = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'published-results.json'), 'utf8'),
 ) as { calls: Array<Recorded & { call: string }>; places: Array<Recorded & { input: string }> };
+
+const { commit, labelled } = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'label-results.json'), 'utf8'),
+) as { commit: string; labelled: Array<Record<'input' | '2.3.1' | '2.3.2', string>> };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -107,5 +114,37 @@ describe('the 2.3.1 release notes', () => {
     expect(flat(read('SECURITY.md'))).toContain(
       '`2.3.1` answers again most of the calls with a `null` option that `2.3.0` refuses; [its release notes](./docs/releases/2.3.1.md) list them.',
     );
+  });
+});
+
+describe('the 2.3.2 release notes', () => {
+  it('say before the first section that a CLEAN input can now fail a gate', () => {
+    const intro = flat(notes('2.3.2').slice(0, notes('2.3.2').indexOf('\n## ')));
+    expect(intro).toContain('text that is `CLEAN` on 2.3.1, exit `0`, can be a `VIOLATION` on 2.3.2, exit `1`');
+    expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each labelled identifier the result recorded for each version', () => {
+    expect(rows(section('2.3.2', 'Labelled identifiers that 2.3.2 reports'))).toEqual(
+      labelled.map(({ input, ...results }) => ({ 'Input to aicomply scan': input, ...results })),
+    );
+  });
+
+  it('show an input that turns from CLEAN to a finding for each class whose rule changed', () => {
+    const turned = labelled.filter((r) => r['2.3.1'] === 'CLEAN, exit 0' && r['2.3.2'].endsWith(', exit 1'));
+    const patterns = turned.map((r) => /\[(.+)\]/.exec(r['2.3.2'])?.[1]);
+    expect([...new Set(patterns)]).toEqual(['SSN ssn-labelled', 'PASSPORT passport', 'MRN mrn', 'NPI npi']);
+  });
+});
+
+describe('the release notes in docs/releases', () => {
+  // Held to the pack and not to the version in package.json: a release changes
+  // that version alone, and the change to the pack is what needs the notes.
+  it('name the PACK_VERSION this tree ships', () => {
+    const { packVersion } = JSON.parse(read('pack', 'patterns.json')) as { packVersion: string };
+    const naming = readdirSync(join(ROOT, 'docs', 'releases')).filter((file) =>
+      flat(read('docs', 'releases', file)).includes(`ships \`PACK_VERSION\` ${packVersion}`),
+    );
+    expect(naming).not.toEqual([]);
   });
 });

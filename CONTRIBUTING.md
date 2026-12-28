@@ -31,6 +31,14 @@ To re-run the measured accuracy of the TypeScript package, see
 [docs/accuracy.md](docs/accuracy.md). Report a vulnerability as
 [SECURITY.md](SECURITY.md) describes, not in a public issue or pull request.
 
+## Release notes
+
+The package ships its release notes, one file for each version under
+[docs/releases](docs/releases/). A change that gives an input another verdict, or a call another
+result, comes with its entry in the notes of the next version, with the result of the last
+published version beside the new one. `npm test` fails when the pattern pack has a `packVersion`
+that no release notes name.
+
 ## Cryptography inventory
 
 Every place this repository hashes, signs, verifies, encrypts, makes random bytes or opens a
