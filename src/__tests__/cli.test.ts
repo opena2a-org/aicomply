@@ -284,6 +284,62 @@ describe('aicomply CLI', () => {
     });
   });
 
+  // `aicomply --help bogus`, `aicomply scan --help extra` and
+  // `aicomply --version extra` left the argument out and exited 0.
+  it.each([
+    { argv: ['--help', 'bogus'], says: "unknown command 'bogus'" },
+    { argv: ['bogus', '--help'], says: "unknown command 'bogus'" },
+    { argv: ['-h', 'bogus'], says: "unknown command 'bogus'" },
+    { argv: ['bogus', 'extra', '--help'], says: "unknown command 'bogus'" },
+    { argv: ['--version', 'extra'], says: "unknown command 'extra'" },
+    { argv: ['bogus', '--version'], says: "unknown command 'bogus'" },
+    { argv: ['bogus', '-V'], says: "unknown command 'bogus'" },
+    { argv: ['help', 'bogus', '--version'], says: "unknown command 'bogus'" },
+    { argv: ['scan', '--help', 'extra'], says: "unexpected argument 'extra' with --help" },
+    { argv: ['scan', 'extra', '--help'], says: "unexpected argument 'extra' with --help" },
+    { argv: ['--help', 'scan', 'extra', 'more'], says: "unexpected argument 'extra' with --help" },
+    { argv: ['scan', '-h', '-'], says: "unexpected argument '-' with --help" },
+    { argv: ['scan', '--help', '--', '--json'], says: "unexpected argument '--json' with --help" },
+    { argv: ['scan', '--version', 'extra'], says: "unexpected argument 'extra' with --version" },
+    { argv: ['scan', 'extra', '-V'], says: "unexpected argument 'extra' with --version" },
+    { argv: ['scan', '--help', '--version', 'extra'], says: "unexpected argument 'extra' with --version" },
+    { argv: ['scan', '--help', 'a\nb'], says: "unexpected argument 'a\\nb' with --help" },
+  ])('$argv exits 2 and says $says', async ({ argv, says }) => {
+    const cap = capture();
+    const code = await run(argv);
+    cap.restore();
+    expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+      code: 2,
+      out: '',
+      err: `aicomply: ${says}. Try 'aicomply --help'.\n`,
+    });
+  });
+
+  // An option is not such an argument, and neither is the one command.
+  it.each([
+    { argv: ['--help', '--json'], same: ['--help'] },
+    { argv: ['--help', 'scan'], same: ['scan', '--help'] },
+    { argv: ['scan', '-q', '--help'], same: ['scan', '--help'] },
+    { argv: ['help', 'scan', '--help'], same: ['scan', '--help'] },
+    { argv: ['help', 'scan', '--json'], same: ['scan', '--help'] },
+    { argv: ['-V'], same: ['--version'] },
+    { argv: ['scan', '--version'], same: ['--version'] },
+    { argv: ['--version', '--help'], same: ['--version'] },
+    { argv: ['help', '--version'], same: ['--version'] },
+    { argv: ['help', 'scan', '--version'], same: ['--version'] },
+  ])('$argv still prints what $same prints and exits 0', async ({ argv, same }) => {
+    const outcome = async (args: string[]) => {
+      const cap = capture();
+      const code = await run(args);
+      cap.restore();
+      return { code, out: cap.out.join(''), err: cap.err.join('') };
+    };
+    const expected = await outcome(same);
+    expect(expected).toMatchObject({ code: 0, err: '' });
+    expect(expected.out).not.toBe('');
+    expect(await outcome(argv)).toEqual(expected);
+  });
+
   it('scan help scans a file called help', async () => {
     fixture('help', 'SSN 078-05-1120\n');
     const cwd = process.cwd();

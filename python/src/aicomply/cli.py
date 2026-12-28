@@ -949,38 +949,49 @@ def run(argv: list[str]) -> int:
 
 def _run_inner(argv: list[str]) -> int:
     args = _parse_args(argv)
+    command = args.command
+    files = args.files or []
+    show_help = args.help
 
-    if args.version:
-        _Utf8Stdout().write(f"{__version__}\n")
-        return 0
     # `aicomply help [command]` is `aicomply [command] --help`, but a command it
     # does not know is an error below, as there is no help for it. An argument
     # after a known command is an error too: help takes one command.
-    if args.command == "help":
-        topic = args.files[0] if args.files else None
-        args.command = None if topic == "help" else topic
-        args.help = args.command in (None, "scan")
-        if args.help and args.files and len(args.files) > 1:
+    if command == "help":
+        topic = files[0] if files else None
+        command = None if topic == "help" else topic
+        show_help = command is None or command == "scan"
+        if show_help and len(files) > 1:
             raise _UsageError(
-                f"unexpected argument '{_terminal_text(args.files[1])}' after 'help {topic}'."
+                f"unexpected argument '{_terminal_text(files[1])}' after 'help {topic}'."
                 " Try 'aicomply --help'."
             )
+        files = []
+    # Before --help and --version are answered: neither prints for a command
+    # line that names a command aicomply does not have.
+    if command is not None and command != "scan":
+        raise _UsageError(
+            f"unknown command '{_terminal_text(command)}'. Try 'aicomply --help'."
+        )
+    # Neither reads an input, so one named with them is an error, as an argument
+    # after `help scan` is, rather than left out without a word.
+    if (show_help or args.version) and files:
+        option = "--version" if args.version else "--help"
+        raise _UsageError(
+            f"unexpected argument '{_terminal_text(files[0])}' with {option}."
+            " Try 'aicomply --help'."
+        )
+    if args.version:
+        _Utf8Stdout().write(f"{__version__}\n")
+        return 0
     # Scan-scoped help: `aicomply scan --help` documents the scan command and
     # its flags rather than falling through to the generic top-level banner.
-    if args.command == "scan" and args.help:
+    if command == "scan" and show_help:
         _Utf8Stdout().write(SCAN_HELP)
         return 0
-    if args.help or args.command is None:
+    if show_help or command is None:
         _Utf8Stdout().write(HELP)
-        return 2 if (args.command is None and not args.help) else 0
-    if args.command != "scan":
-        sys.stderr.write(
-            f"aicomply: unknown command '{_terminal_text(args.command)}'."
-            " Try 'aicomply --help'.\n"
-        )
-        return 2
+        return 0 if show_help else 2
 
-    files = args.files or []
     # A file with content on stdin is a usage error before any scan; a pipe or
     # socket gets one stderr line after the report, or after the no-input error
     # when every named file is 0 bytes.

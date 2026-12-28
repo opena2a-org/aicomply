@@ -1,6 +1,6 @@
 # Commands
 
-The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a/aicomply scan --help` lists its options. `aicomply help` prints the same as `aicomply --help`, and `aicomply help scan` the same as `aicomply scan --help`. `help` takes at most one command: an unknown command, or an argument after the command, is a usage error (exit `2`).
+The CLI has one command, `scan`, which reads files or piped stdin; `npx @opena2a/aicomply scan --help` lists its options. `aicomply help` prints the same as `aicomply --help`, and `aicomply help scan` the same as `aicomply scan --help`. `help` takes at most one command: an unknown command, or an argument after the command, is a usage error (exit `2`). `--help` and `--version` hold to the same: beside an unknown command (`aicomply --help bogus`, `aicomply --version extra`) or an input of `scan` (`aicomply scan --help extra`) they print nothing and the run is a usage error (exit `2`), with a line on stderr that names the argument.
 
 ## Exit codes
 
