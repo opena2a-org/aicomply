@@ -379,6 +379,16 @@ export async function warmRegistryCache(
   return cache;
 }
 
+/** Every option of ClassificationSessionOptions: the compiler reports one that is missing. */
+const SESSION_OPTIONS: Readonly<Record<keyof ClassificationSessionOptions, true>> = {
+  baseUrl: true,
+  cacheTtlMs: true,
+  timeoutMs: true,
+  sourcePackages: true,
+  guardOptions: true,
+};
+const SESSION_OPTION_NAMES = Object.keys(SESSION_OPTIONS);
+
 /**
  * Session-scoped compliance classifier that owns the registry cache lifecycle.
  *
@@ -412,9 +422,13 @@ export class ClassificationSession {
    * fetched, and the fleet signal of each package in `options.sourcePackages`).
    * `options.guardOptions` sets the Guard daemon address for every comply() call
    * that does not pass its own. A `guardOptions` that is not an object is
-   * rejected here, before the Registry is fetched.
+   * rejected here, before the Registry is fetched, and so is a misspelled
+   * option key, such as `sourcePackage` or `gaurdOptions`: read by name, the
+   * option it stands for would be not set, and the session would list no
+   * package or use the default Guard address without a word.
    */
   static async create(options: ClassificationSessionOptions = {}): Promise<ClassificationSession> {
+    assertNoMisspelledKeys(options, SESSION_OPTION_NAMES, 'ClassificationSession.create: options');
     const { guardOptions, ...registryOptions } = options;
     assertGuardOptions(guardOptions, 'ClassificationSession.create: options.guardOptions');
     const cache = new RegistryIntelligenceCache(registryOptions);
