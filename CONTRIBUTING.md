@@ -27,6 +27,11 @@ cd python
 ../.venv/bin/python bench/measure.py
 ```
 
+The tests include `python/bench/release_walk.py`, which builds the wheel, installs it into an empty
+environment and runs what `python/README.md` documents, so they need bash, and the package index
+for the build backend. A command added to that README needs a step in the walk. To see each step,
+run `../.venv/bin/python bench/release_walk.py`.
+
 To re-run the measured accuracy of the TypeScript package, see
 [docs/accuracy.md](docs/accuracy.md). Report a vulnerability as
 [SECURITY.md](SECURITY.md) describes, not in a public issue or pull request.

@@ -155,9 +155,10 @@ two findings on each) a scan took about 3.5 s of CPU on a laptop with Python
 time is the same for the report, `--json` and `--quiet`. Text that holds none of
 the words a pattern needs (`AKIA`, `secret`, `passport` and the like) is faster
 still, because a pattern is run only when one of its words is in the file.
-`python bench/memory.py` prints these numbers for your machine. Expect a file
-many times that size to take that many times as long, and split it first if the
-memory matters.
+In a clone of the repository, `python bench/memory.py`, run from `python/`,
+prints these numbers for your machine; the installed package does not hold that
+script. Expect a file many times that size to take that many times as long, and
+split it first if the memory matters.
 
 ## Detection classes
 
