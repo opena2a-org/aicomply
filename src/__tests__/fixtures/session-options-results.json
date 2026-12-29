@@ -1,0 +1,79 @@
+{
+  "comment": "What each call resolves to, 'a session' for a ClassificationSession, or the error it rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and fetch replaced by a function that fails, so that no Registry and no Guard daemon answered. The 2.3.8 results come from a build (npm run build) of the release commit of 2.3.8, the 2.3.9 results from a build of the other commit named here, the source the 2.3.9 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.8": "549277a",
+    "2.3.9": "b2f9fc2"
+  },
+  "calls": [
+    {
+      "call": "ClassificationSession.create(null)",
+      "2.3.8": "TypeError: Cannot destructure property 'guardOptions' of 'options' as it is null.",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got null"
+    },
+    {
+      "call": "ClassificationSession.create('x')",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got string"
+    },
+    {
+      "call": "ClassificationSession.create(5)",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got number"
+    },
+    {
+      "call": "ClassificationSession.create([])",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got array"
+    },
+    {
+      "call": "ClassificationSession.create([{ name: 'a', type: 'mcp_server' }])",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got array"
+    },
+    {
+      "call": "ClassificationSession.create(false)",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got boolean"
+    },
+    {
+      "call": "ClassificationSession.create(new Map([['baseUrl', 'http://x']]))",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got Map"
+    },
+    {
+      "call": "ClassificationSession.create(Promise.resolve({ baseUrl: 'http://x' }))",
+      "2.3.8": "a session",
+      "2.3.9": "TypeError: ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got Promise (await it first)"
+    },
+    {
+      "call": "ClassificationSession.create()",
+      "2.3.8": "a session",
+      "2.3.9": "a session"
+    },
+    {
+      "call": "ClassificationSession.create(undefined)",
+      "2.3.8": "a session",
+      "2.3.9": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({})",
+      "2.3.8": "a session",
+      "2.3.9": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ sourcePackages: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.8": "a session",
+      "2.3.9": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ guardOptions: { baseUrl: 'http://x' } })",
+      "2.3.8": "a session",
+      "2.3.9": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ sourcePackage: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'sourcePackage'; did you mean 'sourcePackages'?",
+      "2.3.9": "TypeError: ClassificationSession.create: options has no option 'sourcePackage'; did you mean 'sourcePackages'?"
+    }
+  ]
+}

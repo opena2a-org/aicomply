@@ -196,7 +196,8 @@ export interface ComplyOptions {
  * Options for `ClassificationSession.create()`: the Registry cache settings
  * plus the Guard daemon settings every `session.comply()` call uses unless
  * the call passes its own `guardOptions`. A misspelled key, such as
- * `sourcePackage`, is rejected with a TypeError.
+ * `sourcePackage`, is rejected with a TypeError, and so is a value that is not
+ * an options object, such as null, a string or an array.
  */
 export interface ClassificationSessionOptions extends RegistryCacheOptions {
   guardOptions?: NanoMindAdapterOptions;
