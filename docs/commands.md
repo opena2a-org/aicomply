@@ -53,6 +53,12 @@ $ aicomply scan clean.txt /nonexistent.txt card.txt
 Verdict: VIOLATION  ·  1 finding across 2 inputs; 1 input could not be read. Block, redact, or log before this content reaches an LLM.
 ```
 
+A directory is not scanned, so its reason says what to scan in its place. When it holds
+a `.txt` file the reason ends `name the files in it: aicomply scan docs/*.txt`; when it
+holds only other files, it ends `name the files in it: aicomply scan docs/*`. When
+neither matches a file, as in a directory that is empty, that holds only directories or
+names that start with a dot, or that cannot be listed, it ends `name each file to scan`.
+
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
 came before the first byte or after many. Reading a directory is such an error, so
