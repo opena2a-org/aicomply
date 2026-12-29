@@ -673,7 +673,7 @@ describe('aicomply CLI', () => {
 
     // The printed glob, expanded by a shell, names the file in the directory,
     // and scanning it exits 0.
-    const files = execFileSync('/bin/sh', ['-c', `printf '%s\\n' ${filesGlob(d)}`], { encoding: 'utf8' })
+    const files = execFileSync('/bin/sh', ['-c', `printf '%s\\n' ${filesGlob(d, '*.txt')}`], { encoding: 'utf8' })
       .split('\n')
       .filter(Boolean);
     expect(files).toEqual([join(d, 'clean.txt')]);
@@ -683,11 +683,104 @@ describe('aicomply CLI', () => {
     expect(code).toBe(0);
   });
 
+  // The command named *.txt whatever the directory held, so with no .txt file
+  // in it the command failed with "check the path". The Python CLI tests check
+  // the same directories.
+  describe('the command for a directory names files that are in it', () => {
+    const TEXT = 'The weather is nice today.';
+
+    /** A new directory of these files, and of a directory for each name that ends with /. */
+    function holding(...names: string[]): string {
+      const d = mkdtempSync(join(dir, 'holding-'));
+      for (const name of names) {
+        if (name.endsWith('/')) mkdirSync(join(d, name));
+        else writeFileSync(join(d, name), TEXT);
+      }
+      return d;
+    }
+
+    async function scan(...args: string[]): Promise<{ code: number; out: string; err: string }> {
+      const cap = capture();
+      const code = await run(['scan', ...args]);
+      cap.restore();
+      return { code, out: cap.out.join(''), err: cap.err.join('') };
+    }
+
+    it.each([
+      ['a file of another extension', ['a.md'], '*', ['a.md']],
+      ['files of several extensions', ['a.md', 'b.log', 'README'], '*', ['README', 'a.md', 'b.log']],
+      ['a .txt file among others', ['a.md', 'b.txt'], '*.txt', ['b.txt']],
+      ['a directory called x.txt', ['a.md', 'x.txt/'], '*', ['a.md', 'x.txt']],
+      ['a .txt name that starts with a dot', ['.b.txt', 'a.md'], '*', ['a.md']],
+    ])('with %s', async (_title, names, pattern, matched) => {
+      const d = holding(...names);
+      const { code, out, err } = await scan(d);
+      expect({ code, out, err }).toEqual({
+        code: 2,
+        out: '',
+        err:
+          `aicomply: '${d}' is a directory, and directories are not scanned. Name the files in it:\n` +
+          `  aicomply scan ${d}/${pattern}\n`,
+      });
+      // The printed command, expanded by a shell, scans the files.
+      const words = (err.split('\n')[1] as string).trim().replace(/^aicomply scan /, '');
+      const files = execFileSync('/bin/sh', ['-c', `printf '%s\\n' ${words}`], { encoding: 'utf8' })
+        .split('\n')
+        .filter(Boolean);
+      expect(files.sort()).toEqual(matched.map((name) => join(d, name)).sort());
+      const followed = await scan(...files);
+      expect(followed.code).toBe(names.includes('x.txt/') ? 2 : 0);
+      expect(followed.out).toContain(`  CLEAN      ${files.find((f) => !f.endsWith('x.txt'))}   `);
+    });
+
+    it.each([
+      ['nothing', []],
+      ['only a directory', ['sub/']],
+      ['only a name that starts with a dot', ['.env']],
+    ])('and with %s in it no command is printed', async (_title, names) => {
+      const d = holding(...names);
+      expect(await scan(d)).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: '${d}' is a directory, and directories are not scanned. Name each file to scan.\n`,
+      });
+      const clean = fixture('beside-a-directory.txt', TEXT);
+      const reason = 'a directory, and directories are not scanned; name each file to scan';
+      const report = await scan(clean, d);
+      expect(report.code).toBe(2);
+      expect(report.out).toContain(`  UNREADABLE ${d}   ${reason}\n`);
+      expect(JSON.parse((await scan(clean, d, '--json')).out)[1]).toMatchObject({ source: d, error: reason });
+    });
+
+    const linkIt = process.platform === 'win32' ? it.skip : it;
+    linkIt('counts a link to a file as a file, and a broken one or one to a directory as none', async () => {
+      const d = holding('sub/');
+      fs.symlinkSync('missing', join(d, 'broken.txt'));
+      fs.symlinkSync('sub', join(d, 'linked.txt'));
+      expect((await scan(d)).err).toContain('Name each file to scan.');
+      fs.symlinkSync(join(holding('a.md'), 'a.md'), join(d, 'file.md'));
+      expect((await scan(d)).err).toContain(`  aicomply scan ${d}/*\n`);
+    });
+
+    unreadableIt('prints no command for a directory it may not list', async () => {
+      const d = holding('a.txt');
+      chmodSync(d, 0o000);
+      try {
+        expect((await scan(d)).err).toBe(
+          `aicomply: '${d}' is a directory, and directories are not scanned. Name each file to scan.\n`,
+        );
+      } finally {
+        chmodSync(d, 0o755);
+      }
+    });
+  });
+
   // The read's own EISDIR names the directory, so the message does not rest on
   // the stat that follows it.
   it('says a directory is a directory when the read fails with EISDIR and the stat fails', async () => {
     const d = join(dir, 'eisdir');
     mkdirSync(d);
+    writeFileSync(join(d, 'clean.txt'), 'nothing sensitive here\n');
     const stat = jest.spyOn(fs, 'statSync').mockImplementation(() => {
       throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     });
@@ -744,6 +837,7 @@ describe('aicomply CLI', () => {
       const missing = join(dir, 'batch-missing.txt');
       const d = join(dir, 'batch-dir');
       mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, 'clean.txt'), 'nothing sensitive here\n');
       const cap = capture();
       const code = await run(['scan', clean, missing, d]);
       cap.restore();
@@ -836,14 +930,19 @@ describe('aicomply CLI', () => {
     const CONTROL_NAME = TERMINAL_GOLDEN.runs[0].name;
     const RAW = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
 
-    /** Runs the CLI in a new directory that holds ok.txt and `name` in `state`. */
+    /**
+     * Runs the CLI in a new directory that holds ok.txt and `name` in `state`.
+     * A directory holds a .txt file, so the command printed for it names *.txt.
+     */
     async function runWith(name: string, state: string, args: string[]) {
       const cwd = process.cwd();
       const work = mkdtempSync(join(dir, 'names-'));
       writeFileSync(join(work, 'ok.txt'), 'nothing sensitive here\n');
       const content = { clean: 'nothing here\n', flagged: 'SSN 078-05-1120\n', binary: 'a\u0000b\n', empty: '' }[state];
-      if (state === 'directory') mkdirSync(join(work, name));
-      else if (content !== undefined) writeFileSync(join(work, name), content);
+      if (state === 'directory') {
+        mkdirSync(join(work, name));
+        writeFileSync(join(work, name, 'in.txt'), 'nothing here\n');
+      } else if (content !== undefined) writeFileSync(join(work, name), content);
       const cap = capture();
       process.chdir(work);
       try {
@@ -1161,12 +1260,14 @@ describe('aicomply CLI', () => {
     ];
     for (const [name, read] of cases) {
       // set -f stops the shell expanding the glob, so it prints the word itself.
-      const word = execFileSync('/bin/sh', ['-c', `set -f; printf '%s\\n' ${filesGlob(name)}`], {
+      const word = execFileSync('/bin/sh', ['-c', `set -f; printf '%s\\n' ${filesGlob(name, '*.txt')}`], {
         encoding: 'utf8',
       });
       expect({ name, word }).toEqual({ name, word: `${read}/*.txt\n` });
     }
-    expect(filesGlob('/')).toBe('/*.txt');
+    expect(filesGlob('/', '*.txt')).toBe('/*.txt');
+    expect(filesGlob('/', '*')).toBe('/*');
+    expect(filesGlob('two words/', '*')).toBe("'two words'/*");
   });
 
   // `--` ends the options (POSIX utility syntax guideline 10), so a file whose

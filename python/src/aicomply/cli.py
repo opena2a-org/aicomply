@@ -417,17 +417,41 @@ class _Source:
     binary: bool = False
 
 
-def _files_glob(directory: str) -> str:
-    """The glob the help uses (``src/*.txt``) for the files in ``directory``.
+def _file_pattern(directory: str) -> str | None:
+    """The pattern that matches a file in ``directory``.
+
+    ``*.txt``, as in the help's example, when a file there has such a name,
+    ``*`` when only other files are there. None when neither matches a file, as
+    in a directory that is empty or holds only directories or names that start
+    with a dot, which a shell leaves out of both, and when the directory cannot
+    be listed. The TS CLI's ``filePattern()`` returns the same.
+    """
+    pattern = None
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if entry.name.startswith(".") or not os.path.isfile(entry.path):
+                    continue
+                if entry.name.endswith(".txt"):
+                    return "*.txt"
+                pattern = "*"
+    except OSError:
+        return None
+    return pattern
+
+
+def _files_glob(directory: str, pattern: str) -> str:
+    """The glob ``pattern`` for the files in ``directory``, as in the help's
+    ``src/*.txt``.
 
     Written as one POSIX shell word: trailing slashes dropped, ``./`` put before
     a name that starts with -, and the name quoted by ``shlex.quote``.
     """
     trimmed = directory.rstrip("/")
     if not trimmed:
-        return "/*.txt"
+        return f"/{pattern}"
     name = f"./{trimmed}" if trimmed.startswith("-") else trimmed
-    return f"{shlex.quote(name)}/*.txt"
+    return f"{shlex.quote(name)}/{pattern}"
 
 
 def _unreadable_file(f: str, err: OSError) -> _Source:
@@ -440,13 +464,21 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     # Linux and macOS; isdir covers a directory whose open raises another
     # error, as on Windows, where it is a PermissionError.
     if isinstance(err, IsADirectoryError) or os.path.isdir(f):
-        glob = _files_glob(f)
-        unreadable = _Unreadable(
-            reason="a directory, and directories are not scanned;"
-            f" name the files in it: aicomply scan {glob}",
-            message=f"'{shown}' is a directory, and directories are not scanned."
-            f" Name the files in it:\n  aicomply scan {_terminal_text(glob)}",
-        )
+        pattern = _file_pattern(f)
+        if pattern is None:
+            unreadable = _Unreadable(
+                reason="a directory, and directories are not scanned; name each file to scan",
+                message=f"'{shown}' is a directory, and directories are not scanned."
+                " Name each file to scan.",
+            )
+        else:
+            glob = _files_glob(f, pattern)
+            unreadable = _Unreadable(
+                reason="a directory, and directories are not scanned;"
+                f" name the files in it: aicomply scan {glob}",
+                message=f"'{shown}' is a directory, and directories are not scanned."
+                f" Name the files in it:\n  aicomply scan {_terminal_text(glob)}",
+            )
     # PermissionError covers EACCES and EPERM, the two codes the TS CLI checks.
     elif isinstance(err, PermissionError):
         unreadable = _Unreadable(
