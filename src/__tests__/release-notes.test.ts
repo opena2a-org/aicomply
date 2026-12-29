@@ -17,6 +17,8 @@
  * The 2.3.5 notes give the commands with an argument beside --help or --version,
  * which 2.3.4 leaves out, as recorded in
  * fixtures/help-version-argument-results.json.
+ * The 2.3.6 notes give the comply() calls with no content, which 2.3.5 calls
+ * CLEAN, as recorded in fixtures/missing-content-results.json.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -26,7 +28,7 @@ import { run } from '../cli';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -56,6 +58,10 @@ const helpVersionArguments = JSON.parse(
   commits: Record<'2.3.4' | '2.3.5', string>;
   commands: Array<Record<'command' | '2.3.4' | '2.3.5', string>>;
 };
+
+const missingContent = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'missing-content-results.json'), 'utf8'),
+) as { commit: string; calls: Array<Record<'call' | '2.3.5' | '2.3.6', string>> };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -257,11 +263,45 @@ describe('the 2.3.5 release notes', () => {
   });
 });
 
+describe('the 2.3.6 release notes', () => {
+  it('say before the first section what changes, from which commit, and which verdicts stay', () => {
+    const intro = flat(notes('2.3.6').slice(0, notes('2.3.6').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`comply()` with an options object that has no `content` rejects with a `TypeError`, where 2.3.5 returns `CLEAN`',
+    );
+    expect(intro).toContain('The verdict of a call whose `content` is a string does not change');
+    expect(intro).toContain('(./2.3.5.md)');
+    expect(intro).toContain(`\`${missingContent.commit}\``);
+  });
+
+  it('give each call the result recorded for each version', () => {
+    expect(rows(section('2.3.6', '`comply()` refuses an options object with no `content`'))).toEqual(
+      missingContent.calls.map(({ call, ...results }) => ({ Call: call, ...results })),
+    );
+  });
+
+  it('show calls that turn from CLEAN to a TypeError, and ones that stay as they are', () => {
+    const { calls: recorded } = missingContent;
+    const turned = recorded.filter((c) => c['2.3.5'] !== c['2.3.6']);
+    expect(turned.map((c) => c.call)).toEqual(
+      expect.arrayContaining(['comply({})', "comply({ contents: 'SSN: 123-45-6789' })"]),
+    );
+    for (const c of turned) {
+      expect(c['2.3.5']).toBe('CLEAN');
+      expect(c['2.3.6']).toBe('TypeError: comply: options.content must be a string (got undefined)');
+    }
+    const same = recorded.filter((c) => c['2.3.5'] === c['2.3.6']);
+    expect(same.map((c) => c.call)).toEqual(
+      expect.arrayContaining(["comply('')", "comply({ content: '' })", "comply({ content: 'SSN: 123-45-6789' })"]),
+    );
+  });
+});
+
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.5, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5'];
+  it('are there for each release from 2.3.0 to 2.3.6, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
