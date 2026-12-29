@@ -1,0 +1,79 @@
+{
+  "comment": "What each call resolves to, 'a cache' for a RegistryIntelligenceCache, or the error it rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and fetch replaced by a function that fails, so that no Registry answered. The 2.3.9 results come from a build (npm run build) of the release commit of 2.3.9, the 2.3.10 results from a build of the other commit named here, the source the 2.3.10 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.9": "4c727d2",
+    "2.3.10": "db26026"
+  },
+  "calls": [
+    {
+      "call": "warmRegistryCache(null)",
+      "2.3.9": "TypeError: Cannot read properties of null (reading 'baseUrl')",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got null"
+    },
+    {
+      "call": "warmRegistryCache('x')",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got string"
+    },
+    {
+      "call": "warmRegistryCache(5)",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got number"
+    },
+    {
+      "call": "warmRegistryCache([])",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got array"
+    },
+    {
+      "call": "warmRegistryCache([{ name: 'a', type: 'mcp_server' }])",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got array"
+    },
+    {
+      "call": "warmRegistryCache(false)",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got boolean"
+    },
+    {
+      "call": "warmRegistryCache(new Map([['baseUrl', 'http://x']]))",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got Map"
+    },
+    {
+      "call": "warmRegistryCache(Promise.resolve({ baseUrl: 'http://x' }))",
+      "2.3.9": "a cache",
+      "2.3.10": "TypeError: warmRegistryCache: options must be an object like { sourcePackages: [{ name, type }] }, got Promise (await it first)"
+    },
+    {
+      "call": "warmRegistryCache()",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    },
+    {
+      "call": "warmRegistryCache(undefined)",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    },
+    {
+      "call": "warmRegistryCache({})",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    },
+    {
+      "call": "warmRegistryCache({ baseUrl: 'http://x' })",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    },
+    {
+      "call": "warmRegistryCache({ sourcePackages: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    },
+    {
+      "call": "warmRegistryCache({ sourcePackage: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.9": "a cache",
+      "2.3.10": "a cache"
+    }
+  ]
+}

@@ -309,8 +309,8 @@ function toComplyOptions(options: ComplyOptions | string): ComplyOptions {
  * own properties (a Map, a Set, a Date, a RegExp, an Error, an arguments
  * object, an iterator) are objects, but none of them carries an option: read
  * as options, one passed to comply() has no `content` to classify, and one
- * passed to ClassificationSession.create() sets nothing. A class instance with
- * the options as properties is an options object.
+ * passed to ClassificationSession.create() or warmRegistryCache() sets nothing.
+ * A class instance with the options as properties is an options object.
  */
 function notAnOptionsObject(value: unknown): string | undefined {
   if (value === null) return 'null';
@@ -346,6 +346,18 @@ function builtInTag(value: object): string {
 }
 
 /**
+ * Reject a value that is not an options object where the options of the
+ * Registry cache are taken. `caller` is the function that was given it.
+ */
+function assertRegistryOptionsObject(value: unknown, caller: string): void {
+  const got = notAnOptionsObject(value);
+  if (got === undefined) return;
+  throw new TypeError(
+    `${caller}: options must be an object like { sourcePackages: [{ name, type }] }, got ${got}`,
+  );
+}
+
+/**
  * Reject an options.policyPack that is not the name of a built-in pack. It
  * used to be ignored: any value, a pack object included, applied the default
  * pack and replaced a pack passed on the second argument.
@@ -368,6 +380,13 @@ function assertPolicyPackName(value: unknown): void {
  * per request handler). For long-lived processes with multiple comply() calls,
  * prefer ClassificationSession which owns the full lifecycle.
  *
+ * `options` is an options object or left out. As with
+ * ClassificationSession.create(), null, a string, a number, an array and the
+ * other values comply() does not take for an options object are rejected with a
+ * TypeError before the Registry is fetched: read by name, they set no option,
+ * and the cache would list no package and use the default Registry address
+ * without a word.
+ *
  * @example
  * const cache = await warmRegistryCache({ baseUrl: 'https://api.oa2a.org' });
  * const result = await comply({ content, sourcePackage: 'my-agent', registryCache: cache });
@@ -375,6 +394,7 @@ function assertPolicyPackName(value: unknown): void {
 export async function warmRegistryCache(
   options?: RegistryCacheOptions,
 ): Promise<RegistryIntelligenceCache> {
+  if (options !== undefined) assertRegistryOptionsObject(options, 'warmRegistryCache');
   const cache = new RegistryIntelligenceCache(options);
   await cache.warm();
   return cache;
@@ -432,12 +452,7 @@ export class ClassificationSession {
    * options object are rejected with a TypeError.
    */
   static async create(options: ClassificationSessionOptions = {}): Promise<ClassificationSession> {
-    const got = notAnOptionsObject(options);
-    if (got !== undefined) {
-      throw new TypeError(
-        `ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got ${got}`,
-      );
-    }
+    assertRegistryOptionsObject(options, 'ClassificationSession.create');
     assertNoMisspelledKeys(options, SESSION_OPTION_NAMES, 'ClassificationSession.create: options');
     const { guardOptions, ...registryOptions } = options;
     assertGuardOptions(guardOptions, 'ClassificationSession.create: options.guardOptions');
