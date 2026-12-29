@@ -34,9 +34,11 @@
  * error, as recorded in fixtures/session-options-results.json.
  * The 2.3.10 notes give the warmRegistryCache() calls with such a value, which
  * 2.3.9 answers with a cache or an internal error, as recorded in
- * fixtures/warm-options-results.json. 2.3.10 is not released: its notes are held
- * to this tree as well, so a change that gives a recorded call or input another
- * result fails here until the notes of the next version give it.
+ * fixtures/warm-options-results.json, and the commands with --json or --quiet
+ * and no command, which 2.3.9 answers with the help on stdout, as recorded in
+ * fixtures/no-command-results.json. 2.3.10 is not released: its notes are held to
+ * this tree as well, so a change that gives a recorded call, input or command
+ * another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -113,6 +115,13 @@ const sessionOptions = JSON.parse(
 const warmOptions = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'warm-options-results.json'), 'utf8'),
 ) as { commits: Record<'2.3.9' | '2.3.10', string>; calls: Array<Record<'call' | '2.3.9' | '2.3.10', string>> };
+
+const noCommand = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'no-command-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.9' | '2.3.10', string>;
+  commands: Array<Record<'command' | '2.3.9' | '2.3.10', string>>;
+};
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -640,6 +649,8 @@ describe('the 2.3.9 release notes', () => {
 describe('the 2.3.10 release notes', () => {
   const { calls: warmCalls, commits } = warmOptions;
   const heading = '`warmRegistryCache()` rejects a value that is not an options object';
+  const { commands } = noCommand;
+  const commandHeading = '`--json` and `--quiet` with no command are a usage error on stderr';
 
   it('say before the first section what changes, from which commits, and what stays', () => {
     const intro = flat(notes('2.3.10').slice(0, notes('2.3.10').indexOf('\n## ')));
@@ -677,11 +688,60 @@ describe('the 2.3.10 release notes', () => {
     expect(stays).toContain('`new RegistryIntelligenceCache()` does not check the value it is given as options');
   });
 
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.10').slice(0, notes('2.3.10').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`--json` or `--quiet` with no command is a usage error with a line on stderr and nothing on stdout, where 2.3.9 prints the help on stdout and nothing on stderr',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.9.md)');
+    for (const commit of Object.values(noCommand.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.10', commandHeading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the command of the release walk, turned from the help to a usage error, and ones that stay as they are', () => {
+    const turned = commands.filter((c) => c['2.3.9'] !== c['2.3.10']);
+    expect(turned.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply --json', 'aicomply --quiet', 'aicomply -q', 'aicomply --json --quiet']),
+    );
+    for (const c of turned) {
+      expect(c['2.3.9']).toBe('the general help, exit 2');
+      expect(c['2.3.10']).toMatch(/^no command given with --(json|quiet).*; the one command is scan, as in 'aicomply scan --(json|quiet)', exit 2$/);
+    }
+    const same = commands.filter((c) => c['2.3.9'] === c['2.3.10']);
+    expect(same.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply', 'aicomply --help', 'aicomply --json --help', 'aicomply --json --version']),
+    );
+    expect(turned.length + same.length).toBe(commands.length);
+  });
+
+  it('give the whole line of the usage error, as the CLI writes it', () => {
+    const line = "aicomply: no command given with --json; the one command is scan, as in 'aicomply scan --json'. Try 'aicomply --help'.";
+    expect(section('2.3.10', commandHeading)).toContain(`\`${line}\``);
+    expect(flat(read('docs', 'commands.md'))).toContain(`\`${line}\``);
+  });
+
+  // The 2.3.5 notes and these take the commands both list from two releases: none changed between them.
+  it('give 2.3.9 the results the 2.3.5 notes give 2.3.5, for the commands both list', () => {
+    const before = new Map(helpVersionArguments.commands.map((c) => [c.command, c['2.3.5']]));
+    const both = commands.filter((c) => before.has(c.command));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.9'])).toEqual([]);
+  });
+
   // A released version keeps its notes: what changes after its release is not written into them.
   it('leave the 2.3.9 notes without the change that 2.3.9 does not have', () => {
     expect(commits['2.3.9']).toBe('4c727d2');
     expect(flat(notes('2.3.9'))).not.toMatch(/warmRegistryCache: options must be/);
     expect(flat(notes('2.3.9'))).toContain('`warmRegistryCache()` and `new RegistryIntelligenceCache()` do not check the value');
+    expect(flat(notes('2.3.9'))).not.toMatch(/no command/);
+    expect(flat(notes('2.3.9'))).toContain('`aicomply scan` and the other commands give the output and exit code of 2.3.8.');
   });
 });
 
@@ -703,6 +763,44 @@ describe('this tree, which the newest release notes describe', () => {
     const given: Array<[string, string]> = [];
     for (const c of warmOptions.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(warmOptions.calls.map((c) => [c.call, c['2.3.10']]));
+  });
+
+  it('gives each command of the 2.3.10 notes the result they give 2.3.10', async () => {
+    const outcome = async (argv: string[]): Promise<{ code: number; out: string; err: string }> => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const record = (chunks: string[]) => (chunk: unknown) => chunks.push(String(chunk)) > 0;
+      const outSpy = jest.spyOn(process.stdout, 'write').mockImplementation(record(out));
+      const errSpy = jest.spyOn(process.stderr, 'write').mockImplementation(record(err));
+      try {
+        return { code: await run(argv), out: out.join(''), err: err.join('') };
+      } finally {
+        outSpy.mockRestore();
+        errSpy.mockRestore();
+      }
+    };
+    // What a command with nothing on stderr printed, by the command that prints it alone.
+    const named = new Map<string, string>();
+    for (const [name, argv] of [
+      ['the general help', ['--help']],
+      ['the help of scan', ['scan', '--help']],
+      ['the version', ['--version']],
+    ] as Array<[string, string[]]>) {
+      const { code, out, err } = await outcome(argv);
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect(out).not.toBe('');
+      named.set(out, name);
+    }
+    expect(named.size).toBe(3);
+    const given: Array<[string, string]> = [];
+    for (const { command } of noCommand.commands) {
+      const { code, out, err } = await outcome(command.split(' ').slice(1));
+      const line = /^aicomply: (.+)\. Try 'aicomply --help'\.\n$/.exec(err)?.[1];
+      // One of the two streams carries the result, and the other nothing.
+      const printed = err === '' ? named.get(out) : out === '' ? line : undefined;
+      given.push([command, `${printed ?? JSON.stringify({ out, err })}, exit ${code}`]);
+    }
+    expect(given).toEqual(noCommand.commands.map((c) => [c.command, c['2.3.10']]));
   });
 
   it('gives each call of the 2.3.9 notes the result they give 2.3.9: 2.3.10 changes none of them', async () => {

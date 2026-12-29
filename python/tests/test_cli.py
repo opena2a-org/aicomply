@@ -191,6 +191,39 @@ def test_no_command_prints_help_exit_2(capsys):
     assert "USAGE" in capsys.readouterr().out
 
 
+# ``aicomply --json`` printed the help on stdout and exited 2 with nothing on
+# stderr: a script got neither JSON nor a message (mirror of the TS CLI tests).
+@pytest.mark.parametrize(
+    ("argv", "given", "example"),
+    [
+        (["--json"], "--json", "--json"),
+        (["--quiet"], "--quiet", "--quiet"),
+        (["-q"], "--quiet", "--quiet"),
+        (["--json", "--quiet"], "--json and --quiet", "--json"),
+        (["-q", "--json"], "--json and --quiet", "--json"),
+        (["--json", "--"], "--json", "--json"),
+    ],
+)
+def test_an_output_option_with_no_command_exits_2_and_says_so(capsys, argv, given, example):
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: no command given with {given}; the one command is scan,"
+        f" as in 'aicomply scan {example}'. Try 'aicomply --help'.\n",
+    )
+
+
+# No option asks for another output there, so the help is still the answer.
+@pytest.mark.parametrize("argv", [[], ["--"]])
+def test_no_command_and_no_output_option_still_prints_the_help(capsys, argv):
+    assert run(["--help"]) == 0
+    the_help = capsys.readouterr().out
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (the_help, "")
+
+
 def test_unknown_command_exit_2(capsys):
     assert run(["frobnicate"]) == 2
     assert "unknown command" in capsys.readouterr().err

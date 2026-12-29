@@ -363,6 +363,41 @@ describe('aicomply CLI', () => {
     expect(code).toBe(2);
   });
 
+  // `aicomply --json` printed the help on stdout and exited 2 with nothing on
+  // stderr: a script got neither JSON nor a message.
+  it.each([
+    { argv: ['--json'], given: '--json', example: '--json' },
+    { argv: ['--quiet'], given: '--quiet', example: '--quiet' },
+    { argv: ['-q'], given: '--quiet', example: '--quiet' },
+    { argv: ['--json', '--quiet'], given: '--json and --quiet', example: '--json' },
+    { argv: ['-q', '--json'], given: '--json and --quiet', example: '--json' },
+    { argv: ['--json', '--'], given: '--json', example: '--json' },
+  ])('$argv with no command exits 2 with one line on stderr and nothing on stdout', async ({ argv, given, example }) => {
+    const cap = capture();
+    const code = await run(argv);
+    cap.restore();
+    expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+      code: 2,
+      out: '',
+      err:
+        `aicomply: no command given with ${given}; the one command is scan, ` +
+        `as in 'aicomply scan ${example}'. Try 'aicomply --help'.\n`,
+    });
+  });
+
+  // No option asks for another output there, so the help is still the answer.
+  it.each([{ argv: [] }, { argv: ['--'] }])('$argv still prints the help and exits 2', async ({ argv }) => {
+    const outcome = async (args: string[]) => {
+      const cap = capture();
+      const code = await run(args);
+      cap.restore();
+      return { code, out: cap.out.join(''), err: cap.err.join('') };
+    };
+    const help = await outcome(['--help']);
+    expect(help.out).not.toBe('');
+    expect(await outcome(argv)).toEqual({ ...help, code: 2 });
+  });
+
   it('unknown command exits 2 with guidance', async () => {
     const cap = capture();
     const code = await run(['frobnicate']);

@@ -1234,6 +1234,16 @@ async function runInner(argv: string[]): Promise<number> {
     process.stdout.write(SCAN_HELP);
     return 0;
   }
+  // --json and --quiet ask for the output of a command, so one of them with no
+  // command is a usage error: a line on stderr and nothing on stdout, where
+  // the help would reach a script as neither JSON nor a verdict.
+  if (args.command === undefined && !args.help && (args.json || args.quiet)) {
+    const given = [...(args.json ? ['--json'] : []), ...(args.quiet ? ['--quiet'] : [])];
+    throw new UsageError(
+      `no command given with ${given.join(' and ')}; the one command is scan, ` +
+        `as in 'aicomply scan ${given[0]}'. Try 'aicomply --help'.`,
+    );
+  }
   if (args.help || args.command === undefined) {
     process.stdout.write(HELP);
     return args.help ? 0 : 2;

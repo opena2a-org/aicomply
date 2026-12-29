@@ -988,6 +988,18 @@ def _run_inner(argv: list[str]) -> int:
     if command == "scan" and show_help:
         _Utf8Stdout().write(SCAN_HELP)
         return 0
+    # --json and --quiet ask for the output of a command, so one of them with no
+    # command is a usage error: a line on stderr and nothing on stdout, where
+    # the help would reach a script as neither JSON nor a verdict.
+    if command is None and not show_help and (args.json or args.quiet):
+        given = [
+            *(["--json"] if args.json else []),
+            *(["--quiet"] if args.quiet else []),
+        ]
+        raise _UsageError(
+            f"no command given with {' and '.join(given)}; the one command is scan,"
+            f" as in 'aicomply scan {given[0]}'. Try 'aicomply --help'."
+        )
     if show_help or command is None:
         _Utf8Stdout().write(HELP)
         return 0 if show_help else 2

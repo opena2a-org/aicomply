@@ -1,0 +1,79 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-29 under Node.js v26.13.1 with an empty stdin. 'the general help' is the output of aicomply --help of that version on stdout with nothing on stderr, 'the help of scan' that of aicomply scan --help, 'the version' that of aicomply --version. Any other result is the one line on stderr, without 'aicomply: ' at its start and \". Try 'aicomply --help'.\" at its end, with nothing on stdout. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.9 is its release commit, 2.3.10 the source the 2.3.10 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.9": "4c727d2",
+    "2.3.10": "cbf443e"
+  },
+  "commands": [
+    {
+      "command": "aicomply --json",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "no command given with --json; the one command is scan, as in 'aicomply scan --json', exit 2"
+    },
+    {
+      "command": "aicomply --quiet",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "no command given with --quiet; the one command is scan, as in 'aicomply scan --quiet', exit 2"
+    },
+    {
+      "command": "aicomply -q",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "no command given with --quiet; the one command is scan, as in 'aicomply scan --quiet', exit 2"
+    },
+    {
+      "command": "aicomply --json --quiet",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "no command given with --json and --quiet; the one command is scan, as in 'aicomply scan --json', exit 2"
+    },
+    {
+      "command": "aicomply -q --json",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "no command given with --json and --quiet; the one command is scan, as in 'aicomply scan --json', exit 2"
+    },
+    {
+      "command": "aicomply",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "the general help, exit 2"
+    },
+    {
+      "command": "aicomply --",
+      "2.3.9": "the general help, exit 2",
+      "2.3.10": "the general help, exit 2"
+    },
+    {
+      "command": "aicomply --help",
+      "2.3.9": "the general help, exit 0",
+      "2.3.10": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply --json --help",
+      "2.3.9": "the general help, exit 0",
+      "2.3.10": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply help --json",
+      "2.3.9": "the general help, exit 0",
+      "2.3.10": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply --json --version",
+      "2.3.9": "the version, exit 0",
+      "2.3.10": "the version, exit 0"
+    },
+    {
+      "command": "aicomply --json scan --help",
+      "2.3.9": "the help of scan, exit 0",
+      "2.3.10": "the help of scan, exit 0"
+    },
+    {
+      "command": "aicomply --json bogus",
+      "2.3.9": "unknown command 'bogus', exit 2",
+      "2.3.10": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply -- --json",
+      "2.3.9": "unknown command '--json', exit 2",
+      "2.3.10": "unknown command '--json', exit 2"
+    }
+  ]
+}
