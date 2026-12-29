@@ -229,6 +229,73 @@ def test_unknown_command_exit_2(capsys):
     assert "unknown command" in capsys.readouterr().err
 
 
+# ``aicomply clean.txt`` and ``aicomply --json -`` named the input as an unknown
+# command and did not say that scan was the command left out (mirror of the TS
+# CLI tests).
+@pytest.fixture
+def no_scan_dir(tmp_path, monkeypatch):
+    for name in ["clean.txt", "-notes.txt", "my notes.txt"]:
+        (tmp_path / name).write_text("hello\n")
+    (tmp_path / "reports").mkdir()
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("argv", "word", "example"),
+    [
+        (["clean.txt"], "clean.txt", "aicomply scan clean.txt"),
+        (["--json", "clean.txt"], "clean.txt", "aicomply scan clean.txt"),
+        (["clean.txt", "other.txt", "-q"], "clean.txt", "aicomply scan clean.txt"),
+        (["./clean.txt"], "./clean.txt", "aicomply scan ./clean.txt"),
+        (["clean.txt", "--help"], "clean.txt", "aicomply scan clean.txt"),
+        (["-"], "-", "aicomply scan -"),
+        (["--json", "-"], "-", "aicomply scan -"),
+        (["--", "-"], "-", "aicomply scan -"),
+        # After --, where a name that starts with - is an input.
+        (["--", "-notes.txt"], "-notes.txt", "aicomply scan -- -notes.txt"),
+        # A shell would read this name as two words, so the line does not print it as one.
+        (["my notes.txt"], "my notes.txt", "aicomply scan <file>"),
+    ],
+)
+def test_an_input_in_the_place_of_the_command_names_scan(no_scan_dir, capsys, argv, word, example):
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: unknown command '{word}'; the one command is scan,"
+        f" as in '{example}'. Try 'aicomply --help'.\n",
+    )
+
+
+# No input there: a word that names no file, a directory, which scan does not
+# read, and the topic of help, which was not given to be scanned.
+@pytest.mark.parametrize(
+    ("argv", "word"),
+    [
+        (["missing.txt"], "missing.txt"),
+        (["frobnicate"], "frobnicate"),
+        (["reports"], "reports"),
+        (["help", "clean.txt"], "clean.txt"),
+        (["help", "-"], "-"),
+        (["a\0b"], "a\\u0000b"),
+    ],
+)
+def test_a_word_that_is_no_input_is_still_an_unknown_command(no_scan_dir, capsys, argv, word):
+    assert run(argv) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: unknown command '{word}'. Try 'aicomply --help'.\n",
+    )
+
+
+def test_scan_added_as_the_line_says_scans_the_input(no_scan_dir, capsys):
+    assert run(["scan", "--json", "clean.txt"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [(p["source"], p["verdict"]) for p in payload] == [("clean.txt", "CLEAN")]
+
+
 def test_unknown_option_exit_2(capsys):
     assert run(["scan", "--bogus"]) == 2
     assert "unknown option" in capsys.readouterr().err

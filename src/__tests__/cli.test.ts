@@ -406,6 +406,80 @@ describe('aicomply CLI', () => {
     expect(cap.err.join('')).toContain("unknown command 'frobnicate'");
   });
 
+  // `aicomply clean.txt` and `aicomply --json -` named the input as an unknown
+  // command and did not say that scan was the command left out.
+  describe('an input in the place of the command', () => {
+    let work: string;
+    const outcome = async (argv: string[]) => {
+      const cwd = process.cwd();
+      const cap = capture();
+      try {
+        process.chdir(work);
+        return { code: await run(argv), out: cap.out.join(''), err: cap.err.join('') };
+      } finally {
+        process.chdir(cwd);
+        cap.restore();
+      }
+    };
+    beforeAll(() => {
+      work = mkdtempSync(join(dir, 'no-scan-'));
+      for (const name of ['clean.txt', '-notes.txt', 'my notes.txt']) writeFileSync(join(work, name), 'hello\n');
+      mkdirSync(join(work, 'reports'));
+    });
+
+    it.each([
+      { argv: ['clean.txt'], word: 'clean.txt', example: 'aicomply scan clean.txt' },
+      { argv: ['--json', 'clean.txt'], word: 'clean.txt', example: 'aicomply scan clean.txt' },
+      { argv: ['clean.txt', 'other.txt', '-q'], word: 'clean.txt', example: 'aicomply scan clean.txt' },
+      { argv: ['./clean.txt'], word: './clean.txt', example: 'aicomply scan ./clean.txt' },
+      { argv: ['clean.txt', '--help'], word: 'clean.txt', example: 'aicomply scan clean.txt' },
+      { argv: ['-'], word: '-', example: 'aicomply scan -' },
+      { argv: ['--json', '-'], word: '-', example: 'aicomply scan -' },
+      { argv: ['--', '-'], word: '-', example: 'aicomply scan -' },
+      // After --, where a name that starts with - is an input.
+      { argv: ['--', '-notes.txt'], word: '-notes.txt', example: 'aicomply scan -- -notes.txt' },
+      // A shell would read this name as two words, so the line does not print it as one.
+      { argv: ['my notes.txt'], word: 'my notes.txt', example: 'aicomply scan <file>' },
+    ])('$argv exits 2 and names scan as the command to add', async ({ argv, word, example }) => {
+      expect(await outcome(argv)).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: unknown command '${word}'; the one command is scan, as in '${example}'. Try 'aicomply --help'.\n`,
+      });
+    });
+
+    it('names the path of a file in another directory', async () => {
+      const file = join(work, 'clean.txt');
+      const example = /^[A-Za-z0-9_./+:@%,=-]+$/.test(file) ? `aicomply scan ${file}` : 'aicomply scan <file>';
+      expect((await outcome([file])).err).toBe(
+        `aicomply: unknown command '${file}'; the one command is scan, as in '${example}'. Try 'aicomply --help'.\n`,
+      );
+    });
+
+    // No input there: a word that names no file, a directory, which scan does
+    // not read, and the topic of help, which was not given to be scanned.
+    it.each([
+      { argv: ['missing.txt'], word: 'missing.txt' },
+      { argv: ['frobnicate'], word: 'frobnicate' },
+      { argv: ['reports'], word: 'reports' },
+      { argv: ['help', 'clean.txt'], word: 'clean.txt' },
+      { argv: ['help', '-'], word: '-' },
+      { argv: ['a\0b'], word: 'a\\u0000b' },
+    ])('$argv is still an unknown command with no command to add', async ({ argv, word }) => {
+      expect(await outcome(argv)).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: unknown command '${word}'. Try 'aicomply --help'.\n`,
+      });
+    });
+
+    it('scans the input once scan is added, as the line says', async () => {
+      const { code, out } = await outcome(['scan', '--json', 'clean.txt']);
+      expect(code).toBe(0);
+      expect(JSON.parse(out)).toMatchObject([{ source: 'clean.txt', verdict: 'CLEAN' }]);
+    });
+  });
+
   it('unknown option exits 2 and points to --help, as an unknown command does', async () => {
     const cap = capture();
     const code = await run(['scan', '--bogus', join(dir, 'card.txt')]);

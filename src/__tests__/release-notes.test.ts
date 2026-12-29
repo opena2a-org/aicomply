@@ -36,13 +36,16 @@
  * 2.3.9 answers with a cache or an internal error, as recorded in
  * fixtures/warm-options-results.json, and the commands with --json or --quiet
  * and no command, which 2.3.9 answers with the help on stdout, as recorded in
- * fixtures/no-command-results.json. 2.3.10 is not released: its notes are held to
- * this tree as well, so a change that gives a recorded call, input or command
+ * fixtures/no-command-results.json.
+ * The 2.3.11 notes give the commands with an input in the place of the command,
+ * which 2.3.10 answers without naming the command to add, as recorded in
+ * fixtures/missing-scan-results.json. 2.3.11 is not released: its notes are held
+ * to this tree as well, so a change that gives a recorded call, input or command
  * another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
@@ -53,7 +56,7 @@ import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9' | '2.3.10';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9' | '2.3.10' | '2.3.11';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -121,6 +124,14 @@ const noCommand = JSON.parse(
 ) as {
   commits: Record<'2.3.9' | '2.3.10', string>;
   commands: Array<Record<'command' | '2.3.9' | '2.3.10', string>>;
+};
+
+const missingScan = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'missing-scan-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.10' | '2.3.11', string>;
+  directory: { files: string[]; directories: string[] };
+  commands: Array<Record<'command' | '2.3.10' | '2.3.11', string>>;
 };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
@@ -745,6 +756,72 @@ describe('the 2.3.10 release notes', () => {
   });
 });
 
+describe('the 2.3.11 release notes', () => {
+  const { commands, commits } = missingScan;
+  const heading = 'An input in the place of the command names `scan` as the command to add';
+  const hinted = /^unknown command '(.+)'; the one command is scan, as in 'aicomply scan (?:-- )?\1', exit 2$/;
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.11').slice(0, notes('2.3.11').indexOf('\n## ')));
+    expect(intro).toContain(
+      'An input in the place of the command, `-` or the name of a file that exists, is an unknown command whose line on stderr names the command to add, `scan`, where 2.3.10 names only the word',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.10.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+    for (const name of [...missingScan.directory.files, ...missingScan.directory.directories]) {
+      expect(intro).toContain(`\`${name}\``);
+    }
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.11', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the commands of the release walk, turned to a line that names scan, and ones that stay as they are', () => {
+    const turned = commands.filter((c) => c['2.3.10'] !== c['2.3.11']);
+    expect(turned.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply clean.txt', 'aicomply --json -', 'aicomply -', 'aicomply -- -notes.txt']),
+    );
+    for (const c of turned) {
+      expect(c['2.3.10']).toMatch(/^unknown command '[^']+', exit 2$/);
+      expect(c['2.3.11']).toMatch(hinted);
+      // The line of 2.3.10, and then the command to add.
+      expect(c['2.3.11'].startsWith(c['2.3.10'].replace(/, exit 2$/, ';'))).toBe(true);
+    }
+    const same = commands.filter((c) => c['2.3.10'] === c['2.3.11']);
+    expect(same.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply missing.txt', 'aicomply reports', 'aicomply help clean.txt', 'aicomply bogus']),
+    );
+    for (const c of same) expect(c['2.3.11']).toMatch(/^unknown command '[^']+', exit 2$/);
+    expect(turned.length + same.length).toBe(commands.length);
+  });
+
+  it('give the whole line of the usage error, as the CLI writes it', () => {
+    const line = "aicomply: unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt'. Try 'aicomply --help'.";
+    expect(section('2.3.11', heading)).toContain(`\`${line}\``);
+    expect(flat(read('docs', 'commands.md'))).toContain(`\`${line}\``);
+  });
+
+  // The 2.3.10 notes and these take the commands both list from two builds of 2.3.10.
+  it('give 2.3.10 the results the 2.3.10 notes give it, for the commands both list', () => {
+    const before = new Map(noCommand.commands.map((c) => [c.command, c['2.3.10']]));
+    const both = commands.filter((c) => before.has(c.command));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.10'])).toEqual([]);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.10 notes without the change that 2.3.10 does not have', () => {
+    expect(commits['2.3.10']).toBe('6bb02d9');
+    expect(flat(notes('2.3.10'))).not.toMatch(/unknown command '[^']+'; the one command is scan/);
+    expect(flat(notes('2.3.10'))).toContain("| `aicomply --json bogus` | `unknown command 'bogus'`, exit 2 | `unknown command 'bogus'`, exit 2 |");
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -759,26 +836,49 @@ describe('this tree, which the newest release notes describe', () => {
     jest.restoreAllMocks();
   });
 
-  it('gives each call of the 2.3.10 notes the result they give 2.3.10', async () => {
+  /** What `aicomply` with `argv` prints on each stream, and its exit code. */
+  const outcome = async (argv: string[]): Promise<{ code: number; out: string; err: string }> => {
+    const out: string[] = [];
+    const err: string[] = [];
+    const record = (chunks: string[]) => (chunk: unknown) => chunks.push(String(chunk)) > 0;
+    const outSpy = jest.spyOn(process.stdout, 'write').mockImplementation(record(out));
+    const errSpy = jest.spyOn(process.stderr, 'write').mockImplementation(record(err));
+    try {
+      return { code: await run(argv), out: out.join(''), err: err.join('') };
+    } finally {
+      outSpy.mockRestore();
+      errSpy.mockRestore();
+    }
+  };
+
+  it('gives each command of the 2.3.11 notes the result they give 2.3.11', async () => {
+    // The directory the results were recorded in: the files and the directory the notes name.
+    const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
+    for (const name of missingScan.directory.files) writeFileSync(join(dir, name), 'hello\n');
+    for (const name of missingScan.directory.directories) mkdirSync(join(dir, name));
+    const cwd = process.cwd();
+    const given: Array<[string, string]> = [];
+    try {
+      process.chdir(dir);
+      for (const { command } of missingScan.commands) {
+        const { code, out, err } = await outcome(command.split(' ').slice(1));
+        const line = /^aicomply: (.+)\. Try 'aicomply --help'\.\n$/.exec(err)?.[1];
+        given.push([command, `${out === '' && line !== undefined ? line : JSON.stringify({ out, err })}, exit ${code}`]);
+      }
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(given).toEqual(missingScan.commands.map((c) => [c.command, c['2.3.11']]));
+  });
+
+  it('gives each call of the 2.3.10 notes the result they give 2.3.10: 2.3.11 changes none of them', async () => {
     const given: Array<[string, string]> = [];
     for (const c of warmOptions.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(warmOptions.calls.map((c) => [c.call, c['2.3.10']]));
   });
 
-  it('gives each command of the 2.3.10 notes the result they give 2.3.10', async () => {
-    const outcome = async (argv: string[]): Promise<{ code: number; out: string; err: string }> => {
-      const out: string[] = [];
-      const err: string[] = [];
-      const record = (chunks: string[]) => (chunk: unknown) => chunks.push(String(chunk)) > 0;
-      const outSpy = jest.spyOn(process.stdout, 'write').mockImplementation(record(out));
-      const errSpy = jest.spyOn(process.stderr, 'write').mockImplementation(record(err));
-      try {
-        return { code: await run(argv), out: out.join(''), err: err.join('') };
-      } finally {
-        outSpy.mockRestore();
-        errSpy.mockRestore();
-      }
-    };
+  it('gives each command of the 2.3.10 notes the result they give 2.3.10: 2.3.11 changes none of them', async () => {
     // What a command with nothing on stderr printed, by the command that prints it alone.
     const named = new Map<string, string>();
     for (const [name, argv] of [
@@ -863,8 +963,8 @@ describe('this tree, which the newest release notes describe', () => {
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.9, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8', '2.3.9'];
+  it('are there for each release from 2.3.0 to 2.3.10, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8', '2.3.9', '2.3.10'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);

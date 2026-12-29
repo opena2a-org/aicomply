@@ -1,0 +1,103 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-29 under Node.js v26.13.1 with an empty stdin, in a directory that holds the files and the directory named under 'directory' and nothing else. Each result is the one line on stderr, without 'aicomply: ' at its start and \". Try 'aicomply --help'.\" at its end, with nothing on stdout. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.10 is its release commit, 2.3.11 the source the 2.3.11 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.10": "6bb02d9",
+    "2.3.11": "20d60a3"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "-notes.txt"
+    ],
+    "directories": [
+      "reports"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply clean.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply --json clean.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply --quiet clean.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply clean.txt other.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply ./clean.txt",
+      "2.3.10": "unknown command './clean.txt', exit 2",
+      "2.3.11": "unknown command './clean.txt'; the one command is scan, as in 'aicomply scan ./clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply clean.txt --help",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply --version clean.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply -",
+      "2.3.10": "unknown command '-', exit 2",
+      "2.3.11": "unknown command '-'; the one command is scan, as in 'aicomply scan -', exit 2"
+    },
+    {
+      "command": "aicomply --json -",
+      "2.3.10": "unknown command '-', exit 2",
+      "2.3.11": "unknown command '-'; the one command is scan, as in 'aicomply scan -', exit 2"
+    },
+    {
+      "command": "aicomply -- -",
+      "2.3.10": "unknown command '-', exit 2",
+      "2.3.11": "unknown command '-'; the one command is scan, as in 'aicomply scan -', exit 2"
+    },
+    {
+      "command": "aicomply -- -notes.txt",
+      "2.3.10": "unknown command '-notes.txt', exit 2",
+      "2.3.11": "unknown command '-notes.txt'; the one command is scan, as in 'aicomply scan -- -notes.txt', exit 2"
+    },
+    {
+      "command": "aicomply missing.txt",
+      "2.3.10": "unknown command 'missing.txt', exit 2",
+      "2.3.11": "unknown command 'missing.txt', exit 2"
+    },
+    {
+      "command": "aicomply reports",
+      "2.3.10": "unknown command 'reports', exit 2",
+      "2.3.11": "unknown command 'reports', exit 2"
+    },
+    {
+      "command": "aicomply help clean.txt",
+      "2.3.10": "unknown command 'clean.txt', exit 2",
+      "2.3.11": "unknown command 'clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply help -",
+      "2.3.10": "unknown command '-', exit 2",
+      "2.3.11": "unknown command '-', exit 2"
+    },
+    {
+      "command": "aicomply bogus",
+      "2.3.10": "unknown command 'bogus', exit 2",
+      "2.3.11": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply --json bogus",
+      "2.3.10": "unknown command 'bogus', exit 2",
+      "2.3.11": "unknown command 'bogus', exit 2"
+    }
+  ]
+}
