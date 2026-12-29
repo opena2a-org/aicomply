@@ -70,3 +70,19 @@ def test_dedup_does_not_double_report_same_span():
     res = comply("My SSN is 516-81-3086 today.", use_guard=False)
     ssns = [v for v in res.violations if v.type == "SSN"]
     assert len(ssns) == 1
+
+
+def test_a_key_above_a_line_that_starts_with_a_digit_is_one_finding():
+    key = "api_key=sk1234567890" + "abcdefXYZ9876"
+    res = comply(f"{key}\n4111 1111 1111 1111\n", use_guard=False)
+    assert sorted((v.type, v.view, v.original_value_start) for v in res.violations) == [
+        ("CREDENTIAL", "normalized", len("api_key=")),
+        ("PAN", "normalized", len(key) + 1),
+    ]
+
+
+def test_the_one_finding_has_the_range_of_both_matches():
+    # guard_output(on_violation="redact") masks by this range.
+    content = "passport: X123456 789 end"
+    (v,) = comply(content, use_guard=False).violations
+    assert content[v.original_start : v.original_end] == "passport: X123456 789"

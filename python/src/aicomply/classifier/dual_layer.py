@@ -50,8 +50,23 @@ def _merge_verdicts(regex: ClassifierResult, guard: ClassifierResult | None) -> 
     return "CLEAN"
 
 
+def _cover_range(finding: Violation, other: Violation) -> None:
+    """Grow the original range of ``finding`` to cover that of ``other``."""
+    if finding.original_start is not None and other.original_start is not None:
+        finding.original_start = min(finding.original_start, other.original_start)
+    if finding.original_end is not None and other.original_end is not None:
+        finding.original_end = max(finding.original_end, other.original_end)
+
+
 def _scan_all_views(norm: NormalizationResult | ScanNormalization) -> ClassifierResult:
-    """Run the regex classifier across every content view, deduping by origin range."""
+    """Run the regex classifier across every content view, deduping by origin range.
+
+    A compact-view match whose value starts where that of a normalized-view finding
+    of its type does is the same value, read further: the compact view joins a digit
+    to a digit after white space, a line break too. It adds no finding, and the
+    original range of the one reported grows to cover it, so a caller that masks by
+    that range masks what both matches cover.
+    """
     normalized_scan = classify_with_regex(
         norm.normalized_content,
         ScanViewOptions(view="normalized", offset_map=norm.offset_map),
@@ -59,8 +74,12 @@ def _scan_all_views(norm: NormalizationResult | ScanNormalization) -> Classifier
 
     all_violations: list[Violation] = list(normalized_scan.violations)
     seen: set[str] = set()
+    # The first normalized-view finding of each type and place of its value.
+    by_value_start: dict[tuple[str, int], Violation] = {}
     for v in all_violations:
         seen.add(f"{v.type}@{v.original_start}-{v.original_end}")
+        if v.original_value_start is not None:
+            by_value_start.setdefault((v.type, v.original_value_start), v)
 
     for ext in norm.decoded_extractions:
         if ext.offset_map is not None:
@@ -87,6 +106,11 @@ def _scan_all_views(norm: NormalizationResult | ScanNormalization) -> Classifier
             if key in seen:
                 continue
             seen.add(key)
+            if has_offset_map and v.original_value_start is not None:
+                same = by_value_start.get((v.type, v.original_value_start))
+                if same is not None:
+                    _cover_range(same, v)
+                    continue
             all_violations.append(v)
 
     return ClassifierResult(

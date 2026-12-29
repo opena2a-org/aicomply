@@ -26,13 +26,16 @@
  * that docs/verdicts.md says refuses content that is not a string.
  * The 2.3.8 notes give the ClassificationSession.create() calls with a misspelled
  * option key, which 2.3.7 answers with a session that lacks the option, as
- * recorded in fixtures/session-option-key-results.json. 2.3.8 is not released:
- * its notes are held to this tree as well, so a change that gives a recorded
- * call another result fails here until the notes of the next version give it.
+ * recorded in fixtures/session-option-key-results.json, and the inputs in which
+ * 2.3.7 reports one value twice at one place, as recorded in
+ * fixtures/repeated-finding-results.json. 2.3.8 is not released: its notes are
+ * held to this tree as well, so a change that gives a recorded call or input
+ * another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
 import { run } from '../cli';
@@ -89,6 +92,13 @@ const optionKeys = JSON.parse(
 const sessionOptionKeys = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'session-option-key-results.json'), 'utf8'),
 ) as { commits: Record<'2.3.7' | '2.3.8', string>; calls: Array<Record<'call' | '2.3.7' | '2.3.8', string>> };
+
+const repeated = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'repeated-finding-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.7' | '2.3.8', string>;
+  inputs: Array<Record<'input' | '2.3.7' | '2.3.8', string>>;
+};
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -539,6 +549,32 @@ describe('the 2.3.8 release notes', () => {
     expect(flat(notes('2.3.7'))).not.toMatch(/ClassificationSession\.create|gaurdOptions/);
     expect(flat(notes('2.3.7'))).toContain('2.3.7 is a patch release that changes three results');
   });
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.8').slice(0, notes('2.3.8').indexOf('\n## ')));
+    expect(intro).toContain('is one finding, where 2.3.7 reports it twice at the same place');
+    expect(intro).toContain('It changes no verdict and no exit code.');
+    expect(intro).toContain('(./2.3.7.md)');
+    for (const commit of Object.values(repeated.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each input the result recorded for each version', () => {
+    const shown = (input: string): string =>
+      input.includes('\n') ? `The line ${input.replace('\n', ' above the line ')}` : input;
+    expect(rows(section('2.3.8', 'A value is reported once at its place'))).toEqual(
+      repeated.inputs.map(({ input, ...results }) => ({ 'Input to aicomply scan': shown(input), ...results })),
+    );
+  });
+
+  it('show inputs that lose the repeat and nothing else, and ones that stay as they are', () => {
+    const turned = repeated.inputs.filter((r) => r['2.3.7'] !== r['2.3.8']);
+    expect(turned.map((r) => r.input)).toContain('api_key=example-key-000001\n4111 1111 1111 1111');
+    const listed = (result: string): string[] => result.replace(/^\d+ findings?: |, exit 1$/g, '').split('; ');
+    for (const r of turned) {
+      expect(listed(r['2.3.7']).filter((f) => !f.includes(' view compact '))).toEqual(listed(r['2.3.8']));
+    }
+    expect(turned.length).toBeLessThan(repeated.inputs.length);
+  });
 });
 
 // The newest notes describe this tree until the next version has notes. A change
@@ -559,6 +595,37 @@ describe('this tree, which the newest release notes describe', () => {
     const given: Array<[string, string]> = [];
     for (const c of sessionOptionKeys.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(sessionOptionKeys.calls.map((c) => [c.call, c['2.3.8']]));
+  });
+
+  it('gives each input of the 2.3.8 notes the result they give 2.3.8', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
+    const given: Array<[string, string]> = [];
+    const out: string[] = [];
+    const write = jest.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown, ...rest: unknown[]) => {
+      out.push(String(chunk));
+      const done = rest.find((r): r is () => void => typeof r === 'function');
+      if (done) process.nextTick(done);
+      return true;
+    }) as typeof process.stdout.write);
+    // The note that stdin was not read, which depends on how jest was started.
+    jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    try {
+      for (const { input } of repeated.inputs) {
+        const file = join(dir, 'input.txt');
+        writeFileSync(file, `${input}\n`);
+        out.length = 0;
+        const code = await run(['scan', file]);
+        const report = out.join('');
+        const found = [...report.matchAll(/^ {4}([A-Z]+) .*?layer regex(?: {2}(view \w+))? {2}(line \d+ col \d+)$/gm)];
+        const count = /(\d+ findings?) across/.exec(report)?.[1];
+        const list = found.map(([, type, view, place]) => [type, view, place].filter(Boolean).join(' '));
+        given.push([input, `${count}: ${list.join('; ')}, exit ${code}`]);
+      }
+    } finally {
+      write.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(given).toEqual(repeated.inputs.map((r) => [r.input, r['2.3.8']]));
   });
 
   it('gives each call of the 2.3.7 notes the result they give 2.3.7: 2.3.8 changes none of them', async () => {

@@ -79,6 +79,32 @@ describe('comply() under adversarial mutations (v1.0 normalization)', () => {
     expect(views).toContain('compact');
   });
 
+  it('reports a key once when the next line starts with a digit, and the card on that line', async () => {
+    const key = 'api_key=sk1234567890' + 'abcdefXYZ9876';
+    const card = '4111 1111 1111 1111';
+    const r = await comply({ content: `${key}\n${card}\n`, useGuard: false });
+    const at = (type: string) =>
+      r.violations.filter((v) => v.type === type).map((v) => [v.view, v.originalValueStart]);
+    expect(at('CREDENTIAL')).toEqual([['normalized', 'api_key='.length]]);
+    expect(at('PAN')).toEqual([['normalized', key.length + 1]]);
+    expect(r.violations).toHaveLength(2);
+  });
+
+  it('gives the one finding the range of both matches, so masking by it loses nothing', async () => {
+    // The compact view reads the digits after the space as part of the number.
+    const content = 'passport: X123456 789 end';
+    const { violations } = await comply({ content, useGuard: false });
+    expect(violations).toHaveLength(1);
+    const { originalStart, originalEnd } = violations[0];
+    expect(content.slice(originalStart, originalEnd)).toBe('passport: X123456 789');
+  });
+
+  it('keeps two keys on two lines as two findings', async () => {
+    const key = 'api_key=sk1234567890' + 'abcdefXYZ9876';
+    const r = await comply({ content: `${key}\n42\n${key}\n42\n`, useGuard: false });
+    expect(r.violations.map((v) => v.originalValueStart)).toEqual([8, key.length + 4 + 8]);
+  });
+
   it('detects credentials wrapped in TWO layers of Base64 (depth-2 recursion)', async () => {
     // Regression: adversarial review found the depth-2 recursion path was
     // unit-tested but not exercised end-to-end through comply(). Stack
