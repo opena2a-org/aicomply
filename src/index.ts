@@ -134,7 +134,8 @@ export type { DualLayerOptions } from './classifier/dual-layer';
  *
  * @param options - Either a bare string to classify, or an options object with
  *   `content` plus optional policy/risk/registry context. `comply('text')` is
- *   shorthand for `comply({ content: 'text' })`.
+ *   shorthand for `comply({ content: 'text' })`. A `content` that is missing
+ *   or not a string is rejected with a TypeError.
  * @param dualLayerOptions - Guard classification result and verification config
  * @returns Classification result with verdict and violations
  */
@@ -144,10 +145,11 @@ export async function comply(
 ): Promise<ComplyResult> {
   const opts = toComplyOptions(options);
   // Reject non-string content explicitly so consumers can't silently bypass
-  // classification by passing a number, object, or array as content. Empty
-  // string and missing content are allowed: they skip classification, still
-  // get the Registry step, and carry populated audit fields.
-  if (opts.content !== undefined && typeof opts.content !== 'string') {
+  // classification by passing a number, object, or array as content, or by
+  // leaving it out: a misspelled key such as `contents` reads as undefined.
+  // An empty string is allowed: it skips classification, still gets the
+  // Registry step, and carries populated audit fields.
+  if (typeof opts.content !== 'string') {
     throw new TypeError(
       `comply: options.content must be a string (got ${typeof opts.content})`,
     );
@@ -190,8 +192,8 @@ export async function comply(
     ...(opts.guardOptions != null && { guardOptions: opts.guardOptions }),
   };
 
-  if (!opts.content) {
-    // Empty / missing content: nothing to classify, but a supplied Guard
+  if (opts.content === '') {
+    // Empty content: nothing to classify, but a supplied Guard
     // result is still verified (CR-001), and the Registry lookup depends on
     // the source, not the content, so it still runs; the policy pack then
     // sees whatever violation those steps added. An invalid signature, a
@@ -214,8 +216,8 @@ export async function comply(
     const result = applyRegistryAndPolicy<ComplyResult>(
       {
         ...classified,
-        originalContent: opts.content ?? '',
-        normalizedContent: opts.content ?? '',
+        originalContent: '',
+        normalizedContent: '',
         normalizations: [],
         pack: packIdentity(),
         // No layer ran on the content; an accepted Guard result is listed,

@@ -23,6 +23,7 @@
  *   - ClassificationSession.comply() respects caller-supplied registryCache override
  *     on the first argument, and uses the session cache in place of one on the second
  *   - ClassificationSession.comply() reads a content getter or an inherited content
+ *   - comply() rejects an options object with no content, a misspelled key included
  *   - comply() rejects binary data, a boxed primitive, a promise and other built-in
  *     non-plain objects (Map, Set, Date, RegExp, Error, ...) as the first argument
  *   - warmRegistryCache() returns a warmed RegistryIntelligenceCache
@@ -68,17 +69,39 @@ describe('comply(): input validation (v1.0 hardening)', () => {
     await expect(comply(null as unknown as ComplyOptions)).rejects.toThrow(TypeError);
   });
 
-  it('returns CLEAN on missing content key (no throw, populated audit fields)', async () => {
-    const r = await comply({} as ComplyOptions);
+  // An options object with no content was read as empty content, so a
+  // misspelled key came back CLEAN for text that was never classified.
+  const noContent: Array<[string, () => unknown]> = [
+    ['an empty options object', () => ({})],
+    ['content: undefined', () => ({ content: undefined })],
+    ['a misspelled content key', () => ({ contents: SSN_TEXT })],
+    ['other options and no content', () => ({ policyPack: 'default', onRegistryUnknown: 'deny' })],
+  ];
+
+  it.each(noContent)('throws a TypeError that names content for %s', async (_label, make) => {
+    jest
+      .spyOn(RegistryIntelligenceCache.prototype, 'warm')
+      .mockResolvedValue(undefined);
+    const session = await ClassificationSession.create();
+    const options = make() as ComplyOptions;
+
+    for (const call of [
+      () => comply(options, { useGuard: false }),
+      () => session.comply(options, { useGuard: false }),
+    ]) {
+      await expect(call()).rejects.toThrow(
+        new TypeError('comply: options.content must be a string (got undefined)'),
+      );
+    }
+  });
+
+  it('returns CLEAN with populated audit fields for an empty string', async () => {
+    const r = await comply({ content: '' });
     expect(r.verdict).toBe('CLEAN');
     expect(r.originalContent).toBe('');
     expect(r.normalizedContent).toBe('');
     expect(r.normalizations).toEqual([]);
-  });
-
-  it('returns CLEAN on undefined content (allowed)', async () => {
-    const r = await comply({ content: undefined as unknown as string });
-    expect(r.verdict).toBe('CLEAN');
+    expect(r.layers).toEqual([]);
   });
 
   it('omits classifierResults.guard when Guard is unreachable (key absent, not undefined)', async () => {
