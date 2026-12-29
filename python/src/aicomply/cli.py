@@ -938,6 +938,30 @@ def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
     _Utf8Stdout().write(text + "\n")
 
 
+# A name made of these characters only reads the same in a shell as it is written.
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9_./+:@%,=-]+")
+
+
+def _scan_example(word: str) -> str | None:
+    """The command line that scans ``word``, when it is an input and not a command.
+
+    An input is ``-``, which is stdin, or the name of a file that exists. None
+    for any other word, a directory among them, as scan reads none. A name that
+    a shell would not read as it is written is shown as <file>.
+    """
+    if word == "-":
+        return "aicomply scan -"
+    try:
+        if stat.S_ISDIR(os.stat(word).st_mode):
+            return None
+    except (OSError, ValueError):
+        return None
+    if _PLAIN_NAME.fullmatch(word) is None:
+        return "aicomply scan <file>"
+    # A name that starts with - is an input only after --, as it was given here.
+    return f"aicomply scan -- {word}" if word.startswith("-") else f"aicomply scan {word}"
+
+
 def run(argv: list[str]) -> int:
     """Pure, testable entry point. Returns the exit code; never calls sys.exit."""
     try:
@@ -956,7 +980,8 @@ def _run_inner(argv: list[str]) -> int:
     # `aicomply help [command]` is `aicomply [command] --help`, but a command it
     # does not know is an error below, as there is no help for it. An argument
     # after a known command is an error too: help takes one command.
-    if command == "help":
+    help_asked = command == "help"
+    if help_asked:
         topic = files[0] if files else None
         command = None if topic == "help" else topic
         show_help = command is None or command == "scan"
@@ -969,8 +994,12 @@ def _run_inner(argv: list[str]) -> int:
     # Before --help and --version are answered: neither prints for a command
     # line that names a command aicomply does not have.
     if command is not None and command != "scan":
+        # An input in the place of the command is `scan` left out, so the line
+        # names the command to add; a topic of `help` was not given to be scanned.
+        example = None if help_asked else _scan_example(command)
+        hint = "" if example is None else f"; the one command is scan, as in '{example}'"
         raise _UsageError(
-            f"unknown command '{_terminal_text(command)}'. Try 'aicomply --help'."
+            f"unknown command '{_terminal_text(command)}'{hint}. Try 'aicomply --help'."
         )
     # Neither reads an input, so one named with them is an error, as an argument
     # after `help scan` is, rather than left out without a word.

@@ -1186,6 +1186,27 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
   process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
 }
 
+/** A name made of these characters only reads the same in a shell as it is written. */
+const PLAIN_NAME = /^[A-Za-z0-9_.\/+:@%,=-]+$/;
+
+/**
+ * The command line that scans `word`, when `word` is an input of scan and not
+ * a command: `-`, which is stdin, or the name of a file that exists. undefined
+ * for any other word, a directory among them, as scan reads none. A name that
+ * a shell would not read as it is written is shown as <file>.
+ */
+function scanExample(word: string): string | undefined {
+  if (word === '-') return 'aicomply scan -';
+  try {
+    if (statSync(word).isDirectory()) return undefined;
+  } catch {
+    return undefined;
+  }
+  if (!PLAIN_NAME.test(word)) return 'aicomply scan <file>';
+  // A name that starts with - is an input only after --, as it was given here.
+  return word.startsWith('-') ? `aicomply scan -- ${word}` : `aicomply scan ${word}`;
+}
+
 export async function run(argv: string[]): Promise<number> {
   try {
     return await runInner(argv);
@@ -1204,7 +1225,8 @@ async function runInner(argv: string[]): Promise<number> {
   // `aicomply help [command]` is `aicomply [command] --help`, but a command it
   // does not know is an error below, as there is no help for it. An argument
   // after a known command is an error too: help takes one command.
-  if (args.command === 'help') {
+  const helpAsked = args.command === 'help';
+  if (helpAsked) {
     const [topic, extra] = args.files;
     args.command = topic === 'help' ? undefined : topic;
     args.help = args.command === undefined || args.command === 'scan';
@@ -1216,7 +1238,11 @@ async function runInner(argv: string[]): Promise<number> {
   // Before --help and --version are answered: neither prints for a command
   // line that names a command aicomply does not have.
   if (args.command !== undefined && args.command !== 'scan') {
-    throw new UsageError(`unknown command '${terminalText(args.command)}'. Try 'aicomply --help'.`);
+    // An input in the place of the command is `scan` left out, so the line
+    // names the command to add; a topic of `help` was not given to be scanned.
+    const example = helpAsked ? undefined : scanExample(args.command);
+    const hint = example === undefined ? '' : `; the one command is scan, as in '${example}'`;
+    throw new UsageError(`unknown command '${terminalText(args.command)}'${hint}. Try 'aicomply --help'.`);
   }
   // Neither reads an input, so one named with them is an error, as an argument
   // after `help scan` is, rather than left out without a word.
