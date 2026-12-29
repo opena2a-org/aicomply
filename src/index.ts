@@ -307,9 +307,10 @@ function toComplyOptions(options: ComplyOptions | string): ComplyOptions {
  * an ArrayBuffer), a boxed primitive such as `new String('...')`, a promise
  * and the other built-in objects that hold data somewhere other than their
  * own properties (a Map, a Set, a Date, a RegExp, an Error, an arguments
- * object, an iterator) are objects, but read as options none of them has a
- * `content`, so the call would return CLEAN without classifying anything. A
- * class instance with a `content` property is an options object.
+ * object, an iterator) are objects, but none of them carries an option: read
+ * as options, one passed to comply() has no `content` to classify, and one
+ * passed to ClassificationSession.create() sets nothing. A class instance with
+ * the options as properties is an options object.
  */
 function notAnOptionsObject(value: unknown): string | undefined {
   if (value === null) return 'null';
@@ -425,9 +426,18 @@ export class ClassificationSession {
    * rejected here, before the Registry is fetched, and so is a misspelled
    * option key, such as `sourcePackage` or `gaurdOptions`: read by name, the
    * option it stands for would be not set, and the session would list no
-   * package or use the default Guard address without a word.
+   * package or use the default Guard address without a word. For the same
+   * reason `options` itself is an options object or left out: null, a string,
+   * a number, an array and the other values comply() does not take for an
+   * options object are rejected with a TypeError.
    */
   static async create(options: ClassificationSessionOptions = {}): Promise<ClassificationSession> {
+    const got = notAnOptionsObject(options);
+    if (got !== undefined) {
+      throw new TypeError(
+        `ClassificationSession.create: options must be an object like { sourcePackages: [{ name, type }] }, got ${got}`,
+      );
+    }
     assertNoMisspelledKeys(options, SESSION_OPTION_NAMES, 'ClassificationSession.create: options');
     const { guardOptions, ...registryOptions } = options;
     assertGuardOptions(guardOptions, 'ClassificationSession.create: options.guardOptions');
