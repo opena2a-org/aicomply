@@ -31,10 +31,12 @@
  * fixtures/repeated-finding-results.json.
  * The 2.3.9 notes give the ClassificationSession.create() calls with a value that
  * is not an options object, which 2.3.8 answers with a session or an internal
- * error, as recorded in fixtures/session-options-results.json. 2.3.9 is not
- * released: its notes are held to this tree as well, so a change that gives a
- * recorded call or input another result fails here until the notes of the next
- * version give it.
+ * error, as recorded in fixtures/session-options-results.json.
+ * The 2.3.10 notes give the warmRegistryCache() calls with such a value, which
+ * 2.3.9 answers with a cache or an internal error, as recorded in
+ * fixtures/warm-options-results.json. 2.3.10 is not released: its notes are held
+ * to this tree as well, so a change that gives a recorded call or input another
+ * result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -49,7 +51,7 @@ import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9' | '2.3.10';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -107,6 +109,10 @@ const repeated = JSON.parse(
 const sessionOptions = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'session-options-results.json'), 'utf8'),
 ) as { commits: Record<'2.3.8' | '2.3.9', string>; calls: Array<Record<'call' | '2.3.8' | '2.3.9', string>> };
+
+const warmOptions = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'warm-options-results.json'), 'utf8'),
+) as { commits: Record<'2.3.9' | '2.3.10', string>; calls: Array<Record<'call' | '2.3.9' | '2.3.10', string>> };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -345,7 +351,8 @@ describe('the 2.3.6 release notes', () => {
 /**
  * What `call` gives on this tree, in the words of the fixtures: the verdict and
  * the finding of the pattern pack, the matches of a scan, the normalized content,
- * 'a session' for a ClassificationSession, or the error.
+ * 'a session' for a ClassificationSession, 'a cache' for a
+ * RegistryIntelligenceCache, or the error.
  */
 async function resultOf(call: string): Promise<string> {
   type Found = { type: string; patternId?: string };
@@ -359,6 +366,7 @@ async function resultOf(call: string): Promise<string> {
     'scanPatterns',
     'scanEachPattern',
     'ClassificationSession',
+    'warmRegistryCache',
   ] as const;
   try {
     const result = (await new Function(...names, `return ${call};`)(...names.map((name) => library[name]))) as
@@ -366,8 +374,10 @@ async function resultOf(call: string): Promise<string> {
       | { matches: Found[] }
       | ReturnType<typeof library.normalize>
       | { verdict: string; violations: Found[] }
-      | library.ClassificationSession;
+      | library.ClassificationSession
+      | library.RegistryIntelligenceCache;
     if (result instanceof library.ClassificationSession) return 'a session';
+    if (result instanceof library.RegistryIntelligenceCache) return 'a cache';
     if (Array.isArray(result)) return found(result).join(', ') || 'no match';
     if ('matches' in result) return found(result.matches).join(', ') || 'no match';
     if ('decodedExtractions' in result) return `normalizedContent: ${inspect(result.normalizedContent)}`;
@@ -627,6 +637,54 @@ describe('the 2.3.9 release notes', () => {
   });
 });
 
+describe('the 2.3.10 release notes', () => {
+  const { calls: warmCalls, commits } = warmOptions;
+  const heading = '`warmRegistryCache()` rejects a value that is not an options object';
+
+  it('say before the first section what changes, from which commits, and what stays', () => {
+    const intro = flat(notes('2.3.10').slice(0, notes('2.3.10').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`warmRegistryCache()` with a value that is not an options object, such as a string, a number or an array, rejects with a `TypeError`, where 2.3.9 warms a cache with every option at its default',
+    );
+    expect(intro).toContain('A cache warmed with an options object, or with no argument, is the cache 2.3.9 warms');
+    expect(intro).toContain('(./2.3.9.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each call the result recorded for each version', () => {
+    expect(rows(section('2.3.10', heading))).toEqual(warmCalls.map(({ call, ...results }) => ({ Call: call, ...results })));
+  });
+
+  it('show the calls of the release walk, turned to a TypeError that says what warmRegistryCache() takes', () => {
+    const turned = warmCalls.filter((c) => c['2.3.9'] !== c['2.3.10']);
+    expect(turned.map((c) => c.call)).toEqual(
+      expect.arrayContaining(['null', "'x'", '[]'].map((value) => `warmRegistryCache(${value})`)),
+    );
+    for (const c of turned) {
+      if (c.call === 'warmRegistryCache(null)') expect(c['2.3.9']).toMatch(/^TypeError: Cannot read properties of null /);
+      else expect(c['2.3.9']).toBe('a cache');
+      expect(c['2.3.10']).toMatch(/^TypeError: warmRegistryCache: options must be an object like \{.+\}, got .+$/);
+    }
+    const same = warmCalls.filter((c) => c['2.3.9'] === c['2.3.10'] && c['2.3.10'] === 'a cache');
+    expect(same.map((c) => c.call)).toEqual(
+      expect.arrayContaining(['', 'undefined', '{}'].map((value) => `warmRegistryCache(${value})`)),
+    );
+  });
+
+  it('say what is still not checked', () => {
+    const stays = flat(section('2.3.10', 'What does not change'));
+    expect(stays).toContain('`warmRegistryCache()` still ignores a misspelled option key');
+    expect(stays).toContain('`new RegistryIntelligenceCache()` does not check the value it is given as options');
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.9 notes without the change that 2.3.9 does not have', () => {
+    expect(commits['2.3.9']).toBe('4c727d2');
+    expect(flat(notes('2.3.9'))).not.toMatch(/warmRegistryCache: options must be/);
+    expect(flat(notes('2.3.9'))).toContain('`warmRegistryCache()` and `new RegistryIntelligenceCache()` do not check the value');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -641,7 +699,13 @@ describe('this tree, which the newest release notes describe', () => {
     jest.restoreAllMocks();
   });
 
-  it('gives each call of the 2.3.9 notes the result they give 2.3.9', async () => {
+  it('gives each call of the 2.3.10 notes the result they give 2.3.10', async () => {
+    const given: Array<[string, string]> = [];
+    for (const c of warmOptions.calls) given.push([c.call, await resultOf(c.call)]);
+    expect(given).toEqual(warmOptions.calls.map((c) => [c.call, c['2.3.10']]));
+  });
+
+  it('gives each call of the 2.3.9 notes the result they give 2.3.9: 2.3.10 changes none of them', async () => {
     const given: Array<[string, string]> = [];
     for (const c of sessionOptions.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(sessionOptions.calls.map((c) => [c.call, c['2.3.9']]));
@@ -701,8 +765,8 @@ describe('this tree, which the newest release notes describe', () => {
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.8, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8'];
+  it('are there for each release from 2.3.0 to 2.3.9, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8', '2.3.9'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
