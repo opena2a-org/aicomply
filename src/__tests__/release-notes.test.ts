@@ -19,16 +19,25 @@
  * fixtures/help-version-argument-results.json.
  * The 2.3.6 notes give the comply() calls with no content, which 2.3.5 calls
  * CLEAN, as recorded in fixtures/missing-content-results.json.
+ * The 2.3.7 notes give the calls with a misspelled option key, which 2.3.6
+ * answers without the option, and the calls of the text functions with no text,
+ * which 2.3.6 answers as if it had scanned some, as recorded in
+ * fixtures/option-key-results.json. 2.3.7 is not released: its notes are held to
+ * this tree as well, so a change that gives a recorded call another result fails
+ * here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run } from '../cli';
+import * as library from '..';
+import { RegistryIntelligenceCache } from '../registry';
+import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -62,6 +71,14 @@ const helpVersionArguments = JSON.parse(
 const missingContent = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'missing-content-results.json'), 'utf8'),
 ) as { commit: string; calls: Array<Record<'call' | '2.3.5' | '2.3.6', string>> };
+
+const optionKeys = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'option-key-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.6' | '2.3.7', string>;
+  options: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
+  text: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
+};
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -294,6 +311,139 @@ describe('the 2.3.6 release notes', () => {
     expect(same.map((c) => c.call)).toEqual(
       expect.arrayContaining(["comply('')", "comply({ content: '' })", "comply({ content: 'SSN: 123-45-6789' })"]),
     );
+  });
+});
+
+/**
+ * What `call` gives on this tree, in the words of the fixtures: the verdict and
+ * the finding of the pattern pack, the matches of a scan, or the error.
+ */
+async function resultOf(call: string): Promise<string> {
+  type Found = { type: string; patternId?: string };
+  const found = (list: Found[]): string[] =>
+    list.filter((item) => item.patternId !== undefined).map((item) => `${item.type} ${item.patternId}`);
+  const names = ['comply', 'classifyDualLayer', 'classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
+  try {
+    const result = (await new Function(...names, `return ${call};`)(...names.map((name) => library[name]))) as
+      | Found[]
+      | { matches: Found[] }
+      | { verdict: string; violations: Found[] };
+    if (Array.isArray(result)) return found(result).join(', ') || 'no match';
+    if ('matches' in result) return found(result.matches).join(', ') || 'no match';
+    return [result.verdict, ...found(result.violations)].join(', ');
+  } catch (error) {
+    return `${(error as Error).name}: ${(error as Error).message}`;
+  }
+}
+
+describe('the 2.3.7 release notes', () => {
+  const { options, text } = optionKeys;
+  const optionsHeading = 'A misspelled option key is rejected';
+  const textHeading = '`classifyWithRegex()`, `scanPatterns()` and `scanEachPattern()` refuse content that is not a string';
+
+  it('say before the first section what changes, from which commits, and which verdicts stay', () => {
+    const intro = flat(notes('2.3.7').slice(0, notes('2.3.7').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`comply()` with a misspelled option key, such as `policypack` or `useGaurd`, rejects with a `TypeError`, where 2.3.6 ignores the key and answers without the option',
+    );
+    expect(intro).toContain(
+      '`classifyWithRegex()`, `scanPatterns()` and `scanEachPattern()` throw a `TypeError` for content that is not a string, where 2.3.6 scans it as if it were text: `CLEAN` or no match for no argument, `null`, a number or an options object',
+    );
+    expect(intro).toContain('The verdict of a call whose options are spelled as the package spells them does not change');
+    expect(intro).toContain('(./2.3.6.md)');
+    for (const commit of Object.values(optionKeys.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each call the result recorded for each version', () => {
+    expect(rows(section('2.3.7', optionsHeading))).toEqual(
+      options.map(({ call, ...results }) => ({ Call: call, ...results })),
+    );
+    expect(rows(section('2.3.7', textHeading))).toEqual(text.map(({ call, ...results }) => ({ Call: call, ...results })));
+  });
+
+  it('show the calls of the release walk, turned from an answer to a TypeError that names the option', () => {
+    const turned = options.filter((c) => c['2.3.6'] !== c['2.3.7']);
+    expect(turned.map((c) => [c.call, c['2.3.6']])).toEqual(
+      expect.arrayContaining([
+        ["comply({ content: 'SSN: 123-45-6789', policypack: 'default' })", 'VIOLATION, SSN ssn'],
+        ["comply({ content: 'hi', useGaurd: false })", 'CLEAN'],
+      ]),
+    );
+    for (const c of turned) {
+      expect(answered(c['2.3.6'])).toBe(true);
+      expect(c['2.3.7']).toMatch(
+        /^TypeError: (comply: options|comply: dualLayerOptions|classifyDualLayer: options) has no option '.+'; did you mean '.+'\?$/,
+      );
+    }
+    // Each function that reads the options is shown: comply() on both arguments, and classifyDualLayer().
+    for (const where of ['comply: options', 'comply: dualLayerOptions', 'classifyDualLayer: options']) {
+      expect(turned.filter((c) => c['2.3.7'].startsWith(`TypeError: ${where} has`))).not.toEqual([]);
+    }
+    const same = options.filter((c) => c['2.3.6'] === c['2.3.7']);
+    expect(same.map((c) => [c.call, c['2.3.7']])).toEqual(
+      expect.arrayContaining([
+        ["comply({ content: 'SSN: 123-45-6789', policyPack: 'default' })", 'DENY, SSN ssn'],
+        ["comply({ content: 'SSN: 123-45-6789', role: 'user', id: 'm1' })", 'VIOLATION, SSN ssn'],
+      ]),
+    );
+  });
+
+  it('show the text functions turned from an answer to a TypeError, each of the three', () => {
+    const turned = text.filter((c) => c['2.3.6'] !== c['2.3.7']);
+    for (const name of ['classifyWithRegex', 'scanPatterns', 'scanEachPattern']) {
+      expect(turned.map((c) => c.call)).toEqual(
+        expect.arrayContaining([`${name}()`, `${name}({ content: 'SSN: 123-45-6789' })`]),
+      );
+      const same = text.filter((c) => c['2.3.6'] === c['2.3.7'] && c.call.startsWith(`${name}(`));
+      expect(same.map((c) => c.call)).toEqual(expect.arrayContaining([`${name}('')`, `${name}('SSN: 123-45-6789')`]));
+    }
+    for (const c of turned) {
+      expect(answered(c['2.3.6'])).toBe(true);
+      expect(c['2.3.7']).toMatch(/^TypeError: (classifyWithRegex|scanPatterns|scanEachPattern): content must be a string \(got \w+\)$/);
+    }
+  });
+
+  // The 2.3.6 notes take 2.3.6 from the source they were written against, these from its release commit.
+  it('give 2.3.6 the results the 2.3.6 notes give it, for the calls both list', () => {
+    const before = new Map(missingContent.calls.map((c) => [c.call, c['2.3.6']]));
+    const both = options.filter((c) => before.has(c.call));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.call) !== c['2.3.6'])).toEqual([]);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.6 notes without the changes that 2.3.6 does not have', () => {
+    expect(optionKeys.commits['2.3.6']).toBe('a871008');
+    expect(flat(notes('2.3.6'))).not.toMatch(/has no option|did you mean|(classifyWithRegex|scanPatterns|scanEachPattern): content must be/);
+    expect(flat(notes('2.3.6'))).toContain('2.3.6 is a patch release that changes one result');
+  });
+});
+
+// The newest notes are written before their release, against this tree. A change
+// that gives one of their calls another result fails here: it comes with its
+// entry in the notes of the next version, and the results recorded for a version
+// are not edited to follow the source.
+describe('this tree, which the newest release notes describe', () => {
+  beforeEach(() => {
+    jest.spyOn(guardAdapter, 'classifyWithNanoMindDaemon').mockResolvedValue(null);
+    jest.spyOn(RegistryIntelligenceCache.prototype, 'warm').mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('gives each call of the 2.3.7 notes the result they give 2.3.7', async () => {
+    const recorded = [...optionKeys.options, ...optionKeys.text];
+    const given: Array<[string, string]> = [];
+    for (const c of recorded) given.push([c.call, await resultOf(c.call)]);
+    expect(given).toEqual(recorded.map((c) => [c.call, c['2.3.7']]));
+  });
+
+  it('gives each call of the 2.3.6 notes the result they give 2.3.6: 2.3.7 changes none of them', async () => {
+    const given: Array<[string, string]> = [];
+    for (const c of missingContent.calls) given.push([c.call, await resultOf(c.call)]);
+    expect(given).toEqual(missingContent.calls.map((c) => [c.call, c['2.3.6']]));
   });
 });
 

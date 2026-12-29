@@ -44,7 +44,9 @@ result, or a command another output or exit code, comes with its entry in the no
 version, with the result of the last published version beside the new one. `npm test` fails when the
 version in `package.json` has no file there, or when the pattern pack has a `packVersion`, or
 `aicomply --help` a usage line, that no release notes name: the notes of a version are written
-before its release.
+before its release. It fails as well when a call recorded in the newest notes gives another result
+than they give it: the results recorded for a version are not edited to follow the source, the
+change is written into the notes of the next version.
 
 ## Cryptography inventory
 
