@@ -71,6 +71,7 @@ import { types as utilTypes } from 'util';
 import {
   classifyDualLayer,
   applyRegistryAndPolicy,
+  assertDualLayerKeys,
   assertGuardOptions,
   assertPolicyPack,
   assertRegistryUnknownAction,
@@ -80,6 +81,7 @@ import {
 import { packIdentity } from './classifier/regex/pack';
 import { RegistryIntelligenceCache } from './registry';
 import { builtInPolicyPackNames, isBuiltInPolicyPackName, loadPolicyPack } from './policy';
+import { assertNoMisspelledKeys } from './option-keys';
 import { showString } from './show-string';
 import type { ClassifiedResult, DualLayerOptions } from './classifier/dual-layer';
 import type { NanoMindAdapterOptions } from './classifier/guard-client/nanomind-adapter';
@@ -132,6 +134,10 @@ export type { DualLayerOptions } from './classifier/dual-layer';
  * The Guard layer calls the nanomind daemon at `http://127.0.0.1:47200` unless
  * `options.guardOptions.baseUrl` names another address.
  *
+ * A misspelled option key on either argument, such as `policypack` or
+ * `useGaurd`, is rejected with a TypeError that names the option it is close
+ * to. A key that is not close to an option is ignored.
+ *
  * @param options - Either a bare string to classify, or an options object with
  *   `content` plus optional policy/risk/registry context. `comply('text')` is
  *   shorthand for `comply({ content: 'text' })`. A `content` that is missing
@@ -154,6 +160,7 @@ export async function comply(
       `comply: options.content must be a string (got ${typeof opts.content})`,
     );
   }
+  assertDualLayerKeys(dualLayerOptions, 'comply: dualLayerOptions');
   // `useGuard: false` is how a caller keeps content off the Guard request, so
   // a near miss such as the string 'false' is rejected, not read as "attempt
   // it". The value on `options` wins over the one on `dualLayerOptions`.
@@ -236,6 +243,18 @@ export async function comply(
   return classifyDualLayer(opts.content, mergedOptions);
 }
 
+/** Every option of ComplyOptions but `content`: the compiler reports one that is missing. */
+const COMPLY_OPTIONS: Readonly<Record<Exclude<keyof ComplyOptions, 'content'>, true>> = {
+  policyPack: true,
+  riskContext: true,
+  sourcePackage: true,
+  registryCache: true,
+  useGuard: true,
+  onRegistryUnknown: true,
+  guardOptions: true,
+};
+const COMPLY_OPTION_NAMES = Object.keys(COMPLY_OPTIONS);
+
 /**
  * The options object of a comply() call, as a new object. A bare string is
  * treated as { content: <string> } so `comply('text')` works without wrapping.
@@ -257,6 +276,9 @@ function toComplyOptions(options: ComplyOptions | string): ComplyOptions {
       `comply: expected a string or an options object like comply({ content: '...' }), got ${got}`,
     );
   }
+  // `content` is not among the names: it is required, so a call that misspells
+  // it is rejected for that, and a `context` beside it is no misspelling.
+  assertNoMisspelledKeys(options, COMPLY_OPTION_NAMES, 'comply: options');
   const {
     content,
     policyPack,
@@ -409,7 +431,8 @@ export class ClassificationSession {
    * `registryCache` on `dualLayerOptions` does not: the session's cache is
    * used in its place.
    * As with the comply() function, `options` is an options object or a bare
-   * string to classify, and anything else is rejected with a TypeError.
+   * string to classify, and anything else is rejected with a TypeError, as is
+   * a misspelled option key on either argument.
    */
   async comply(
     options: ComplyOptions | string,

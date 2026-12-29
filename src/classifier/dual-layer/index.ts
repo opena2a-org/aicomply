@@ -34,6 +34,7 @@ import { assertStringContent } from '../../assert-content';
 import { normalizeForScan } from '../../normalize';
 import type { ScanNormalization } from '../../normalize/types';
 import { policyStepProblems } from '../../policy';
+import { assertNoMisspelledKeys } from '../../option-keys';
 import { showString } from '../../show-string';
 import type { ClassifierResult, ComplyLayer, ComplyResult, PolicyPack, RegistryUnknownAction, RiskContext, Violation, ViolationView } from '../../types';
 import type {
@@ -93,6 +94,29 @@ export interface DualLayerOptions {
    * lookup counts as an error.
    */
   onRegistryUnknown?: RegistryUnknownAction;
+}
+
+/** Every option of DualLayerOptions: the compiler reports one that is missing. */
+const DUAL_LAYER_OPTIONS: Readonly<Record<keyof DualLayerOptions, true>> = {
+  guardVerifyOptions: true,
+  guardResult: true,
+  guardOptions: true,
+  registryCache: true,
+  sourcePackage: true,
+  policyPack: true,
+  riskContext: true,
+  useGuard: true,
+  onRegistryUnknown: true,
+};
+const DUAL_LAYER_OPTION_NAMES = Object.keys(DUAL_LAYER_OPTIONS);
+
+/**
+ * Reject dual-layer options with a misspelled key; see
+ * assertNoMisspelledKeys(). `where` is how the error refers to the options,
+ * e.g. 'comply: dualLayerOptions'.
+ */
+export function assertDualLayerKeys(value: unknown, where: string): void {
+  assertNoMisspelledKeys(value, DUAL_LAYER_OPTION_NAMES, where);
 }
 
 // ---------------------------------------------------------------------------
@@ -288,12 +312,15 @@ function applyRegistry<T extends ClassifiedResult>(
  * Content that is missing or not a string rejects with a TypeError: the text
  * goes in the first argument, and an options object such as
  * `{ content: '...' }` is what comply() takes, not this.
+ *
+ * A misspelled option key, such as `policypack`, is rejected with a TypeError.
  */
 export async function classifyDualLayer(
   content: string,
   options?: DualLayerOptions,
 ): Promise<ComplyResult> {
   assertStringContent('classifyDualLayer', content);
+  assertDualLayerKeys(options, 'classifyDualLayer: options');
   // `useGuard: false` is how a caller keeps content off the Guard request, so
   // a near miss such as the string 'false' must not be read as "attempt it".
   if (options?.useGuard !== undefined && typeof options.useGuard !== 'boolean') {

@@ -1,0 +1,176 @@
+{
+  "comment": "What each call returns, or the error it throws or rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and no Guard daemon listening. A comply() or classifyDualLayer() result is the verdict and the finding of the pattern pack if there is one; a classifyWithRegex() result is the same; a scanPatterns() or scanEachPattern() result is the matches, or 'no match'. session.comply() of a ClassificationSession gave the same result as comply() for every call. The 2.3.6 results come from a build (npm run build) of the release commit of 2.3.6, the 2.3.7 results from a build of the other commit named here, the source the 2.3.7 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.6": "a871008",
+    "2.3.7": "f95ddb0"
+  },
+  "options": [
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', policypack: 'default' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: options has no option 'policypack'; did you mean 'policyPack'?"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', policy_pack: 'default' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: options has no option 'policy_pack'; did you mean 'policyPack'?"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', PolicyPack: 'default' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: options has no option 'PolicyPack'; did you mean 'policyPack'?"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', policyPak: 'default' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: options has no option 'policyPak'; did you mean 'policyPack'?"
+    },
+    {
+      "call": "comply({ content: 'hi', useGaurd: false })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: comply: options has no option 'useGaurd'; did you mean 'useGuard'?"
+    },
+    {
+      "call": "comply({ content: 'hi', use_guard: false })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: comply: options has no option 'use_guard'; did you mean 'useGuard'?"
+    },
+    {
+      "call": "comply({ content: 'hi', sourcePackages: 'left-pad' })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: comply: options has no option 'sourcePackages'; did you mean 'sourcePackage'?"
+    },
+    {
+      "call": "comply('SSN: 123-45-6789', { useGaurd: false })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: dualLayerOptions has no option 'useGaurd'; did you mean 'useGuard'?"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789' }, { useGaurd: false })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: comply: dualLayerOptions has no option 'useGaurd'; did you mean 'useGuard'?"
+    },
+    {
+      "call": "classifyDualLayer('SSN: 123-45-6789', { useGaurd: false })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: classifyDualLayer: options has no option 'useGaurd'; did you mean 'useGuard'?"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', policyPack: 'default' })",
+      "2.3.6": "DENY, SSN ssn",
+      "2.3.7": "DENY, SSN ssn"
+    },
+    {
+      "call": "comply({ content: 'hi', useGuard: false })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "CLEAN"
+    },
+    {
+      "call": "comply('SSN: 123-45-6789', { useGuard: false })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "classifyDualLayer('SSN: 123-45-6789', { useGuard: false })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', role: 'user', id: 'm1' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', context: 'support' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789', _policyPack: 'default' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    }
+  ],
+  "text": [
+    {
+      "call": "classifyWithRegex()",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyWithRegex: content must be a string (got undefined)"
+    },
+    {
+      "call": "classifyWithRegex(null)",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyWithRegex: content must be a string (got null)"
+    },
+    {
+      "call": "classifyWithRegex(42)",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyWithRegex: content must be a string (got number)"
+    },
+    {
+      "call": "classifyWithRegex({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyWithRegex: content must be a string (got object)"
+    },
+    {
+      "call": "classifyWithRegex(['SSN: 123-45-6789'])",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: classifyWithRegex: content must be a string (got array)"
+    },
+    {
+      "call": "scanPatterns()",
+      "2.3.6": "no match",
+      "2.3.7": "TypeError: scanPatterns: content must be a string (got undefined)"
+    },
+    {
+      "call": "scanPatterns({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "no match",
+      "2.3.7": "TypeError: scanPatterns: content must be a string (got object)"
+    },
+    {
+      "call": "scanEachPattern()",
+      "2.3.6": "no match",
+      "2.3.7": "TypeError: scanEachPattern: content must be a string (got undefined)"
+    },
+    {
+      "call": "scanEachPattern({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "no match",
+      "2.3.7": "TypeError: scanEachPattern: content must be a string (got object)"
+    },
+    {
+      "call": "classifyWithRegex('')",
+      "2.3.6": "CLEAN",
+      "2.3.7": "CLEAN"
+    },
+    {
+      "call": "classifyWithRegex('SSN: 123-45-6789')",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "scanPatterns('')",
+      "2.3.6": "no match",
+      "2.3.7": "no match"
+    },
+    {
+      "call": "scanPatterns('SSN: 123-45-6789')",
+      "2.3.6": "SSN ssn",
+      "2.3.7": "SSN ssn"
+    },
+    {
+      "call": "scanEachPattern('')",
+      "2.3.6": "no match",
+      "2.3.7": "no match"
+    },
+    {
+      "call": "scanEachPattern('SSN: 123-45-6789')",
+      "2.3.6": "SSN ssn",
+      "2.3.7": "SSN ssn"
+    }
+  ]
+}
