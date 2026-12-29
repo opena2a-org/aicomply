@@ -1,0 +1,87 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-29 under Node.js v26.13.1 with an empty stdin, in a directory that holds the files and the directory named under 'directory' and nothing else. Each result is the one line on stderr, without 'aicomply: ' at its start and \". Try 'aicomply --help'.\" at its end, with nothing on stdout. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.11 is its release commit, 2.3.12 the source the 2.3.12 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.11": "bf66e29",
+    "2.3.12": "253e4c5"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "é.txt",
+      "-é.txt",
+      "日本語.txt",
+      "📊.txt",
+      "a&b.txt"
+    ],
+    "directories": [
+      "réports"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply é.txt",
+      "2.3.11": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan é.txt', exit 2"
+    },
+    {
+      "command": "aicomply --json é.txt",
+      "2.3.11": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan é.txt', exit 2"
+    },
+    {
+      "command": "aicomply --quiet é.txt",
+      "2.3.11": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan é.txt', exit 2"
+    },
+    {
+      "command": "aicomply ./é.txt",
+      "2.3.11": "unknown command './é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command './é.txt'; the one command is scan, as in 'aicomply scan ./é.txt', exit 2"
+    },
+    {
+      "command": "aicomply é.txt clean.txt",
+      "2.3.11": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command 'é.txt'; the one command is scan, as in 'aicomply scan é.txt', exit 2"
+    },
+    {
+      "command": "aicomply 日本語.txt",
+      "2.3.11": "unknown command '日本語.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command '日本語.txt'; the one command is scan, as in 'aicomply scan 日本語.txt', exit 2"
+    },
+    {
+      "command": "aicomply 📊.txt",
+      "2.3.11": "unknown command '📊.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command '📊.txt'; the one command is scan, as in 'aicomply scan 📊.txt', exit 2"
+    },
+    {
+      "command": "aicomply -- -é.txt",
+      "2.3.11": "unknown command '-é.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command '-é.txt'; the one command is scan, as in 'aicomply scan -- -é.txt', exit 2"
+    },
+    {
+      "command": "aicomply a&b.txt",
+      "2.3.11": "unknown command 'a&b.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2",
+      "2.3.12": "unknown command 'a&b.txt'; the one command is scan, as in 'aicomply scan <file>', exit 2"
+    },
+    {
+      "command": "aicomply clean.txt",
+      "2.3.11": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2",
+      "2.3.12": "unknown command 'clean.txt'; the one command is scan, as in 'aicomply scan clean.txt', exit 2"
+    },
+    {
+      "command": "aicomply naïve.txt",
+      "2.3.11": "unknown command 'naïve.txt', exit 2",
+      "2.3.12": "unknown command 'naïve.txt', exit 2"
+    },
+    {
+      "command": "aicomply réports",
+      "2.3.11": "unknown command 'réports', exit 2",
+      "2.3.12": "unknown command 'réports', exit 2"
+    },
+    {
+      "command": "aicomply help é.txt",
+      "2.3.11": "unknown command 'é.txt', exit 2",
+      "2.3.12": "unknown command 'é.txt', exit 2"
+    }
+  ]
+}

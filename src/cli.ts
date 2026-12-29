@@ -1227,8 +1227,16 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
   process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
 }
 
-/** A name made of these characters only reads the same in a shell as it is written. */
-const PLAIN_NAME = /^[A-Za-z0-9_.\/+:@%,=-]+$/;
+/**
+ * A name made of these characters only reads the same in a shell as it is
+ * written. An ASCII character is one of those listed: a shell gives a meaning
+ * to most of the others. A character outside ASCII has no meaning to a shell,
+ * so a letter, a mark, a digit, a punctuation sign or a symbol is one of them,
+ * while a space or a line separator (Z), which is not seen as what it is, and
+ * a control, a format character, a private-use one, a surrogate that is not
+ * half of a pair and a code point with no character (C) are not.
+ */
+const PLAIN_NAME = /^(?:[A-Za-z0-9_.\/+:@%,=-]|[^\0-\x7f\p{Z}\p{C}])+$/u;
 
 /**
  * The command line that scans `word`, when `word` is an input of scan and not

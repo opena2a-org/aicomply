@@ -421,9 +421,27 @@ describe('aicomply CLI', () => {
         cap.restore();
       }
     };
+    // Names with a character outside ASCII: the first six read the same in a
+    // shell as they are written, the last four hold a character that is not seen
+    // as what it is (a no-break space, an ideographic space, a zero-width joiner,
+    // a right-to-left override).
+    const OUTSIDE_ASCII = [
+      'é.txt',
+      'e\u0301.txt',
+      '-é.txt',
+      '日本語.txt',
+      '📊.txt',
+      '«a»—b….txt',
+      'a\u00a0b.txt',
+      'a\u3000b.txt',
+      'a\u200db.txt',
+      'a\u202eb.txt',
+    ];
     beforeAll(() => {
       work = mkdtempSync(join(dir, 'no-scan-'));
-      for (const name of ['clean.txt', '-notes.txt', 'my notes.txt']) writeFileSync(join(work, name), 'hello\n');
+      for (const name of ['clean.txt', '-notes.txt', 'my notes.txt', ...OUTSIDE_ASCII]) {
+        writeFileSync(join(work, name), 'hello\n');
+      }
       mkdirSync(join(work, 'reports'));
     });
 
@@ -440,6 +458,21 @@ describe('aicomply CLI', () => {
       { argv: ['--', '-notes.txt'], word: '-notes.txt', example: 'aicomply scan -- -notes.txt' },
       // A shell would read this name as two words, so the line does not print it as one.
       { argv: ['my notes.txt'], word: 'my notes.txt', example: 'aicomply scan <file>' },
+      // A character outside ASCII has no meaning to a shell: a letter, with its
+      // mark or as one character, a digit, a punctuation sign or a symbol is printed.
+      { argv: ['é.txt'], word: 'é.txt', example: 'aicomply scan é.txt' },
+      { argv: ['--json', 'é.txt'], word: 'é.txt', example: 'aicomply scan é.txt' },
+      { argv: ['./é.txt'], word: './é.txt', example: 'aicomply scan ./é.txt' },
+      { argv: ['e\u0301.txt'], word: 'e\u0301.txt', example: 'aicomply scan e\u0301.txt' },
+      { argv: ['--', '-é.txt'], word: '-é.txt', example: 'aicomply scan -- -é.txt' },
+      { argv: ['日本語.txt'], word: '日本語.txt', example: 'aicomply scan 日本語.txt' },
+      { argv: ['📊.txt'], word: '📊.txt', example: 'aicomply scan 📊.txt' },
+      { argv: ['«a»—b….txt'], word: '«a»—b….txt', example: 'aicomply scan «a»—b….txt' },
+      // One that is not seen as what it is, a space or a format character, is not.
+      { argv: ['a\u00a0b.txt'], word: 'a\u00a0b.txt', example: 'aicomply scan <file>' },
+      { argv: ['a\u3000b.txt'], word: 'a\u3000b.txt', example: 'aicomply scan <file>' },
+      { argv: ['a\u200db.txt'], word: 'a\u200db.txt', example: 'aicomply scan <file>' },
+      { argv: ['a\u202eb.txt'], word: 'a\\u202eb.txt', example: 'aicomply scan <file>' },
     ])('$argv exits 2 and names scan as the command to add', async ({ argv, word, example }) => {
       expect(await outcome(argv)).toEqual({
         code: 2,
@@ -471,6 +504,12 @@ describe('aicomply CLI', () => {
         out: '',
         err: `aicomply: unknown command '${word}'. Try 'aicomply --help'.\n`,
       });
+    });
+
+    it('scans a file whose name has a letter outside ASCII once scan is added, as the line says', async () => {
+      const { code, out } = await outcome(['scan', '--json', 'é.txt']);
+      expect(code).toBe(0);
+      expect(JSON.parse(out)).toMatchObject([{ source: 'é.txt', verdict: 'CLEAN' }]);
     });
 
     it('scans the input once scan is added, as the line says', async () => {

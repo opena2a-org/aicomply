@@ -42,7 +42,10 @@
  * fixtures/missing-scan-results.json.
  * The 2.3.12 notes give the commands with a directory among the inputs, for which
  * 2.3.11 names *.txt whatever the directory holds, as recorded in
- * fixtures/directory-hint-results.json. 2.3.12 is not released: its notes are held
+ * fixtures/directory-hint-results.json, and the commands with a file whose name
+ * has a character outside ASCII in the place of the command, which 2.3.11 answers
+ * with `<file>` in the place of the name, as recorded in
+ * fixtures/outside-ascii-results.json. 2.3.12 is not released: its notes are held
  * to this tree as well, so a change that gives a recorded call, input or command
  * another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
@@ -139,6 +142,14 @@ const missingScan = JSON.parse(
 
 const directoryHint = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'directory-hint-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.11' | '2.3.12', string>;
+  directory: { files: string[]; directories: string[] };
+  commands: Array<Record<'command' | '2.3.11' | '2.3.12', string>>;
+};
+
+const outsideAscii = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'outside-ascii-results.json'), 'utf8'),
 ) as {
   commits: Record<'2.3.11' | '2.3.12', string>;
   directory: { files: string[]; directories: string[] };
@@ -871,6 +882,74 @@ describe('the 2.3.12 release notes', () => {
   });
 });
 
+describe('the 2.3.12 release notes, for a name outside ASCII in the place of the command', () => {
+  const { commands, commits } = outsideAscii;
+  const heading = 'The example of the line names a file whose name has a character outside ASCII';
+  const placeholder = /^unknown command '(.+)'; the one command is scan, as in 'aicomply scan <file>', exit 2$/;
+  const named = /^unknown command '(.+)'; the one command is scan, as in 'aicomply scan (?:-- )?\1', exit 2$/;
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.12').slice(0, notes('2.3.12').indexOf('\n## ')));
+    expect(intro).toContain(
+      'An input in the place of the command whose name has a character outside ASCII, such as `é.txt`, is an unknown command whose line on stderr names the file in its example, `aicomply scan é.txt`, where 2.3.11 ends it `aicomply scan <file>`',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.11.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+    for (const name of [...outsideAscii.directory.files, ...outsideAscii.directory.directories]) {
+      expect(intro).toContain(`\`${name}\``);
+    }
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.12', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the command of the release walk, turned to an example that names the file, and ones that stay as they are', () => {
+    const turned = commands.filter((c) => c['2.3.11'] !== c['2.3.12']);
+    expect(turned.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply é.txt', 'aicomply --json é.txt', 'aicomply 日本語.txt', 'aicomply -- -é.txt']),
+    );
+    for (const c of turned) {
+      // The line of 2.3.11 with the name in the place of <file>, and a name outside ASCII.
+      const word = placeholder.exec(c['2.3.11'])?.[1];
+      expect(word).toMatch(/[^\0-\x7f]/);
+      expect(named.exec(c['2.3.12'])?.[1]).toBe(word);
+    }
+    const same = commands.filter((c) => c['2.3.11'] === c['2.3.12']);
+    expect(same.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply a&b.txt', 'aicomply clean.txt', 'aicomply naïve.txt', 'aicomply réports', 'aicomply help é.txt']),
+    );
+    expect(turned.length + same.length).toBe(commands.length);
+  });
+
+  it('give the whole line of the usage error, as the CLI writes it', () => {
+    const line = "aicomply: unknown command 'é.txt'; the one command is scan, as in 'aicomply scan é.txt'. Try 'aicomply --help'.";
+    expect(section('2.3.12', heading)).toContain(`\`${line}\``);
+    expect(flat(read('docs', 'commands.md'))).toContain("`aicomply é.txt` gives `as in 'aicomply scan é.txt'`");
+  });
+
+  // The 2.3.11 notes and these take the command both list from two builds of 2.3.11.
+  it('give 2.3.11 the results the 2.3.11 notes give it, for the commands both list', () => {
+    const before = new Map(missingScan.commands.map((c) => [c.command, c['2.3.11']]));
+    const both = commands.filter((c) => before.has(c.command));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.11'])).toEqual([]);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.11 notes without the change that 2.3.11 does not have', () => {
+    expect(commits['2.3.11']).toBe('bf66e29');
+    expect(notes('2.3.11')).not.toMatch(/[^\0-\x7f]/);
+    expect(flat(notes('2.3.11'))).toContain(
+      "A name with a character that a shell would not read as it is written, such as a space, is not printed in the example: it ends `as in 'aicomply scan <file>'`.",
+    );
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -937,16 +1016,19 @@ describe('this tree, which the newest release notes describe', () => {
     expect(given).toEqual(directoryHint.commands.map((c) => [c.command, c['2.3.12']]));
   });
 
-  it('gives each command of the 2.3.11 notes the result they give 2.3.11: 2.3.12 changes none of them', async () => {
-    // The directory the results were recorded in: the files and the directory the notes name.
+  /** What each command prints in a directory that holds `files` and `directories` and nothing else. */
+  const inDirectory = async (
+    { files, directories }: { files: string[]; directories: string[] },
+    commands: Array<{ command: string }>,
+  ): Promise<Array<[string, string]>> => {
     const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
-    for (const name of missingScan.directory.files) writeFileSync(join(dir, name), 'hello\n');
-    for (const name of missingScan.directory.directories) mkdirSync(join(dir, name));
+    for (const name of files) writeFileSync(join(dir, name), 'hello\n');
+    for (const name of directories) mkdirSync(join(dir, name));
     const cwd = process.cwd();
     const given: Array<[string, string]> = [];
     try {
       process.chdir(dir);
-      for (const { command } of missingScan.commands) {
+      for (const { command } of commands) {
         const { code, out, err } = await outcome(command.split(' ').slice(1));
         const line = /^aicomply: (.+)\. Try 'aicomply --help'\.\n$/.exec(err)?.[1];
         given.push([command, `${out === '' && line !== undefined ? line : JSON.stringify({ out, err })}, exit ${code}`]);
@@ -955,7 +1037,20 @@ describe('this tree, which the newest release notes describe', () => {
       process.chdir(cwd);
       rmSync(dir, { recursive: true, force: true });
     }
-    expect(given).toEqual(missingScan.commands.map((c) => [c.command, c['2.3.11']]));
+    return given;
+  };
+
+  it('gives each command of the 2.3.12 notes with a name outside ASCII in the place of the command the result they give 2.3.12', async () => {
+    // The directory the results were recorded in: the files and the directory the notes name.
+    expect(await inDirectory(outsideAscii.directory, outsideAscii.commands)).toEqual(
+      outsideAscii.commands.map((c) => [c.command, c['2.3.12']]),
+    );
+  });
+
+  it('gives each command of the 2.3.11 notes the result they give 2.3.11: 2.3.12 changes none of them', async () => {
+    expect(await inDirectory(missingScan.directory, missingScan.commands)).toEqual(
+      missingScan.commands.map((c) => [c.command, c['2.3.11']]),
+    );
   });
 
   it('gives each call of the 2.3.10 notes the result they give 2.3.10: 2.3.11 changes none of them', async () => {
