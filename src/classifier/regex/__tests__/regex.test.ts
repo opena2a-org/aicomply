@@ -675,7 +675,7 @@ describe('content that is not a string', () => {
     ['an array of text', [[SSN_TEXT]], 'array'],
     ['a Buffer', [Buffer.from(SSN_TEXT)], 'object'],
   ];
-  const scans = ['classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
+  const scans = ['normalize', 'classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
 
   describe.each(scans)('%s() of the library', (name) => {
     const scan = library[name] as (...args: unknown[]) => unknown;
@@ -695,6 +695,33 @@ describe('content that is not a string', () => {
         exec.mockRestore();
       }
     });
+  });
+
+  // The normalize stages failed on it with "Cannot read properties of
+  // undefined (reading 'length')", which does not say what to pass.
+  it.each(notText)('classifyDualLayer() of the library rejects with a TypeError that names content for %s', async (_label, args, got) => {
+    const classify = library.classifyDualLayer as (...args: unknown[]) => Promise<unknown>;
+    await expect(classify(...args)).rejects.toThrow(
+      new TypeError(`classifyDualLayer: content must be a string (got ${got})`),
+    );
+  });
+
+  it('classifyDualLayer() sends nothing to the Guard daemon for it', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    try {
+      const classify = library.classifyDualLayer as (...args: unknown[]) => Promise<unknown>;
+      await expect(classify({ contents: SSN_TEXT })).rejects.toThrow(TypeError);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('still takes a string, the empty string included', async () => {
+    expect(library.normalize(SSN_TEXT).normalizedContent).toBe(SSN_TEXT);
+    expect(library.normalize('').normalizedContent).toBe('');
+    expect((await library.classifyDualLayer(SSN_TEXT, { useGuard: false })).verdict).toBe('VIOLATION');
+    expect((await library.classifyDualLayer('', { useGuard: false })).verdict).toBe('CLEAN');
   });
 
   it('still scans a string, the empty string included', () => {

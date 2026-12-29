@@ -10,6 +10,7 @@
  * Threat-model scope and bounds: see `types.ts` and `encoded.ts` headers.
  */
 
+import { assertStringContent } from '../assert-content';
 import { nfkcStage } from './nfkc';
 import { zeroWidthStage } from './zero-width';
 import { compactStage } from './whitespace';
@@ -22,7 +23,14 @@ import type {
   ScanNormalization,
 } from './types';
 
+/**
+ * The normalized views of `content` that the classifier scans, with the steps
+ * that produced them.
+ *
+ * Content that is missing or not a string is rejected with a TypeError.
+ */
 export function normalize(content: string): NormalizationResult {
+  assertStringContent('normalize', content);
   const scan = normalizeForScan(content);
   return {
     originalContent: scan.originalContent,
