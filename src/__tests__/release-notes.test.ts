@@ -28,9 +28,13 @@
  * option key, which 2.3.7 answers with a session that lacks the option, as
  * recorded in fixtures/session-option-key-results.json, and the inputs in which
  * 2.3.7 reports one value twice at one place, as recorded in
- * fixtures/repeated-finding-results.json. 2.3.8 is not released: its notes are
- * held to this tree as well, so a change that gives a recorded call or input
- * another result fails here until the notes of the next version give it.
+ * fixtures/repeated-finding-results.json.
+ * The 2.3.9 notes give the ClassificationSession.create() calls with a value that
+ * is not an options object, which 2.3.8 answers with a session or an internal
+ * error, as recorded in fixtures/session-options-results.json. 2.3.9 is not
+ * released: its notes are held to this tree as well, so a change that gives a
+ * recorded call or input another result fails here until the notes of the next
+ * version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -45,7 +49,7 @@ import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -99,6 +103,10 @@ const repeated = JSON.parse(
   commits: Record<'2.3.7' | '2.3.8', string>;
   inputs: Array<Record<'input' | '2.3.7' | '2.3.8', string>>;
 };
+
+const sessionOptions = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'session-options-results.json'), 'utf8'),
+) as { commits: Record<'2.3.8' | '2.3.9', string>; calls: Array<Record<'call' | '2.3.8' | '2.3.9', string>> };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -577,6 +585,48 @@ describe('the 2.3.8 release notes', () => {
   });
 });
 
+describe('the 2.3.9 release notes', () => {
+  const { calls: sessionCalls, commits } = sessionOptions;
+  const heading = '`ClassificationSession.create()` rejects a value that is not an options object';
+
+  it('say before the first section what changes, from which commits, and what stays', () => {
+    const intro = flat(notes('2.3.9').slice(0, notes('2.3.9').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`ClassificationSession.create()` with a value that is not an options object, such as a string, a number or an array, rejects with a `TypeError`, where 2.3.8 creates a session with every option at its default',
+    );
+    expect(intro).toContain('A session created with an options object, or with no argument, is the session 2.3.8 creates');
+    expect(intro).toContain('(./2.3.8.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each call the result recorded for each version', () => {
+    expect(rows(section('2.3.9', heading))).toEqual(sessionCalls.map(({ call, ...results }) => ({ Call: call, ...results })));
+  });
+
+  it('show the calls of the release walk, turned to a TypeError that says what create() takes', () => {
+    const turned = sessionCalls.filter((c) => c['2.3.8'] !== c['2.3.9']);
+    expect(turned.map((c) => c.call)).toEqual(
+      expect.arrayContaining(['null', "'x'", '5', '[]'].map((value) => `ClassificationSession.create(${value})`)),
+    );
+    for (const c of turned) {
+      if (c.call === 'ClassificationSession.create(null)') expect(c['2.3.8']).toMatch(/^TypeError: Cannot destructure /);
+      else expect(c['2.3.8']).toBe('a session');
+      expect(c['2.3.9']).toMatch(/^TypeError: ClassificationSession\.create: options must be an object like \{.+\}, got .+$/);
+    }
+    const same = sessionCalls.filter((c) => c['2.3.8'] === c['2.3.9'] && c['2.3.9'] === 'a session');
+    expect(same.map((c) => c.call)).toEqual(
+      expect.arrayContaining(['', 'undefined', '{}'].map((value) => `ClassificationSession.create(${value})`)),
+    );
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.8 notes without the change that 2.3.8 does not have', () => {
+    expect(commits['2.3.8']).toBe('549277a');
+    expect(flat(notes('2.3.8'))).not.toMatch(/options must be an object/);
+    expect(flat(notes('2.3.8'))).toContain('2.3.8 is a patch release that changes one result of the library and one count');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -591,13 +641,19 @@ describe('this tree, which the newest release notes describe', () => {
     jest.restoreAllMocks();
   });
 
-  it('gives each call of the 2.3.8 notes the result they give 2.3.8', async () => {
+  it('gives each call of the 2.3.9 notes the result they give 2.3.9', async () => {
+    const given: Array<[string, string]> = [];
+    for (const c of sessionOptions.calls) given.push([c.call, await resultOf(c.call)]);
+    expect(given).toEqual(sessionOptions.calls.map((c) => [c.call, c['2.3.9']]));
+  });
+
+  it('gives each call of the 2.3.8 notes the result they give 2.3.8: 2.3.9 changes none of them', async () => {
     const given: Array<[string, string]> = [];
     for (const c of sessionOptionKeys.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(sessionOptionKeys.calls.map((c) => [c.call, c['2.3.8']]));
   });
 
-  it('gives each input of the 2.3.8 notes the result they give 2.3.8', async () => {
+  it('gives each input of the 2.3.8 notes the result they give 2.3.8: 2.3.9 changes none of them', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
     const given: Array<[string, string]> = [];
     const out: string[] = [];
@@ -645,8 +701,8 @@ describe('this tree, which the newest release notes describe', () => {
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.7, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7'];
+  it('are there for each release from 2.3.0 to 2.3.8, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
