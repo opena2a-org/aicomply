@@ -1,8 +1,8 @@
 {
-  "comment": "What each call returns, or the error it throws or rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and no Guard daemon listening. A comply() or classifyDualLayer() result is the verdict and the finding of the pattern pack if there is one; a classifyWithRegex() result is the same; a scanPatterns() or scanEachPattern() result is the matches, or 'no match'. session.comply() of a ClassificationSession gave the same result as comply() for every call. The 2.3.6 results come from a build (npm run build) of the release commit of 2.3.6, the 2.3.7 results from a build of the other commit named here, the source the 2.3.7 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "comment": "What each call returns, or the error it throws or rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and no Guard daemon listening. A comply() or classifyDualLayer() result is the verdict and the finding of the pattern pack if there is one; a classifyWithRegex() result is the same; a scanPatterns() or scanEachPattern() result is the matches, or 'no match'; a normalize() result is its normalizedContent, as util.inspect() shows it. session.comply() of a ClassificationSession gave the same result as comply() for every call. The results of each version come from a build (npm run build) of its release commit, named here. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
   "commits": {
     "2.3.6": "a871008",
-    "2.3.7": "f95ddb0"
+    "2.3.7": "d6e04a9"
   },
   "options": [
     {
@@ -171,6 +171,98 @@
       "call": "scanEachPattern('SSN: 123-45-6789')",
       "2.3.6": "SSN ssn",
       "2.3.7": "SSN ssn"
+    }
+  ],
+  "views": [
+    {
+      "call": "normalize()",
+      "2.3.6": "TypeError: Cannot read properties of undefined (reading 'length')",
+      "2.3.7": "TypeError: normalize: content must be a string (got undefined)"
+    },
+    {
+      "call": "normalize(null)",
+      "2.3.6": "TypeError: Cannot read properties of null (reading 'length')",
+      "2.3.7": "TypeError: normalize: content must be a string (got null)"
+    },
+    {
+      "call": "normalize(42)",
+      "2.3.6": "normalizedContent: 42",
+      "2.3.7": "TypeError: normalize: content must be a string (got number)"
+    },
+    {
+      "call": "normalize({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "normalizedContent: { content: 'SSN: 123-45-6789' }",
+      "2.3.7": "TypeError: normalize: content must be a string (got object)"
+    },
+    {
+      "call": "normalize(['SSN: 123-45-6789'])",
+      "2.3.6": "TypeError: input.charCodeAt is not a function",
+      "2.3.7": "TypeError: normalize: content must be a string (got array)"
+    },
+    {
+      "call": "normalize(new String('SSN: 123-45-6789'))",
+      "2.3.6": "normalizedContent: [String: 'SSN: 123-45-6789']",
+      "2.3.7": "TypeError: normalize: content must be a string (got object)"
+    },
+    {
+      "call": "classifyDualLayer()",
+      "2.3.6": "TypeError: Cannot read properties of undefined (reading 'length')",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got undefined)"
+    },
+    {
+      "call": "classifyDualLayer(null)",
+      "2.3.6": "TypeError: Cannot read properties of null (reading 'length')",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got null)"
+    },
+    {
+      "call": "classifyDualLayer(42)",
+      "2.3.6": "TypeError: content.trim is not a function",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got number)"
+    },
+    {
+      "call": "classifyDualLayer(42, { useGuard: false })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got number)"
+    },
+    {
+      "call": "classifyDualLayer({ content: 'SSN: 123-45-6789' })",
+      "2.3.6": "TypeError: content.trim is not a function",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got object)"
+    },
+    {
+      "call": "classifyDualLayer({ content: 'SSN: 123-45-6789' }, { useGuard: false })",
+      "2.3.6": "CLEAN",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got object)"
+    },
+    {
+      "call": "classifyDualLayer(['SSN: 123-45-6789'])",
+      "2.3.6": "TypeError: input.charCodeAt is not a function",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got array)"
+    },
+    {
+      "call": "classifyDualLayer(new String('SSN: 123-45-6789'))",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "TypeError: classifyDualLayer: content must be a string (got object)"
+    },
+    {
+      "call": "normalize('')",
+      "2.3.6": "normalizedContent: ''",
+      "2.3.7": "normalizedContent: ''"
+    },
+    {
+      "call": "normalize('SSN: 123-45-6789')",
+      "2.3.6": "normalizedContent: 'SSN: 123-45-6789'",
+      "2.3.7": "normalizedContent: 'SSN: 123-45-6789'"
+    },
+    {
+      "call": "classifyDualLayer('')",
+      "2.3.6": "CLEAN",
+      "2.3.7": "CLEAN"
+    },
+    {
+      "call": "classifyDualLayer('SSN: 123-45-6789')",
+      "2.3.6": "VIOLATION, SSN ssn",
+      "2.3.7": "VIOLATION, SSN ssn"
     }
   ]
 }

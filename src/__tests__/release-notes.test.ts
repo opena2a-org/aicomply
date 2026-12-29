@@ -21,15 +21,18 @@
  * CLEAN, as recorded in fixtures/missing-content-results.json.
  * The 2.3.7 notes give the calls with a misspelled option key, which 2.3.6
  * answers without the option, and the calls of the text functions with no text,
- * which 2.3.6 answers as if it had scanned some, as recorded in
- * fixtures/option-key-results.json. 2.3.7 is not released: its notes are held to
- * this tree as well, so a change that gives a recorded call another result fails
- * here until the notes of the next version give it.
+ * which 2.3.6 answers as if it had scanned some or fails on with an internal
+ * error, as recorded in fixtures/option-key-results.json. They are the newest
+ * notes: they are held to this tree as well, so a change that gives a recorded
+ * call another result fails here until the notes of the next version give it.
+ * They show each function that docs/verdicts.md says refuses content that is not
+ * a string.
  * Each version has its file: the version in package.json needs one.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inspect } from 'node:util';
 import { run } from '../cli';
 import * as library from '..';
 import { RegistryIntelligenceCache } from '../registry';
@@ -78,6 +81,7 @@ const optionKeys = JSON.parse(
   commits: Record<'2.3.6' | '2.3.7', string>;
   options: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
   text: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
+  views: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
 };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
@@ -316,20 +320,23 @@ describe('the 2.3.6 release notes', () => {
 
 /**
  * What `call` gives on this tree, in the words of the fixtures: the verdict and
- * the finding of the pattern pack, the matches of a scan, or the error.
+ * the finding of the pattern pack, the matches of a scan, the normalized content,
+ * or the error.
  */
 async function resultOf(call: string): Promise<string> {
   type Found = { type: string; patternId?: string };
   const found = (list: Found[]): string[] =>
     list.filter((item) => item.patternId !== undefined).map((item) => `${item.type} ${item.patternId}`);
-  const names = ['comply', 'classifyDualLayer', 'classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
+  const names = ['comply', 'normalize', 'classifyDualLayer', 'classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
   try {
     const result = (await new Function(...names, `return ${call};`)(...names.map((name) => library[name]))) as
       | Found[]
       | { matches: Found[] }
+      | ReturnType<typeof library.normalize>
       | { verdict: string; violations: Found[] };
     if (Array.isArray(result)) return found(result).join(', ') || 'no match';
     if ('matches' in result) return found(result.matches).join(', ') || 'no match';
+    if ('decodedExtractions' in result) return `normalizedContent: ${inspect(result.normalizedContent)}`;
     return [result.verdict, ...found(result.violations)].join(', ');
   } catch (error) {
     return `${(error as Error).name}: ${(error as Error).message}`;
@@ -337,19 +344,26 @@ async function resultOf(call: string): Promise<string> {
 }
 
 describe('the 2.3.7 release notes', () => {
-  const { options, text } = optionKeys;
+  const { options, text, views } = optionKeys;
   const optionsHeading = 'A misspelled option key is rejected';
   const textHeading = '`classifyWithRegex()`, `scanPatterns()` and `scanEachPattern()` refuse content that is not a string';
+  const viewsHeading = '`normalize()` and `classifyDualLayer()` refuse content that is not a string';
 
   it('say before the first section what changes, from which commits, and which verdicts stay', () => {
     const intro = flat(notes('2.3.7').slice(0, notes('2.3.7').indexOf('\n## ')));
+    expect(intro).toContain('2.3.7 is a patch release that changes three results of the library');
     expect(intro).toContain(
       '`comply()` with a misspelled option key, such as `policypack` or `useGaurd`, rejects with a `TypeError`, where 2.3.6 ignores the key and answers without the option',
     );
     expect(intro).toContain(
       '`classifyWithRegex()`, `scanPatterns()` and `scanEachPattern()` throw a `TypeError` for content that is not a string, where 2.3.6 scans it as if it were text: `CLEAN` or no match for no argument, `null`, a number or an options object',
     );
-    expect(intro).toContain('The verdict of a call whose options are spelled as the package spells them does not change');
+    expect(intro).toContain(
+      '`normalize()` throws and `classifyDualLayer()` rejects with a `TypeError` that names the function for content that is not a string, where 2.3.6 returns a result for some such values and fails on the others with an internal error',
+    );
+    expect(intro).toContain(
+      'The verdict of a call whose content is a string and whose options are spelled as the package spells them does not change',
+    );
     expect(intro).toContain('(./2.3.6.md)');
     for (const commit of Object.values(optionKeys.commits)) expect(intro).toContain(`\`${commit}\``);
   });
@@ -359,6 +373,7 @@ describe('the 2.3.7 release notes', () => {
       options.map(({ call, ...results }) => ({ Call: call, ...results })),
     );
     expect(rows(section('2.3.7', textHeading))).toEqual(text.map(({ call, ...results }) => ({ Call: call, ...results })));
+    expect(rows(section('2.3.7', viewsHeading))).toEqual(views.map(({ call, ...results }) => ({ Call: call, ...results })));
   });
 
   it('show the calls of the release walk, turned from an answer to a TypeError that names the option', () => {
@@ -403,6 +418,37 @@ describe('the 2.3.7 release notes', () => {
     }
   });
 
+  it('show normalize() and classifyDualLayer() turned from an answer or an internal error to a TypeError that names them', () => {
+    const turned = views.filter((c) => c['2.3.6'] !== c['2.3.7']);
+    // Calls 2.3.6 answers: the two of the release walk, and text in an options object called CLEAN.
+    expect(turned.filter((c) => answered(c['2.3.6'])).map((c) => [c.call, c['2.3.6']])).toEqual(
+      expect.arrayContaining([
+        ['normalize(42)', 'normalizedContent: 42'],
+        ["classifyDualLayer(new String('SSN: 123-45-6789'))", 'VIOLATION, SSN ssn'],
+        ["classifyDualLayer({ content: 'SSN: 123-45-6789' }, { useGuard: false })", 'CLEAN'],
+      ]),
+    );
+    for (const c of turned) {
+      expect(c['2.3.6']).not.toContain('content must be a string');
+      expect(c['2.3.7']).toMatch(/^TypeError: (normalize|classifyDualLayer): content must be a string \(got \w+\)$/);
+    }
+    const same = views.filter((c) => c['2.3.6'] === c['2.3.7']);
+    expect(same.map((c) => c.call)).toEqual(
+      ['normalize', 'classifyDualLayer'].flatMap((name) => [`${name}('')`, `${name}('SSN: 123-45-6789')`]),
+    );
+  });
+
+  it('show a refused call of each function that docs/verdicts.md says takes the text itself', () => {
+    const listed = /The functions that take the text itself as their first argument, (.+?), reject/.exec(
+      flat(read('docs', 'verdicts.md')),
+    )?.[1];
+    const names = [...(listed ?? '').matchAll(/`(\w+)\(\)`/g)].map((m) => m[1]);
+    expect(names).toEqual(expect.arrayContaining(['classifyDualLayer', 'normalize']));
+    const refused = rows(notes('2.3.7')).map((r) => r['2.3.7']);
+    const missing = names.filter((name) => !refused.some((r) => r?.startsWith(`TypeError: ${name}: content must be a string`)));
+    expect(missing).toEqual([]);
+  });
+
   // The 2.3.6 notes take 2.3.6 from the source they were written against, these from its release commit.
   it('give 2.3.6 the results the 2.3.6 notes give it, for the calls both list', () => {
     const before = new Map(missingContent.calls.map((c) => [c.call, c['2.3.6']]));
@@ -413,13 +459,13 @@ describe('the 2.3.7 release notes', () => {
 
   // A released version keeps its notes: what changes after its release is not written into them.
   it('leave the 2.3.6 notes without the changes that 2.3.6 does not have', () => {
-    expect(optionKeys.commits['2.3.6']).toBe('a871008');
-    expect(flat(notes('2.3.6'))).not.toMatch(/has no option|did you mean|(classifyWithRegex|scanPatterns|scanEachPattern): content must be/);
+    expect(optionKeys.commits).toEqual({ '2.3.6': 'a871008', '2.3.7': 'd6e04a9' });
+    expect(flat(notes('2.3.6'))).not.toMatch(/has no option|did you mean|(normalize|classifyDualLayer|classifyWithRegex|scanPatterns|scanEachPattern): content must be/);
     expect(flat(notes('2.3.6'))).toContain('2.3.6 is a patch release that changes one result');
   });
 });
 
-// The newest notes are written before their release, against this tree. A change
+// The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
 // are not edited to follow the source.
@@ -434,7 +480,7 @@ describe('this tree, which the newest release notes describe', () => {
   });
 
   it('gives each call of the 2.3.7 notes the result they give 2.3.7', async () => {
-    const recorded = [...optionKeys.options, ...optionKeys.text];
+    const recorded = [...optionKeys.options, ...optionKeys.text, ...optionKeys.views];
     const given: Array<[string, string]> = [];
     for (const c of recorded) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(recorded.map((c) => [c.call, c['2.3.7']]));
@@ -450,8 +496,8 @@ describe('this tree, which the newest release notes describe', () => {
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.6, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6'];
+  it('are there for each release from 2.3.0 to 2.3.7, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
