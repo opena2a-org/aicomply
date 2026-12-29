@@ -7,6 +7,7 @@ import {
   type PatternMatch,
 } from '../patterns';
 import { classifyWithRegex } from '..';
+import * as library from '../../../index';
 
 describe('luhnCheck', () => {
   it('validates correct Luhn sequences', () => {
@@ -656,6 +657,52 @@ describe('NPI patterns', () => {
     const matches = scanPatterns('NPI: 1234567890');
     const npis = matches.filter(m => m.type === 'NPI');
     expect(npis).toHaveLength(0);
+  });
+});
+
+// A regex coerces what it is given, so a value that is not text was searched
+// as the text of its name ("undefined", "[object Object]") and came back with
+// no match: text that was never scanned was reported CLEAN.
+describe('content that is not a string', () => {
+  const SSN_TEXT = 'SSN: 123-45-6789';
+  const notText: Array<[string, unknown[], string]> = [
+    ['no argument', [], 'undefined'],
+    ['undefined', [undefined], 'undefined'],
+    ['null', [null], 'null'],
+    ['an options object', [{ content: SSN_TEXT }], 'object'],
+    ['an options object with a misspelled key', [{ contents: SSN_TEXT }], 'object'],
+    ['a number', [123456789], 'number'],
+    ['an array of text', [[SSN_TEXT]], 'array'],
+    ['a Buffer', [Buffer.from(SSN_TEXT)], 'object'],
+  ];
+  const scans = ['classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
+
+  describe.each(scans)('%s() of the library', (name) => {
+    const scan = library[name] as (...args: unknown[]) => unknown;
+
+    it.each(notText)('throws a TypeError that names content for %s', (_label, args, got) => {
+      expect(() => scan(...args)).toThrow(
+        new TypeError(`${name}: content must be a string (got ${got})`),
+      );
+    });
+
+    it('runs no pattern on it', () => {
+      const exec = jest.spyOn(RegExp.prototype, 'exec');
+      try {
+        expect(() => scan({ contents: SSN_TEXT })).toThrow(TypeError);
+        expect(exec).not.toHaveBeenCalled();
+      } finally {
+        exec.mockRestore();
+      }
+    });
+  });
+
+  it('still scans a string, the empty string included', () => {
+    expect(library.classifyWithRegex(SSN_TEXT).verdict).toBe('VIOLATION');
+    expect(library.classifyWithRegex('')).toEqual({ classifier: 'regex', verdict: 'CLEAN', violations: [] });
+    expect(library.scanPatterns(SSN_TEXT).map((m) => m.type)).toEqual(['SSN']);
+    expect(library.scanPatterns('')).toEqual([]);
+    expect(library.scanEachPattern('')).toEqual({ matches: [], unevaluatedPatterns: [] });
   });
 });
 
