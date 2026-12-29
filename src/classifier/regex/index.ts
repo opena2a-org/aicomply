@@ -10,7 +10,7 @@
  * finding with its source view and best-effort original-content range.
  */
 
-import { scanEachPattern, type PatternMatch } from './patterns';
+import { assertStringContent, scanEachPattern, type PatternMatch } from './patterns';
 import type { ClassifierResult, Violation, ViolationView } from '../../types';
 
 /** The type of the finding for a pattern the regex engine could not run, before `:<pattern id>`. */
@@ -66,10 +66,19 @@ export interface ScanViewOptions {
   originalAnchor?: { start: number; end: number };
 }
 
+/**
+ * Classify `content` with the pattern pack alone: no normalization, no
+ * decoding and no Guard layer, which comply() adds.
+ *
+ * Content that is missing or not a string is rejected with a TypeError rather
+ * than reported CLEAN: the text goes in the first argument, and an options
+ * object such as `{ content: '...' }` is what comply() takes, not this.
+ */
 export function classifyWithRegex(
   content: string,
   options?: ScanViewOptions,
 ): ClassifierResult {
+  assertStringContent('classifyWithRegex', content);
   const { matches, unevaluatedPatterns } = scanEachPattern(content);
   const view: ViolationView = options?.view ?? 'normalized';
 

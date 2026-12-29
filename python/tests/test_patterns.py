@@ -774,3 +774,18 @@ def test_to_dict_writes_no_pattern_id_for_a_finding_that_is_not_a_pattern_match(
         type="tool_misuse", value="x", start=0, end=1, confidence=1.0, classifier="guard"
     )
     assert list(guard.to_dict()) == ["type", "value", "start", "end", "confidence", "classifier"]
+
+
+@pytest.mark.parametrize(
+    "not_text",
+    [None, {"content": "SSN: 123-45-6789"}, {"contents": "SSN: 123-45-6789"}, 123456789,
+     ["SSN: 123-45-6789"], b"SSN: 123-45-6789"],
+    ids=["none", "options", "misspelled-key", "number", "list", "bytes"],
+)
+def test_content_that_is_not_a_string_is_an_error_not_clean(not_text: object) -> None:
+    # As classifyWithRegex() and scanPatterns() of the TypeScript package: a
+    # value that is not text is never reported as text scanned and found clean.
+    with pytest.raises(TypeError):
+        classify_with_regex(not_text)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        scan_patterns(not_text)  # type: ignore[arg-type]

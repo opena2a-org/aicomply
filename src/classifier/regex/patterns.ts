@@ -98,6 +98,19 @@ function collectMatches(pattern: PatternDefinition, content: string, matches: Pa
   }
 }
 
+/**
+ * Throw a TypeError naming `caller` unless `content` is a string. A regex
+ * coerces what it is given, so without this a value that is not text is
+ * searched as the text of its name: no argument, null, a number or an options
+ * object such as `{ contents: '...' }` would come back with no match, as if
+ * it were text that had been scanned and found clean.
+ */
+export function assertStringContent(caller: string, content: unknown): asserts content is string {
+  if (typeof content === 'string') return;
+  const got = content === null ? 'null' : Array.isArray(content) ? 'array' : typeof content;
+  throw new TypeError(`${caller}: content must be a string (got ${got})`);
+}
+
 /** Every pattern's matches, and each pattern that threw with what it threw. */
 function runPatterns(content: string): {
   matches: PatternMatch[];
@@ -127,8 +140,11 @@ function runPatterns(content: string): {
 /**
  * Scan content against all patterns and return the validated matches with
  * the ids of the patterns the regex engine could not run on it.
+ *
+ * Content that is not a string is rejected with a TypeError.
  */
 export function scanEachPattern(content: string): PatternScan {
+  assertStringContent('scanEachPattern', content);
   const { matches, failures } = runPatterns(content);
   return { matches, unevaluatedPatterns: failures.map((f) => f.id) };
 }
@@ -140,8 +156,11 @@ export function scanEachPattern(content: string): PatternScan {
  * once every pattern has run, naming each such pattern, rather than return
  * the matches of the others as if the scan were whole. scanEachPattern()
  * returns those matches and the ids of the patterns that did not run.
+ *
+ * Content that is not a string is rejected with a TypeError.
  */
 export function scanPatterns(content: string): PatternMatch[] {
+  assertStringContent('scanPatterns', content);
   const { matches, failures } = runPatterns(content);
   if (failures.length > 0) {
     const first = failures[0].error;
