@@ -10,7 +10,8 @@
  * finding with its source view and best-effort original-content range.
  */
 
-import { assertStringContent, scanEachPattern, type PatternMatch } from './patterns';
+import { assertStringContent } from '../../assert-content';
+import { scanEachPattern, type PatternMatch } from './patterns';
 import type { ClassifierResult, Violation, ViolationView } from '../../types';
 
 /** The type of the finding for a pattern the regex engine could not run, before `:<pattern id>`. */

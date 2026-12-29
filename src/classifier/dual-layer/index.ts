@@ -30,6 +30,7 @@ import { verifyClassification } from '../../arp/verify';
 import { RegistryIntelligenceCache } from '../../registry';
 import type { RegistryLookupResult } from '../../registry';
 import { assembleRiskContext } from '../../risk';
+import { assertStringContent } from '../../assert-content';
 import { normalizeForScan } from '../../normalize';
 import type { ScanNormalization } from '../../normalize/types';
 import { policyStepProblems } from '../../policy';
@@ -283,11 +284,16 @@ function applyRegistry<T extends ClassifiedResult>(
  *
  * When registryCache and sourcePackage are provided, Registry L2 logic
  * is applied after classification (AC-005: synchronous cache lookup only).
+ *
+ * Content that is missing or not a string rejects with a TypeError: the text
+ * goes in the first argument, and an options object such as
+ * `{ content: '...' }` is what comply() takes, not this.
  */
 export async function classifyDualLayer(
   content: string,
   options?: DualLayerOptions,
 ): Promise<ComplyResult> {
+  assertStringContent('classifyDualLayer', content);
   // `useGuard: false` is how a caller keeps content off the Guard request, so
   // a near miss such as the string 'false' must not be read as "attempt it".
   if (options?.useGuard !== undefined && typeof options.useGuard !== 'boolean') {

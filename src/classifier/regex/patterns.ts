@@ -7,6 +7,7 @@
  * `./validators`). This module only runs them.
  */
 
+import { assertStringContent } from '../../assert-content';
 import { PACK, type PatternDefinition, type PatternType } from './pack';
 
 export { luhnCheck } from './validators';
@@ -96,19 +97,6 @@ function collectMatches(pattern: PatternDefinition, content: string, matches: Pa
       confidence: pattern.confidence,
     });
   }
-}
-
-/**
- * Throw a TypeError naming `caller` unless `content` is a string. A regex
- * coerces what it is given, so without this a value that is not text is
- * searched as the text of its name: no argument, null, a number or an options
- * object such as `{ contents: '...' }` would come back with no match, as if
- * it were text that had been scanned and found clean.
- */
-export function assertStringContent(caller: string, content: unknown): asserts content is string {
-  if (typeof content === 'string') return;
-  const got = content === null ? 'null' : Array.isArray(content) ? 'array' : typeof content;
-  throw new TypeError(`${caller}: content must be a string (got ${got})`);
 }
 
 /** Every pattern's matches, and each pattern that threw with what it threw. */
