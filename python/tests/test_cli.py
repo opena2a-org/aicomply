@@ -1453,9 +1453,105 @@ def test_directory_argument_names_the_glob_for_the_files_in_it(tmp_path, capsys)
 
     # The printed glob, expanded by a shell, names the file in the directory,
     # and scanning it exits 0.
-    files = _sh(f"printf '%s\\n' {_files_glob(str(d))}").splitlines()
+    files = _sh(f"printf '%s\\n' {_files_glob(str(d), '*.txt')}").splitlines()
     assert files == [str(d / "clean.txt")]
     assert run(["scan", *files]) == 0
+
+
+# The command named *.txt whatever the directory held, so with no .txt file in
+# it the command failed with "check the path". The TS CLI tests check the same
+# directories. A name that ends with / is a directory.
+def _holding(parent, *names):
+    d = parent / f"holding-{len(list(parent.iterdir()))}"
+    d.mkdir()
+    for name in names:
+        if name.endswith("/"):
+            (d / name).mkdir()
+        else:
+            (d / name).write_text("The weather is nice today.")
+    return d
+
+
+@pytest.mark.parametrize(
+    ("names", "pattern", "matched"),
+    [
+        (["a.md"], "*", ["a.md"]),
+        (["a.md", "b.log", "README"], "*", ["README", "a.md", "b.log"]),
+        (["a.md", "b.txt"], "*.txt", ["b.txt"]),
+        (["a.md", "x.txt/"], "*", ["a.md", "x.txt"]),
+        ([".b.txt", "a.md"], "*", ["a.md"]),
+    ],
+)
+def test_the_command_for_a_directory_names_files_that_are_in_it(
+    tmp_path, monkeypatch, capsys, names, pattern, matched
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    d = _holding(tmp_path, *names)
+    assert run(["scan", str(d)]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: '{d}' is a directory, and directories are not scanned."
+        f" Name the files in it:\n  aicomply scan {d}/{pattern}\n",
+    )
+    # The printed command, expanded by a shell, scans the files.
+    words = captured.err.splitlines()[1].strip().replace("aicomply scan ", "", 1)
+    files = _sh(f"printf '%s\\n' {words}").splitlines()
+    assert sorted(files) == sorted(str(d / name) for name in matched)
+    assert run(["scan", *files]) == (2 if "x.txt/" in names else 0)
+    scanned = next(f for f in files if not f.endswith("x.txt"))
+    assert f"  CLEAN      {scanned}   " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("names", [[], ["sub/"], [".env"]])
+def test_no_command_for_a_directory_with_no_file_a_glob_names(
+    tmp_path, monkeypatch, capsys, names
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    d = _holding(tmp_path, *names)
+    assert run(["scan", str(d)]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: '{d}' is a directory, and directories are not scanned."
+        " Name each file to scan.\n",
+    )
+    clean = tmp_path / "beside-a-directory.txt"
+    clean.write_text("The weather is nice today.")
+    reason = "a directory, and directories are not scanned; name each file to scan"
+    assert run(["scan", str(clean), str(d)]) == 2
+    assert f"  UNREADABLE {d}   {reason}\n" in capsys.readouterr().out
+    assert run(["scan", str(clean), str(d), "--json"]) == 2
+    assert json.loads(capsys.readouterr().out)[1]["error"] == reason
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+def test_the_command_for_a_directory_counts_a_link_to_a_file_as_a_file(tmp_path, capsys):
+    d = _holding(tmp_path, "sub/")
+    (d / "broken.txt").symlink_to("missing")
+    (d / "linked.txt").symlink_to("sub")
+    assert run(["scan", str(d)]) == 2
+    assert "Name each file to scan." in capsys.readouterr().err
+    (d / "file.md").symlink_to(_holding(tmp_path, "a.md") / "a.md")
+    assert run(["scan", str(d)]) == 2
+    assert f"  aicomply scan {d}/*\n" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="mode 000 does not stop this user listing the directory",
+)
+def test_no_command_for_a_directory_it_may_not_list(tmp_path, capsys):
+    d = _holding(tmp_path, "a.txt")
+    d.chmod(0o000)
+    try:
+        assert run(["scan", str(d)]) == 2
+    finally:
+        d.chmod(0o755)
+    assert capsys.readouterr().err == (
+        f"aicomply: '{d}' is a directory, and directories are not scanned."
+        " Name each file to scan.\n"
+    )
 
 
 # The open's own IsADirectoryError names the directory, so the message does not
@@ -1463,6 +1559,7 @@ def test_directory_argument_names_the_glob_for_the_files_in_it(tmp_path, capsys)
 def test_directory_argument_named_by_is_a_directory_error(tmp_path, monkeypatch, capsys):
     d = tmp_path / "eisdir"
     d.mkdir()
+    (d / "clean.txt").write_text("nothing sensitive here\n")
     monkeypatch.setattr(os.path, "isdir", lambda _path: False)
     assert run(["scan", str(d)]) == 2
     assert capsys.readouterr().err == (
@@ -1514,6 +1611,7 @@ def test_a_batch_with_no_findings_and_an_unreadable_input_exits_2(_batch, tmp_pa
     clean, _dirty, missing = _batch
     d = tmp_path / "batch-dir"
     d.mkdir()
+    (d / "clean.txt").write_text("nothing sensitive here\n")
     assert run(["scan", clean, missing, str(d)]) == 2
     captured = capsys.readouterr()
     assert captured.err == ""
@@ -1602,7 +1700,9 @@ _STATE_CONTENT = {
 
 @pytest.fixture
 def _run_with(tmp_path, monkeypatch, capsys):
-    """Runs the CLI in a new directory that holds ok.txt and a name in a state."""
+    """Runs the CLI in a new directory that holds ok.txt and a name in a state.
+    A directory holds a .txt file, so the command printed for it names *.txt.
+    """
     monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
 
     def run_with(name: str, state: str, args: list[str]) -> tuple[int, str, str]:
@@ -1613,6 +1713,7 @@ def _run_with(tmp_path, monkeypatch, capsys):
         (work / "ok.txt").write_text("nothing sensitive here\n")
         if state == "directory":
             (work / name).mkdir()
+            (work / name / "in.txt").write_text("nothing here\n")
         elif state != "missing":
             (work / name).write_text(_STATE_CONTENT[state])
         monkeypatch.chdir(work)
@@ -1932,9 +2033,11 @@ def test_directory_glob_is_one_shell_word_that_names_the_directory():
     ]
     for name, read in cases:
         # set -f stops the shell expanding the glob, so it prints the word itself.
-        word = _sh(f"set -f; printf '%s\\n' {_files_glob(name)}")
+        word = _sh(f"set -f; printf '%s\\n' {_files_glob(name, '*.txt')}")
         assert (name, word) == (name, f"{read}/*.txt\n")
-    assert _files_glob("/") == "/*.txt"
+    assert _files_glob("/", "*.txt") == "/*.txt"
+    assert _files_glob("/", "*") == "/*"
+    assert _files_glob("two words/", "*") == "'two words'/*"
 
 
 # ``--`` ends the options (POSIX utility syntax guideline 10), so a file whose

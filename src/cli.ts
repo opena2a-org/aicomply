@@ -22,7 +22,7 @@
 
 import { constants as bufferConstants } from 'buffer';
 import { StringDecoder } from 'string_decoder';
-import { createReadStream, fstatSync, readFileSync, statSync, writeSync, type Stats } from 'fs';
+import { createReadStream, fstatSync, readdirSync, readFileSync, statSync, writeSync, type Stats } from 'fs';
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
@@ -434,7 +434,15 @@ function unreadableFile(file: string, err: unknown): Source {
   // EISDIR is what reading a directory fails with, ENOENT a missing path;
   // the stat covers a directory whose read fails with another code.
   if (code === 'EISDIR' || isDirectory(file)) {
-    const glob = filesGlob(file);
+    const pattern = filePattern(file);
+    if (pattern === undefined) {
+      return unreadableSource(
+        file,
+        'a directory, and directories are not scanned; name each file to scan',
+        `'${shown}' is a directory, and directories are not scanned. Name each file to scan.`,
+      );
+    }
+    const glob = filesGlob(file, pattern);
     return unreadableSource(
       file,
       `a directory, and directories are not scanned; name the files in it: aicomply scan ${glob}`,
@@ -473,18 +481,51 @@ function isDirectory(path: string): boolean {
   }
 }
 
+/** What a glob for the files in a directory ends with: the help's `*.txt`, or every name. */
+type FilePattern = '*.txt' | '*';
+
 /**
- * The glob the help uses (`src/*.txt`) for the files in `dir`, written as one
- * POSIX shell word: trailing slashes dropped, `./` put before a name that
- * starts with -, and the name single-quoted unless it holds only letters,
- * digits and `_@%+=:,./-`.
+ * The pattern that matches a file in `dir`: `*.txt`, as in the help's example,
+ * when a file there has such a name, `*` when only other files are there.
+ * undefined when neither matches a file, as in a directory that is empty or
+ * holds only directories or names that start with a dot, which a shell leaves
+ * out of both, and when the directory cannot be listed.
  */
-export function filesGlob(dir: string): string {
+function filePattern(dir: string): FilePattern | undefined {
+  let pattern: FilePattern | undefined;
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      if (!entry.isFile() && !(entry.isSymbolicLink() && isFile(`${dir}/${entry.name}`))) continue;
+      if (entry.name.endsWith('.txt')) return '*.txt';
+      pattern = '*';
+    }
+  } catch {
+    return undefined;
+  }
+  return pattern;
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The glob `pattern` for the files in `dir`, as in the help's `src/*.txt`,
+ * written as one POSIX shell word: trailing slashes dropped, `./` put before a
+ * name that starts with -, and the name single-quoted unless it holds only
+ * letters, digits and `_@%+=:,./-`.
+ */
+export function filesGlob(dir: string, pattern: FilePattern): string {
   const trimmed = dir.replace(/\/+$/, '');
-  if (trimmed === '') return '/*.txt';
+  if (trimmed === '') return `/${pattern}`;
   const name = trimmed.startsWith('-') ? `./${trimmed}` : trimmed;
   const word = /^[A-Za-z0-9_@%+=:,./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'"'"'`)}'`;
-  return `${word}/*.txt`;
+  return `${word}/${pattern}`;
 }
 
 /**
