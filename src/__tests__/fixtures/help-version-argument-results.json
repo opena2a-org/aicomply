@@ -1,0 +1,111 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-28 under Node.js v26.13.1. 'the general help' is the output of aicomply --help of that version, 'the help of scan' that of aicomply scan --help, 'the version' that of aicomply --version. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.4 is its release commit, 2.3.5 the source the 2.3.5 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here. Read by src/__tests__/release-notes.test.ts.",
+  "commits": { "2.3.4": "69afea3", "2.3.5": "0826db0" },
+  "commands": [
+    {
+      "command": "aicomply --help bogus",
+      "2.3.4": "the general help, exit 0",
+      "2.3.5": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply bogus --help",
+      "2.3.4": "the general help, exit 0",
+      "2.3.5": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply --version extra",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unknown command 'extra', exit 2"
+    },
+    {
+      "command": "aicomply bogus --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply help bogus --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply scan --help extra",
+      "2.3.4": "the help of scan, exit 0",
+      "2.3.5": "unexpected argument 'extra' with --help, exit 2"
+    },
+    {
+      "command": "aicomply scan extra --help",
+      "2.3.4": "the help of scan, exit 0",
+      "2.3.5": "unexpected argument 'extra' with --help, exit 2"
+    },
+    {
+      "command": "aicomply scan --version extra",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unexpected argument 'extra' with --version, exit 2"
+    },
+    {
+      "command": "aicomply scan extra --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unexpected argument 'extra' with --version, exit 2"
+    },
+    {
+      "command": "aicomply scan --help --version extra",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unexpected argument 'extra' with --version, exit 2"
+    },
+    {
+      "command": "aicomply help scan extra --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "unexpected argument 'extra' after 'help scan', exit 2"
+    },
+    {
+      "command": "aicomply help scan extra",
+      "2.3.4": "unexpected argument 'extra' after 'help scan', exit 2",
+      "2.3.5": "unexpected argument 'extra' after 'help scan', exit 2"
+    },
+    {
+      "command": "aicomply bogus",
+      "2.3.4": "unknown command 'bogus', exit 2",
+      "2.3.5": "unknown command 'bogus', exit 2"
+    },
+    {
+      "command": "aicomply --help",
+      "2.3.4": "the general help, exit 0",
+      "2.3.5": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply --help --json",
+      "2.3.4": "the general help, exit 0",
+      "2.3.5": "the general help, exit 0"
+    },
+    {
+      "command": "aicomply --help scan",
+      "2.3.4": "the help of scan, exit 0",
+      "2.3.5": "the help of scan, exit 0"
+    },
+    {
+      "command": "aicomply scan --help",
+      "2.3.4": "the help of scan, exit 0",
+      "2.3.5": "the help of scan, exit 0"
+    },
+    {
+      "command": "aicomply --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "the version, exit 0"
+    },
+    {
+      "command": "aicomply scan --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "the version, exit 0"
+    },
+    {
+      "command": "aicomply --version --help",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "the version, exit 0"
+    },
+    {
+      "command": "aicomply help scan --version",
+      "2.3.4": "the version, exit 0",
+      "2.3.5": "the version, exit 0"
+    }
+  ]
+}

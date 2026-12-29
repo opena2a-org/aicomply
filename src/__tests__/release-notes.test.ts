@@ -14,6 +14,9 @@
  * The 2.3.4 notes give the help commands with an argument after the command,
  * which 2.3.3 answers with the help, as recorded in
  * fixtures/help-argument-results.json.
+ * The 2.3.5 notes give the commands with an argument beside --help or --version,
+ * which 2.3.4 leaves out, as recorded in
+ * fixtures/help-version-argument-results.json.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -23,7 +26,7 @@ import { run } from '../cli';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -45,6 +48,13 @@ const helpArguments = JSON.parse(
 ) as {
   commits: Record<'2.3.3' | '2.3.4', string>;
   commands: Array<Record<'command' | '2.3.3' | '2.3.4', string>>;
+};
+
+const helpVersionArguments = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'help-version-argument-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.4' | '2.3.5', string>;
+  commands: Array<Record<'command' | '2.3.4' | '2.3.5', string>>;
 };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
@@ -209,11 +219,49 @@ describe('the 2.3.4 release notes', () => {
   });
 });
 
+describe('the 2.3.5 release notes', () => {
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.5').slice(0, notes('2.3.5').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`--help` or `--version` beside an unknown command or an input of `scan` is a usage error, exit `2`, where 2.3.4 ignores the argument and prints the help or the version, exit `0`',
+    );
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.4.md)');
+    for (const commit of Object.values(helpVersionArguments.commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.5', '`--help` and `--version` refuse an argument they do not use'))).toEqual(
+      helpVersionArguments.commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show commands that turn from exit 0 to a usage error, and ones that stay as they are', () => {
+    const { commands } = helpVersionArguments;
+    const turned = commands.filter((c) => c['2.3.4'].endsWith(', exit 0') && c['2.3.5'].endsWith(', exit 2'));
+    expect(turned.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply --help bogus', 'aicomply scan --help extra', 'aicomply --version extra']),
+    );
+    for (const c of turned) expect(c['2.3.5']).toMatch(/^(unknown command|unexpected argument) '.+'.*, exit 2$/);
+    const same = commands.filter((c) => c['2.3.4'] === c['2.3.5']);
+    expect(same.map((c) => c.command)).toEqual(expect.arrayContaining(['aicomply --help', 'aicomply --version']));
+    expect(turned.length + same.length).toBe(commands.length);
+  });
+
+  // The 2.3.4 notes and these take 2.3.4 from two commits with the same source.
+  it('give 2.3.4 the results the 2.3.4 notes give it, for the commands both list', () => {
+    const before = new Map(helpArguments.commands.map((c) => [c.command, c['2.3.4']]));
+    const both = helpVersionArguments.commands.filter((c) => before.has(c.command));
+    expect(both).not.toEqual([]);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.4'])).toEqual([]);
+  });
+});
+
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.4, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4'];
+  it('are there for each release from 2.3.0 to 2.3.5, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);
