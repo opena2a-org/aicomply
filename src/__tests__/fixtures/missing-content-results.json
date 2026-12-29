@@ -1,0 +1,61 @@
+{
+  "comment": "What each call returns, as its verdict and the finding if there is one, or the error it rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and no Guard daemon listening. session.comply() of a ClassificationSession gave the same result as comply() for every call. The 2.3.5 results come from the package installed from npm, the 2.3.6 results from a build (npm run build) of the commit named here, the source the 2.3.6 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here. Read by src/__tests__/release-notes.test.ts.",
+  "commit": "d91a9b4",
+  "calls": [
+    {
+      "call": "comply({})",
+      "2.3.5": "CLEAN",
+      "2.3.6": "TypeError: comply: options.content must be a string (got undefined)"
+    },
+    {
+      "call": "comply({ content: undefined })",
+      "2.3.5": "CLEAN",
+      "2.3.6": "TypeError: comply: options.content must be a string (got undefined)"
+    },
+    {
+      "call": "comply({ contents: 'SSN: 123-45-6789' })",
+      "2.3.5": "CLEAN",
+      "2.3.6": "TypeError: comply: options.content must be a string (got undefined)"
+    },
+    {
+      "call": "comply({ policyPack: 'default' })",
+      "2.3.5": "CLEAN",
+      "2.3.6": "TypeError: comply: options.content must be a string (got undefined)"
+    },
+    {
+      "call": "comply({ content: null })",
+      "2.3.5": "TypeError: comply: options.content must be a string (got object)",
+      "2.3.6": "TypeError: comply: options.content must be a string (got object)"
+    },
+    {
+      "call": "comply({ content: 42 })",
+      "2.3.5": "TypeError: comply: options.content must be a string (got number)",
+      "2.3.6": "TypeError: comply: options.content must be a string (got number)"
+    },
+    {
+      "call": "comply({ content: '' })",
+      "2.3.5": "CLEAN",
+      "2.3.6": "CLEAN"
+    },
+    {
+      "call": "comply('')",
+      "2.3.5": "CLEAN",
+      "2.3.6": "CLEAN"
+    },
+    {
+      "call": "comply()",
+      "2.3.5": "TypeError: comply: expected a string or an options object like comply({ content: '...' }), got undefined",
+      "2.3.6": "TypeError: comply: expected a string or an options object like comply({ content: '...' }), got undefined"
+    },
+    {
+      "call": "comply({ content: 'SSN: 123-45-6789' })",
+      "2.3.5": "VIOLATION, SSN ssn",
+      "2.3.6": "VIOLATION, SSN ssn"
+    },
+    {
+      "call": "comply('SSN: 123-45-6789')",
+      "2.3.5": "VIOLATION, SSN ssn",
+      "2.3.6": "VIOLATION, SSN ssn"
+    }
+  ]
+}
