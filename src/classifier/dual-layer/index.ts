@@ -477,6 +477,16 @@ export async function verifySuppliedGuard(
   };
 }
 
+/** Grow the original range of `finding` to cover that of `other`. */
+function coverRange(finding: Violation, other: Violation): void {
+  if (finding.originalStart !== undefined && other.originalStart !== undefined) {
+    finding.originalStart = Math.min(finding.originalStart, other.originalStart);
+  }
+  if (finding.originalEnd !== undefined && other.originalEnd !== undefined) {
+    finding.originalEnd = Math.max(finding.originalEnd, other.originalEnd);
+  }
+}
+
 /**
  * Run the regex classifier across every content view produced by the
  * normalization pipeline: the canonical normalized stream, the compact
@@ -486,7 +496,12 @@ export async function verifySuppliedGuard(
  * suppressed when a match in a non-normalized view points at the same
  * (type, originalStart, originalEnd) range as one already found in
  * the normalized view - avoids double-reporting the same SSN that's
- * detected both raw and via the compact-form pass. A pattern the regex
+ * detected both raw and via the compact-form pass. A compact-view match
+ * whose value starts where that of a normalized-view finding of its type
+ * does is the same value, read further: the compact view joins a digit to
+ * a digit after white space, a line break too. It adds no finding, and the
+ * original range of the one reported grows to cover it, so a caller that
+ * masks by that range masks what both matches cover. A pattern the regex
  * engine could not run on one view or more is listed once, in pack order,
  * with one PATTERN_NOT_EVALUATED finding.
  */
@@ -500,8 +515,12 @@ export function scanAllViews(norm: ScanNormalization): ClassifierResult {
   // finding carries none, and is added once for all the views below.
   const all: Violation[] = normalizedScan.violations.filter((v) => v.view !== undefined);
   const seen = new Set<string>();
+  // The first normalized-view finding of each type and place of its value.
+  const byValueStart = new Map<string, Violation>();
   for (const v of all) {
     seen.add(`${v.type}@${v.originalStart}-${v.originalEnd}`);
+    const place = `${v.type}@${v.originalValueStart}`;
+    if (v.originalValueStart !== undefined && !byValueStart.has(place)) byValueStart.set(place, v);
   }
   const unevaluated = new Set(normalizedScan.unevaluatedPatterns);
 
@@ -534,6 +553,11 @@ export function scanAllViews(norm: ScanNormalization): ClassifierResult {
         : `${v.type}@${v.originalStart}-${v.originalEnd}#${v.view}:${v.start}-${v.end}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const same = hasOffsetMap ? byValueStart.get(`${v.type}@${v.originalValueStart}`) : undefined;
+      if (same !== undefined) {
+        coverRange(same, v);
+        continue;
+      }
       all.push(v);
     }
   }

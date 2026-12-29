@@ -144,7 +144,7 @@
     {
       "name": "a date of birth after an emoji",
       "type": "DOB",
-      "before": "\ud83d\ude00 DOB: ",
+      "before": "😀 DOB: ",
       "value": [
         "1984-03-07"
       ],
@@ -156,7 +156,7 @@
     {
       "name": "a date of birth after a zero-width space",
       "type": "DOB",
-      "before": "DOB: \u200b",
+      "before": "DOB: ​",
       "value": [
         "1984-03-07"
       ],
@@ -213,6 +213,58 @@
       "view": "decoded-base64",
       "line": 1,
       "column": 6
+    },
+    {
+      "name": "a key that ends in a digit, above a line that starts with one",
+      "type": "CREDENTIAL",
+      "before": "api_key=",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": "\n42 Main Street\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 9
+    },
+    {
+      "name": "a key that ends in a digit, before a number on its line",
+      "type": "CREDENTIAL",
+      "before": "api_key=",
+      "value": [
+        "Zx9Qw8Er7Ty6",
+        "Ui5Op4As3Df2"
+      ],
+      "after": " 42\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 9
+    },
+    {
+      "name": "a medical record number above a line that starts with a digit",
+      "type": "MRN",
+      "before": "MRN: ",
+      "value": [
+        "1234",
+        "5678"
+      ],
+      "after": "\r\n42 Main Street\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 6
+    },
+    {
+      "name": "a passport number above a line that starts with a digit",
+      "type": "PASSPORT",
+      "before": "passport: ",
+      "value": [
+        "X12",
+        "3456"
+      ],
+      "after": "\n789 Main Street\n",
+      "view": "normalized",
+      "line": 1,
+      "column": 11
     }
   ]
 }

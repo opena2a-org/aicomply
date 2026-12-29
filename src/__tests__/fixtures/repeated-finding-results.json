@@ -1,0 +1,54 @@
+{
+  "comment": "What aicomply scan gives for each input on stdin, recorded on 2026-12-29 under Node.js v26.13.1 with no Guard daemon listening: the number of findings, the class of each with its view when it is not the normalized one and its place, in the order of the report, and the exit code. Every value is FAKE. The 2.3.7 results come from a build (npm run build) of the release commit of 2.3.7, the 2.3.8 results from a build of the other commit named here, the source the 2.3.8 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these inputs another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.7": "d6e04a9",
+    "2.3.8": "0bfdf0c"
+  },
+  "inputs": [
+    {
+      "input": "api_key=example-key-000001\n4111 1111 1111 1111",
+      "2.3.7": "3 findings: CREDENTIAL line 1 col 9; CREDENTIAL view compact line 1 col 9; PAN line 2 col 1, exit 1",
+      "2.3.8": "2 findings: CREDENTIAL line 1 col 9; PAN line 2 col 1, exit 1"
+    },
+    {
+      "input": "api_key=example-key-000001\n42 Main Street",
+      "2.3.7": "2 findings: CREDENTIAL line 1 col 9; CREDENTIAL view compact line 1 col 9, exit 1",
+      "2.3.8": "1 finding: CREDENTIAL line 1 col 9, exit 1"
+    },
+    {
+      "input": "api_key=example-key-000001 42",
+      "2.3.7": "2 findings: CREDENTIAL line 1 col 9; CREDENTIAL view compact line 1 col 9, exit 1",
+      "2.3.8": "1 finding: CREDENTIAL line 1 col 9, exit 1"
+    },
+    {
+      "input": "MRN: 12345678\n42 Main Street",
+      "2.3.7": "2 findings: MRN line 1 col 6; MRN view compact line 1 col 6, exit 1",
+      "2.3.8": "1 finding: MRN line 1 col 6, exit 1"
+    },
+    {
+      "input": "passport: X123456\n789 Main Street",
+      "2.3.7": "2 findings: PASSPORT line 1 col 11; PASSPORT view compact line 1 col 11, exit 1",
+      "2.3.8": "1 finding: PASSPORT line 1 col 11, exit 1"
+    },
+    {
+      "input": "api_key=example-key-000001",
+      "2.3.7": "1 finding: CREDENTIAL line 1 col 9, exit 1",
+      "2.3.8": "1 finding: CREDENTIAL line 1 col 9, exit 1"
+    },
+    {
+      "input": "api_key=example-key-000001\nMain Street 42",
+      "2.3.7": "1 finding: CREDENTIAL line 1 col 9, exit 1",
+      "2.3.8": "1 finding: CREDENTIAL line 1 col 9, exit 1"
+    },
+    {
+      "input": "api_key=example-key-000001\napi_key=example-key-000002",
+      "2.3.7": "2 findings: CREDENTIAL line 1 col 9; CREDENTIAL line 2 col 9, exit 1",
+      "2.3.8": "2 findings: CREDENTIAL line 1 col 9; CREDENTIAL line 2 col 9, exit 1"
+    },
+    {
+      "input": "MRN: 1234 5678",
+      "2.3.7": "1 finding: MRN view compact line 1 col 6, exit 1",
+      "2.3.8": "1 finding: MRN view compact line 1 col 6, exit 1"
+    }
+  ]
+}

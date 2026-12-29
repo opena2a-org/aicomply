@@ -90,7 +90,9 @@ export interface Violation {
    */
   originalStart?: number;
   /**
-   * Best-effort end position in the ORIGINAL content.
+   * Best-effort end position in the ORIGINAL content. When the compact view
+   * reads the same value further than the normalized view does, the one
+   * finding ends here where the longer match ends.
    */
   originalEnd?: number;
   /**
