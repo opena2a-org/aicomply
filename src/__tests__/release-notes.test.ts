@@ -22,11 +22,13 @@
  * The 2.3.7 notes give the calls with a misspelled option key, which 2.3.6
  * answers without the option, and the calls of the text functions with no text,
  * which 2.3.6 answers as if it had scanned some or fails on with an internal
- * error, as recorded in fixtures/option-key-results.json. They are the newest
- * notes: they are held to this tree as well, so a change that gives a recorded
+ * error, as recorded in fixtures/option-key-results.json. They show each function
+ * that docs/verdicts.md says refuses content that is not a string.
+ * The 2.3.8 notes give the ClassificationSession.create() calls with a misspelled
+ * option key, which 2.3.7 answers with a session that lacks the option, as
+ * recorded in fixtures/session-option-key-results.json. 2.3.8 is not released:
+ * its notes are held to this tree as well, so a change that gives a recorded
  * call another result fails here until the notes of the next version give it.
- * They show each function that docs/verdicts.md says refuses content that is not
- * a string.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -40,7 +42,7 @@ import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -83,6 +85,10 @@ const optionKeys = JSON.parse(
   text: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
   views: Array<Record<'call' | '2.3.6' | '2.3.7', string>>;
 };
+
+const sessionOptionKeys = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'session-option-key-results.json'), 'utf8'),
+) as { commits: Record<'2.3.7' | '2.3.8', string>; calls: Array<Record<'call' | '2.3.7' | '2.3.8', string>> };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
 const notes = (version: Version): string => read('docs', 'releases', `${version}.md`);
@@ -321,19 +327,29 @@ describe('the 2.3.6 release notes', () => {
 /**
  * What `call` gives on this tree, in the words of the fixtures: the verdict and
  * the finding of the pattern pack, the matches of a scan, the normalized content,
- * or the error.
+ * 'a session' for a ClassificationSession, or the error.
  */
 async function resultOf(call: string): Promise<string> {
   type Found = { type: string; patternId?: string };
   const found = (list: Found[]): string[] =>
     list.filter((item) => item.patternId !== undefined).map((item) => `${item.type} ${item.patternId}`);
-  const names = ['comply', 'normalize', 'classifyDualLayer', 'classifyWithRegex', 'scanPatterns', 'scanEachPattern'] as const;
+  const names = [
+    'comply',
+    'normalize',
+    'classifyDualLayer',
+    'classifyWithRegex',
+    'scanPatterns',
+    'scanEachPattern',
+    'ClassificationSession',
+  ] as const;
   try {
     const result = (await new Function(...names, `return ${call};`)(...names.map((name) => library[name]))) as
       | Found[]
       | { matches: Found[] }
       | ReturnType<typeof library.normalize>
-      | { verdict: string; violations: Found[] };
+      | { verdict: string; violations: Found[] }
+      | library.ClassificationSession;
+    if (result instanceof library.ClassificationSession) return 'a session';
     if (Array.isArray(result)) return found(result).join(', ') || 'no match';
     if ('matches' in result) return found(result.matches).join(', ') || 'no match';
     if ('decodedExtractions' in result) return `normalizedContent: ${inspect(result.normalizedContent)}`;
@@ -465,6 +481,66 @@ describe('the 2.3.7 release notes', () => {
   });
 });
 
+describe('the 2.3.8 release notes', () => {
+  const { calls: sessionCalls, commits } = sessionOptionKeys;
+  const heading = '`ClassificationSession.create()` rejects a misspelled option key';
+  const listed = "[{ name: 'a', type: 'mcp_server' }]";
+
+  it('say before the first section what changes, from which commits, and what stays', () => {
+    const intro = flat(notes('2.3.8').slice(0, notes('2.3.8').indexOf('\n## ')));
+    expect(intro).toContain(
+      '`ClassificationSession.create()` with a misspelled option key, such as `sourcePackage` or `gaurdOptions`, rejects with a `TypeError`, where 2.3.7 ignores the key and creates the session without the option',
+    );
+    expect(intro).toContain('A session created with options spelled as the package spells them is the session 2.3.7 creates');
+    expect(intro).toContain('(./2.3.7.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each call the result recorded for each version', () => {
+    expect(rows(section('2.3.8', heading))).toEqual(sessionCalls.map(({ call, ...results }) => ({ Call: call, ...results })));
+  });
+
+  it('show the calls of the release walk, turned from a session to a TypeError that names the option', () => {
+    const turned = sessionCalls.filter((c) => c['2.3.7'] !== c['2.3.8']);
+    expect(turned.map((c) => c.call)).toEqual(
+      expect.arrayContaining([
+        `ClassificationSession.create({ sourcePackage: ${listed} })`,
+        "ClassificationSession.create({ gaurdOptions: { baseUrl: 'http://x' } })",
+      ]),
+    );
+    for (const c of turned) {
+      expect(c['2.3.7']).toBe('a session');
+      expect(c['2.3.8']).toMatch(/^TypeError: ClassificationSession\.create: options has no option '.+'; did you mean '.+'\?$/);
+    }
+    // Each option of create() is shown as the one a misspelled key is close to.
+    for (const option of ['baseUrl', 'cacheTtlMs', 'timeoutMs', 'sourcePackages', 'guardOptions']) {
+      expect(turned.filter((c) => c['2.3.8'].endsWith(`did you mean '${option}'?`))).not.toEqual([]);
+    }
+    const same = sessionCalls.filter((c) => c['2.3.7'] === c['2.3.8']);
+    expect(same.map((c) => [c.call, c['2.3.8']])).toEqual(
+      expect.arrayContaining([
+        ['ClassificationSession.create()', 'a session'],
+        [`ClassificationSession.create({ sourcePackages: ${listed} })`, 'a session'],
+        ["ClassificationSession.create({ guardOptions: { baseUrl: 'http://x' } })", 'a session'],
+        ["ClassificationSession.create({ name: 'support', id: 7 })", 'a session'],
+      ]),
+    );
+  });
+
+  it('say which functions still ignore a misspelled key', () => {
+    expect(flat(section('2.3.8', 'What does not change'))).toContain(
+      '`warmRegistryCache()` and `new RegistryIntelligenceCache()` read their options by name, as in 2.3.7: a misspelled key there is still ignored.',
+    );
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.7 notes without the change that 2.3.7 does not have', () => {
+    expect(commits['2.3.7']).toBe('d6e04a9');
+    expect(flat(notes('2.3.7'))).not.toMatch(/ClassificationSession\.create|gaurdOptions/);
+    expect(flat(notes('2.3.7'))).toContain('2.3.7 is a patch release that changes three results');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -479,14 +555,20 @@ describe('this tree, which the newest release notes describe', () => {
     jest.restoreAllMocks();
   });
 
-  it('gives each call of the 2.3.7 notes the result they give 2.3.7', async () => {
+  it('gives each call of the 2.3.8 notes the result they give 2.3.8', async () => {
+    const given: Array<[string, string]> = [];
+    for (const c of sessionOptionKeys.calls) given.push([c.call, await resultOf(c.call)]);
+    expect(given).toEqual(sessionOptionKeys.calls.map((c) => [c.call, c['2.3.8']]));
+  });
+
+  it('gives each call of the 2.3.7 notes the result they give 2.3.7: 2.3.8 changes none of them', async () => {
     const recorded = [...optionKeys.options, ...optionKeys.text, ...optionKeys.views];
     const given: Array<[string, string]> = [];
     for (const c of recorded) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(recorded.map((c) => [c.call, c['2.3.7']]));
   });
 
-  it('gives each call of the 2.3.6 notes the result they give 2.3.6: 2.3.7 changes none of them', async () => {
+  it('gives each call of the 2.3.6 notes the result they give 2.3.6: no later version changes them', async () => {
     const given: Array<[string, string]> = [];
     for (const c of missingContent.calls) given.push([c.call, await resultOf(c.call)]);
     expect(given).toEqual(missingContent.calls.map((c) => [c.call, c['2.3.6']]));

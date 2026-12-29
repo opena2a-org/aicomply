@@ -2,21 +2,24 @@
  * A misspelled option key is rejected, not ignored. Up to 2.3.6 comply() read
  * its options by name and nothing else, so `policypack: 'default'` applied no
  * policy and `useGaurd: false` still sent the content to the Guard daemon,
- * both without an error.
+ * both without an error. Up to 2.3.7 ClassificationSession.create() did the
+ * same: `sourcePackage: [...]` listed no package and `gaurdOptions` left the
+ * session on the default Guard address.
  */
 
 import { classifyDualLayer, ClassificationSession, comply } from '..';
-import type { ComplyOptions, DualLayerOptions } from '..';
+import type { ClassificationSessionOptions, ComplyOptions, DualLayerOptions } from '..';
 import { RegistryIntelligenceCache } from '../registry';
 import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const SSN_TEXT = 'SSN: 123-45-6789';
 
 let adapter: jest.SpiedFunction<typeof guardAdapter.classifyWithNanoMindDaemon>;
+let warm: jest.SpiedFunction<RegistryIntelligenceCache['warm']>;
 
 beforeEach(() => {
   adapter = jest.spyOn(guardAdapter, 'classifyWithNanoMindDaemon').mockResolvedValue(null);
-  jest.spyOn(RegistryIntelligenceCache.prototype, 'warm').mockResolvedValue(undefined);
+  warm = jest.spyOn(RegistryIntelligenceCache.prototype, 'warm').mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -140,5 +143,64 @@ describe('a key that is not a misspelled option', () => {
     }
 
     expect((await comply(new Options())).verdict).toBe('DENY');
+  });
+});
+
+describe('ClassificationSession.create()', () => {
+  const LISTED = [{ name: 'a', type: 'mcp_server' }];
+  const GUARD = { baseUrl: 'http://10.0.0.5:47200' };
+  const sessionKeys: Array<[key: string, meant: string, value: unknown]> = [
+    ['sourcePackage', 'sourcePackages', LISTED],
+    ['source_packages', 'sourcePackages', LISTED],
+    ['sourcepackages', 'sourcePackages', LISTED],
+    ['gaurdOptions', 'guardOptions', GUARD],
+    ['guard_options', 'guardOptions', GUARD],
+    ['guardOption', 'guardOptions', GUARD],
+    ['baseURL', 'baseUrl', 'http://127.0.0.1:1'],
+    ['base-url', 'baseUrl', 'http://127.0.0.1:1'],
+    ['timeout', 'timeoutMs', 100],
+    ['cacheTtl', 'cacheTtlMs', 1000],
+  ];
+
+  it.each(sessionKeys)('rejects %s, naming %s, before the Registry is fetched', async (key, meant, value) => {
+    const options = { [key]: value } as ClassificationSessionOptions;
+
+    await expect(ClassificationSession.create(options)).rejects.toThrow(
+      new TypeError(`ClassificationSession.create: options has no option '${key}'; did you mean '${meant}'?`),
+    );
+    await expect(ClassificationSession.create(options)).rejects.toThrow(TypeError);
+    expect(warm).not.toHaveBeenCalled();
+  });
+
+  it('rejects a misspelled key beside the option spelled correctly, and one on a prototype', async () => {
+    const beside = { guardOptions: GUARD, gaurdOptions: GUARD } as ClassificationSessionOptions;
+    const inherited = Object.create({ sourcePackage: LISTED }) as ClassificationSessionOptions;
+
+    await expect(ClassificationSession.create(beside)).rejects.toThrow("did you mean 'guardOptions'?");
+    await expect(ClassificationSession.create(inherited)).rejects.toThrow("did you mean 'sourcePackages'?");
+    expect(warm).not.toHaveBeenCalled();
+  });
+
+  it('accepts every option, and uses the Guard address it was given', async () => {
+    const session = await ClassificationSession.create({
+      baseUrl: 'http://127.0.0.1:1',
+      cacheTtlMs: 1000,
+      timeoutMs: 100,
+      sourcePackages: LISTED,
+      guardOptions: GUARD,
+    });
+
+    expect(warm).toHaveBeenCalledTimes(1);
+    expect((await session.comply(SSN_TEXT)).verdict).toBe('VIOLATION');
+    expect(adapter).toHaveBeenCalledWith(SSN_TEXT, GUARD);
+  });
+
+  it('accepts no options, and ignores a key that is no misspelled option', async () => {
+    const config = { name: 'support', id: 7, guard: true, _guardOptions: GUARD, ['x'.repeat(100_000)]: 1 };
+
+    for (const options of [undefined, {}, config as ClassificationSessionOptions]) {
+      expect(await ClassificationSession.create(options)).toBeInstanceOf(ClassificationSession);
+    }
+    expect(warm).toHaveBeenCalledTimes(3);
   });
 });

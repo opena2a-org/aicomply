@@ -1,0 +1,79 @@
+{
+  "comment": "What each call resolves to, 'a session' for a ClassificationSession, or the error it rejects with, recorded on 2026-12-29 under Node.js v26.13.1 with NODE_ENV unset and fetch replaced by a function that fails, so that no Registry and no Guard daemon answered. The 2.3.7 results come from a build (npm run build) of the release commit of 2.3.7, the 2.3.8 results from a build of the other commit named here, the source the 2.3.8 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these calls another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.7": "d6e04a9",
+    "2.3.8": "1ad2e56"
+  },
+  "calls": [
+    {
+      "call": "ClassificationSession.create({ sourcePackage: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'sourcePackage'; did you mean 'sourcePackages'?"
+    },
+    {
+      "call": "ClassificationSession.create({ source_packages: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'source_packages'; did you mean 'sourcePackages'?"
+    },
+    {
+      "call": "ClassificationSession.create({ gaurdOptions: { baseUrl: 'http://x' } })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'gaurdOptions'; did you mean 'guardOptions'?"
+    },
+    {
+      "call": "ClassificationSession.create({ guard_options: { baseUrl: 'http://x' } })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'guard_options'; did you mean 'guardOptions'?"
+    },
+    {
+      "call": "ClassificationSession.create({ guardOptions: { baseUrl: 'http://x' }, gaurdOptions: { baseUrl: 'http://y' } })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'gaurdOptions'; did you mean 'guardOptions'?"
+    },
+    {
+      "call": "ClassificationSession.create({ baseURL: 'http://127.0.0.1:1' })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'baseURL'; did you mean 'baseUrl'?"
+    },
+    {
+      "call": "ClassificationSession.create({ timeout: 100 })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'timeout'; did you mean 'timeoutMs'?"
+    },
+    {
+      "call": "ClassificationSession.create({ cacheTtl: 1000 })",
+      "2.3.7": "a session",
+      "2.3.8": "TypeError: ClassificationSession.create: options has no option 'cacheTtl'; did you mean 'cacheTtlMs'?"
+    },
+    {
+      "call": "ClassificationSession.create()",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ sourcePackages: [{ name: 'a', type: 'mcp_server' }] })",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ guardOptions: { baseUrl: 'http://x' } })",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ baseUrl: 'http://127.0.0.1:1', cacheTtlMs: 1000, timeoutMs: 100 })",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ name: 'support', id: 7 })",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    },
+    {
+      "call": "ClassificationSession.create({ _guardOptions: { baseUrl: 'http://x' } })",
+      "2.3.7": "a session",
+      "2.3.8": "a session"
+    }
+  ]
+}
