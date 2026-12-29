@@ -232,10 +232,28 @@ def test_unknown_command_exit_2(capsys):
 # ``aicomply clean.txt`` and ``aicomply --json -`` named the input as an unknown
 # command and did not say that scan was the command left out (mirror of the TS
 # CLI tests).
+# Names with a character outside ASCII: the first six read the same in a shell
+# as they are written, the last four hold a character that is not seen as what
+# it is (a no-break space, an ideographic space, a zero-width joiner, a
+# right-to-left override).
+OUTSIDE_ASCII = [
+    "é.txt",
+    "e\u0301.txt",
+    "-é.txt",
+    "日本語.txt",
+    "📊.txt",
+    "«a»—b….txt",
+    "a\u00a0b.txt",
+    "a\u3000b.txt",
+    "a\u200db.txt",
+    "a\u202eb.txt",
+]
+
+
 @pytest.fixture
 def no_scan_dir(tmp_path, monkeypatch):
-    for name in ["clean.txt", "-notes.txt", "my notes.txt"]:
-        (tmp_path / name).write_text("hello\n")
+    for name in ["clean.txt", "-notes.txt", "my notes.txt", *OUTSIDE_ASCII]:
+        (tmp_path / name).write_text("hello\n", encoding="utf-8")
     (tmp_path / "reports").mkdir()
     monkeypatch.chdir(tmp_path)
     return tmp_path
@@ -256,6 +274,21 @@ def no_scan_dir(tmp_path, monkeypatch):
         (["--", "-notes.txt"], "-notes.txt", "aicomply scan -- -notes.txt"),
         # A shell would read this name as two words, so the line does not print it as one.
         (["my notes.txt"], "my notes.txt", "aicomply scan <file>"),
+        # A character outside ASCII has no meaning to a shell: a letter, with its
+        # mark or as one character, a digit, a punctuation sign or a symbol is printed.
+        (["é.txt"], "é.txt", "aicomply scan é.txt"),
+        (["--json", "é.txt"], "é.txt", "aicomply scan é.txt"),
+        (["./é.txt"], "./é.txt", "aicomply scan ./é.txt"),
+        (["e\u0301.txt"], "e\u0301.txt", "aicomply scan e\u0301.txt"),
+        (["--", "-é.txt"], "-é.txt", "aicomply scan -- -é.txt"),
+        (["日本語.txt"], "日本語.txt", "aicomply scan 日本語.txt"),
+        (["📊.txt"], "📊.txt", "aicomply scan 📊.txt"),
+        (["«a»—b….txt"], "«a»—b….txt", "aicomply scan «a»—b….txt"),
+        # One that is not seen as what it is, a space or a format character, is not.
+        (["a\u00a0b.txt"], "a\u00a0b.txt", "aicomply scan <file>"),
+        (["a\u3000b.txt"], "a\u3000b.txt", "aicomply scan <file>"),
+        (["a\u200db.txt"], "a\u200db.txt", "aicomply scan <file>"),
+        (["a\u202eb.txt"], "a\\u202eb.txt", "aicomply scan <file>"),
     ],
 )
 def test_an_input_in_the_place_of_the_command_names_scan(no_scan_dir, capsys, argv, word, example):
@@ -288,6 +321,12 @@ def test_a_word_that_is_no_input_is_still_an_unknown_command(no_scan_dir, capsys
         "",
         f"aicomply: unknown command '{word}'. Try 'aicomply --help'.\n",
     )
+
+
+def test_scan_added_as_the_line_says_scans_a_name_outside_ascii(no_scan_dir, capsys):
+    assert run(["scan", "--json", "é.txt"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [(p["source"], p["verdict"]) for p in payload] == [("é.txt", "CLEAN")]
 
 
 def test_scan_added_as_the_line_says_scans_the_input(no_scan_dir, capsys):

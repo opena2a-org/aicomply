@@ -28,6 +28,7 @@ import select
 import shlex
 import stat
 import sys
+import unicodedata
 from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -970,8 +971,27 @@ def _render_json(sources: list[_Source], results: list[ComplyResult]) -> None:
     _Utf8Stdout().write(text + "\n")
 
 
-# A name made of these characters only reads the same in a shell as it is written.
-_PLAIN_NAME = re.compile(r"[A-Za-z0-9_./+:@%,=-]+")
+# A name made of these characters only reads the same in a shell as it is
+# written. An ASCII character is one of those listed: a shell gives a meaning
+# to most of the others.
+_PLAIN_ASCII = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./+:@%,=-"
+)
+
+
+def _is_plain_name(word: str) -> bool:
+    """Whether ``word`` reads the same in a shell as it is written.
+
+    A character outside ASCII has no meaning to a shell, so a letter, a mark, a
+    digit, a punctuation sign or a symbol is plain, while a space or a line
+    separator (Z), which is not seen as what it is, and a control, a format
+    character, a private-use one, a surrogate and a code point with no
+    character (C) are not. The TS CLI's ``PLAIN_NAME`` holds the same names.
+    """
+    return word != "" and all(
+        ch in _PLAIN_ASCII if ch < "\x80" else unicodedata.category(ch)[0] not in "ZC"
+        for ch in word
+    )
 
 
 def _scan_example(word: str) -> str | None:
@@ -988,7 +1008,7 @@ def _scan_example(word: str) -> str | None:
             return None
     except (OSError, ValueError):
         return None
-    if _PLAIN_NAME.fullmatch(word) is None:
+    if not _is_plain_name(word):
         return "aicomply scan <file>"
     # A name that starts with - is an input only after --, as it was given here.
     return f"aicomply scan -- {word}" if word.startswith("-") else f"aicomply scan {word}"
