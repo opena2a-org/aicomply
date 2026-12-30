@@ -67,7 +67,8 @@ the command: `name the files in it, and each file whose name starts with a dot, 
 command leaves out: aicomply scan docs/*`. A directory with such a name, as `.git`, is not
 mentioned. When neither matches a file, as in a directory that is empty, that holds only
 directories or names that start with a dot, or that cannot be listed, it ends `name each
-file to scan`.
+file to scan`. So does the reason for a directory whose own name is not valid UTF-8, as a
+command could not print that name.
 
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
@@ -96,6 +97,17 @@ stderr names each file that could not be read and why, as in
 
 A control character in a file name is shown in escaped form (a line break as `\n`) in
 the report and on stderr, and `--json` carries the name exactly.
+
+A file whose name is not valid UTF-8 is scanned as any other. Each byte of the name that is
+not valid is shown as `\udc80` to `\udcff`, for the bytes 80 to FF, in the report, on stderr
+and in `--json`: a file named with the byte E9 and `.txt` is `\udce9.txt`. Node.js puts
+U+FFFD (`�`) in place of such bytes before the Node CLI starts, so it takes the name from
+`/proc/self/cmdline`, which Linux has. Where the bytes are lost, as when `npx` starts the
+CLI or on a system without that file, no file has the name that is left. The reason then
+says so and gives a command that does not need the name:
+`cannot read: no file has this name; � can stand for bytes that are not valid UTF-8, which
+were lost before aicomply got the name. If the file exists, pipe it: cat <file> | aicomply
+scan -`.
 
 The findings of the inputs that were read decide the exit code: `1` when one is
 flagged. When none is, the run exits `2`, as the scan reached no verdict on the file it
