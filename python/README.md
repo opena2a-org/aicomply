@@ -45,7 +45,8 @@ report and `--json` give it the same verdict, `EMPTY`. The report lists it as
 `EMPTY      empty.txt   0 bytes, nothing to classify`, and `--json` as
 `"bytes": 0`, `"verdict": "EMPTY"`, `"layers": []`. A control character in a file name is
 shown in escaped form (a line break as `\n`) in the report and on stderr, and `--json`
-carries the name exactly.
+carries the name exactly. A backslash in a name is shown twice where one would read as the
+start of an escaped form, so the name `a\nb` is shown as `a\\nb`.
 
 On three files of 20 MiB, this CLI took 6.1 to 7.0 times as long as the TypeScript CLI.
 On one machine, under Python 3.14.3 and Node.js v26.12.0, `aicomply scan -q` took 3.90 s

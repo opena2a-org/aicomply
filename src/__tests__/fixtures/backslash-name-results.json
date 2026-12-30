@@ -1,0 +1,61 @@
+{
+  "comment": "What each command prints about a name that holds a backslash, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files named under 'files', each with the content given there, and nothing else. Each result is every line of stdout and stderr that holds a backslash, without the spaces around it, with each run of spaces as one space and without the comma that ends a line of --json, joined by a space, and then the exit code. A name is written in a command as a POSIX shell takes it, in single quotes. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.13 is its release commit, 2.3.14 the source this section of the 2.3.14 notes was written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.13": "22ea20b",
+    "2.3.14": "a5bd319"
+  },
+  "files": {
+    "\\udce9.txt": "SSN 078-05-1120\n",
+    "a\\nb.txt": "hello\n",
+    "C:\\Users\\me.txt": "hello\n",
+    "clean.txt": "hello\n",
+    "d\\files/in.txt": "hello\n"
+  },
+  "commands": [
+    {
+      "command": "aicomply scan '\\udce9.txt'",
+      "2.3.13": "VIOLATION \\udce9.txt 1 finding, exit 1",
+      "2.3.14": "VIOLATION \\\\udce9.txt 1 finding, exit 1"
+    },
+    {
+      "command": "aicomply scan 'a\\nb.txt'",
+      "2.3.13": "CLEAN a\\nb.txt no finding in the 9 pattern classes (aicomply --help lists them), exit 0",
+      "2.3.14": "CLEAN a\\\\nb.txt no finding in the 9 pattern classes (aicomply --help lists them), exit 0"
+    },
+    {
+      "command": "aicomply scan 'C:\\Users\\me.txt'",
+      "2.3.13": "CLEAN C:\\Users\\me.txt no finding in the 9 pattern classes (aicomply --help lists them), exit 0",
+      "2.3.14": "CLEAN C:\\Users\\me.txt no finding in the 9 pattern classes (aicomply --help lists them), exit 0"
+    },
+    {
+      "command": "aicomply scan 'C:\\new\\table.txt'",
+      "2.3.13": "aicomply: cannot read 'C:\\new\\table.txt' (check the path). Try 'aicomply --help'., exit 2",
+      "2.3.14": "aicomply: cannot read 'C:\\\\new\\\\table.txt' (check the path). Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt 'a\\nb.txt' 'C:\\new\\table.txt'",
+      "2.3.13": "aicomply: cannot read 'C:\\new\\table.txt' (check the path). Try 'aicomply --help'., exit 2",
+      "2.3.14": "aicomply: cannot read 'C:\\\\new\\\\table.txt' (check the path). Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt 'd\\files'",
+      "2.3.13": "UNREADABLE d\\files a directory, and directories are not scanned; name the files in it: aicomply scan 'd\\files'/*.txt, exit 2",
+      "2.3.14": "UNREADABLE d\\\\files a directory, and directories are not scanned; name the files in it: aicomply scan 'd\\files'/*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan 'd\\files'",
+      "2.3.13": "aicomply: 'd\\files' is a directory, and directories are not scanned. Name the files in it: aicomply scan 'd\\files'/*.txt, exit 2",
+      "2.3.14": "aicomply: 'd\\\\files' is a directory, and directories are not scanned. Name the files in it: aicomply scan 'd\\files'/*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan --json '\\udce9.txt'",
+      "2.3.13": "\"source\": \"\\\\udce9.txt\", exit 1",
+      "2.3.14": "\"source\": \"\\\\udce9.txt\", exit 1"
+    },
+    {
+      "command": "aicomply scan '--bo\\ngus'",
+      "2.3.13": "aicomply: unknown option '--bo\\ngus'. Try 'aicomply --help'., exit 2",
+      "2.3.14": "aicomply: unknown option '--bo\\\\ngus'. Try 'aicomply --help'., exit 2"
+    }
+  ]
+}

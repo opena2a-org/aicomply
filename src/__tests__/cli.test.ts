@@ -18,7 +18,7 @@ import { UTF8_CHUNK_BYTES, decodeInput, decodeName, filesGlob, locate, pathOf, r
 import { classifyWithRegex } from '../classifier/regex';
 import { PACK_PATH, PACK_SHA256, PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS, type PatternDefinition } from '../classifier/regex/patterns';
-import { terminalText } from '../show-string';
+import { terminalLine, terminalText } from '../show-string';
 import { packageVersion } from '../version';
 import TERMINAL_GOLDEN from './fixtures/terminal-text.json';
 
@@ -1301,6 +1301,32 @@ describe('aicomply CLI', () => {
     it('returns the golden text for each string', () => {
       for (const { value, shown } of TERMINAL_GOLDEN.strings) {
         expect({ value, shown: terminalText(value) }).toEqual({ value, shown });
+      }
+    });
+
+    // A name that is the text \udce9.txt and a name with the byte E9 were both
+    // written \udce9.txt, as were the text a\nb and a name with a line break.
+    it('writes no two strings alike', () => {
+      const parts = ['\\', 'n', 'u', 'dce9', '\n', '\udce9', 'x'];
+      let values = [''];
+      for (let length = 0; length < 5; length++) values = values.flatMap((value) => ['', ...parts].map((part) => value + part));
+      const names = new Map<string, string>();
+      const alike: string[][] = [];
+      for (const value of new Set(values)) {
+        const shown = terminalText(value);
+        const other = names.get(shown);
+        if (other !== undefined) alike.push([JSON.stringify(other), JSON.stringify(value)]);
+        names.set(shown, value);
+      }
+      expect(alike).toEqual([]);
+      expect(names.size).toBeGreaterThan(5000);
+    });
+
+    it('leaves each backslash of a message or a command as it is', () => {
+      expect(terminalLine("aicomply scan 'a\\nb'/*.txt")).toBe("aicomply scan 'a\\nb'/*.txt");
+      expect(terminalLine("open 'C:\\new\\u0041\n'")).toBe("open 'C:\\new\\u0041\\n'");
+      for (const { value, shown } of TERMINAL_GOLDEN.strings) {
+        if (!value.includes('\\')) expect({ value, shown: terminalLine(value) }).toEqual({ value, shown });
       }
     });
 
@@ -2956,6 +2982,21 @@ require.extensions['.ts'] = (module, filename) => {
       const { code, out, err } = await scanBytes(['scan', E9], [[E9, 'hi\n']]);
       expect({ code, err }).toEqual({ code: 0, err: '' });
       expect(out).toContain('  CLEAN      \\udce9.txt   no finding in the ');
+    });
+
+    // The file whose name is the text \udce9.txt was listed with the same name.
+    it('tells the file of the release walk from the one whose name is that text', async () => {
+      const text = '\\udce9.txt';
+      writeFileSync(join(work, text), 'SSN 078-05-1120\n');
+      const { code, out, err } = await scanBytes(['scan', text, E9], [[E9, 'hi\n']]);
+      expect({ code, err }).toEqual({ code: 1, err: '' });
+      const lines = out.split('\n');
+      expect(lines).toContain('  VIOLATION  \\\\udce9.txt   1 finding');
+      expect(lines.filter((line) => line.startsWith('  CLEAN '))).toEqual([
+        expect.stringMatching(/^  CLEAN      \\udce9\.txt   no finding in the /),
+      ]);
+      const json = await scanBytes(['scan', '--json', text, E9], [[E9, 'hi\n']]);
+      expect(JSON.parse(json.out).map((entry: { source: string }) => entry.source)).toEqual([text, '\udce9.txt']);
     });
 
     it('reports a finding in it, with the name Python gives it in --json', async () => {

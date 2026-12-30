@@ -27,7 +27,7 @@ import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
 import { PATTERN_TYPES, packIdentity } from './classifier/regex/pack';
-import { terminalText } from './show-string';
+import { terminalLine, terminalText } from './show-string';
 import type { ComplyResult, Violation } from './types';
 import { packageVersion } from './version';
 
@@ -713,17 +713,18 @@ function isNamedByACommand(name: string): boolean {
  * The glob `pattern` for the files in `dir`, as in the help's `src/*.txt`,
  * written as one POSIX shell word: trailing slashes dropped, `./` put before a
  * name that starts with -, and the name single-quoted unless it holds only
- * letters, digits and `_@%+=:,./-`. A name with a character that terminalText()
+ * letters, digits and `_@%+=:,./-`. A name with a character that terminalLine()
  * escapes, such as a line break, is written by printf, as in
  * `"$(printf 'a\nb/')"*`: in single quotes the shell would read the escape as a
  * backslash and a letter. The slash is inside, as `$(...)` drops a line break
- * at its end. terminalText() leaves the word as it is.
+ * at its end. A name with a backslash and no such character stays in single
+ * quotes, each backslash once. terminalLine() leaves the word as it is.
  */
 export function filesGlob(dir: string, pattern: FilePattern): string {
   const trimmed = dir.replace(/\/+$/, '');
   if (trimmed === '') return `/${pattern}`;
   const name = trimmed.startsWith('-') ? `./${trimmed}` : trimmed;
-  if (terminalText(name) !== name) return `"$(printf '${printfFormat(name)}/')"${pattern}`;
+  if (terminalLine(name) !== name) return `"$(printf '${printfFormat(name)}/')"${pattern}`;
   const word = /^[A-Za-z0-9_@%+=:,./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'"'"'`)}'`;
   return `${word}/${pattern}`;
 }
@@ -1260,7 +1261,7 @@ export function renderHuman(sources: Source[], results: ComplyResult[]): void {
     if (src.unreadable) {
       // It was not scanned, so it gets no layer's verdict and adds none to the
       // total; the verdict line counts it.
-      out.write(`  ${UNREADABLE_VERDICT.padEnd(10)} ${label}   ${terminalText(src.unreadable.reason)}\n\n`);
+      out.write(`  ${UNREADABLE_VERDICT.padEnd(10)} ${label}   ${terminalLine(src.unreadable.reason)}\n\n`);
       continue;
     }
     if (src.bytes === 0) {
@@ -1608,7 +1609,7 @@ if (require.main === module) {
     .then((code) => exitWhenFlushed(code))
     .catch((err) => {
       // The message is the runtime's, and can quote a path.
-      process.stderr.write(`aicomply: ${terminalText(err instanceof Error ? err.message : String(err))}\n`);
+      process.stderr.write(`aicomply: ${terminalLine(err instanceof Error ? err.message : String(err))}\n`);
       exitWhenFlushed(2);
     });
 }

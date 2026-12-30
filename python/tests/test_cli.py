@@ -7,6 +7,7 @@ import contextlib
 import errno
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
@@ -33,6 +34,7 @@ from aicomply.cli import (
     _render_human,
     _render_json,
     _Source,
+    _terminal_line,
     _terminal_text,
     _verdict_line,
     main,
@@ -1939,7 +1941,8 @@ def _run_with(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
 
     def run_with(name: str, state: str, args: list[str]) -> tuple[int, str, str]:
-        if state != "missing" and sys.platform == "win32" and _RAW.search(name):
+        # A backslash parts the names of a path there.
+        if state != "missing" and sys.platform == "win32" and (_RAW.search(name) or "\\" in name):
             pytest.skip("no file can be created with this name")
         work = tmp_path / f"names-{len(list(tmp_path.iterdir()))}"
         work.mkdir()
@@ -2162,6 +2165,59 @@ def test_the_message_of_an_unexpected_error_is_escaped(monkeypatch, capsys):
 @pytest.mark.parametrize("entry", _TERMINAL_GOLDEN["strings"], ids=lambda e: ascii(e["shown"]))
 def test_terminal_text_is_the_golden_text(entry):
     assert _terminal_text(entry["value"]) == entry["shown"]
+
+
+# A name that is the text \udce9.txt and a name with the byte E9 were both written
+# \udce9.txt, as were the text a\nb and a name with a line break.
+def test_terminal_text_writes_no_two_strings_alike():
+    parts = ["", "\\", "n", "u", "dce9", "\n", "\udce9", "x"]
+    values = {"".join(chosen) for chosen in itertools.product(parts, repeat=5)}
+    names: dict[str, str] = {}
+    alike = []
+    for value in values:
+        shown = _terminal_text(value)
+        if shown in names:
+            alike.append((ascii(names[shown]), ascii(value)))
+        names[shown] = value
+    assert alike == []
+    assert len(names) > 5000
+
+
+def test_terminal_line_leaves_each_backslash_as_it_is():
+    assert _terminal_line("aicomply scan 'a\\nb'/*.txt") == "aicomply scan 'a\\nb'/*.txt"
+    assert _terminal_line("open 'C:\\new\\u0041\n'") == "open 'C:\\new\\u0041\\n'"
+    for entry in _TERMINAL_GOLDEN["strings"]:
+        if "\\" not in entry["value"]:
+            assert _terminal_line(entry["value"]) == entry["shown"]
+
+
+# The release walk scanned a file whose name is the text \udce9.txt and one whose
+# name is the byte E9 and .txt, and the report listed both as \udce9.txt. macOS
+# refuses to create the second name, so its open is simulated.
+@pytest.mark.skipif(sys.platform == "win32", reason="a backslash parts the names of a path")
+def test_a_name_that_reads_as_an_escaped_byte_is_told_from_the_byte(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    monkeypatch.chdir(tmp_path)
+    text, byte = "\\udce9.txt", "\udce9.txt"
+    (tmp_path / text).write_text("SSN 078-05-1120\n")
+    (tmp_path / "stand-in").write_text("hi\n")
+
+    def open_it(file, *args, **kwargs):
+        return open("stand-in" if file == byte else file, *args, **kwargs)
+
+    monkeypatch.setattr(aicomply.cli, "open", open_it, raising=False)
+    assert run(["scan", text, byte]) == 1
+    out, err = capsys.readouterr()
+    assert err == ""
+    lines = out.split("\n")
+    assert "  VIOLATION  \\\\udce9.txt   1 finding" in lines
+    clean = [line for line in lines if line.startswith("  CLEAN ")]
+    assert len(clean) == 1
+    assert clean[0].startswith("  CLEAN      \\udce9.txt   no finding in the ")
+    assert run(["scan", "--json", text, byte]) == 1
+    assert [entry["source"] for entry in json.loads(capsys.readouterr().out)] == [text, byte]
 
 
 def test_terminal_text_escapes_exactly_its_set_and_never_cuts():
