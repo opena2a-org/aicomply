@@ -48,19 +48,21 @@
  * fixtures/outside-ascii-results.json.
  * The 2.3.13 notes give the commands with a directory among the inputs, for which
  * 2.3.12 names *.txt when one such file is there and says nothing of the others,
- * as recorded in fixtures/directory-left-out-results.json, and the commands with
+ * as recorded in fixtures/directory-left-out-results.json, the commands with
  * a file whose name has a character that shows as blank or as nothing in the
  * place of the command, which 2.3.12 answers with the name in its example, as
- * recorded in fixtures/unseen-character-results.json. 2.3.13 is not
- * released: its notes are held to this tree as well, so a change that gives a
- * recorded call, input or command another result fails here until the notes of
- * the next version give it.
+ * recorded in fixtures/unseen-character-results.json, and the commands with
+ * only inputs of 0 bytes, for which 2.3.12 names no command to run, as recorded
+ * in fixtures/empty-input-results.json. 2.3.13 is not released: its notes are
+ * held to this tree as well, so a change that gives a recorded call, input or
+ * command another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import fs, { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { devNull, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { inspect } from 'node:util';
 import { run } from '../cli';
 import * as library from '..';
@@ -176,6 +178,14 @@ const unseenCharacter = JSON.parse(
 ) as {
   commits: Record<'2.3.12' | '2.3.13', string>;
   directory: { files: string[]; directories: string[] };
+  commands: Array<Record<'command' | '2.3.12' | '2.3.13', string>>;
+};
+
+const emptyInput = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'empty-input-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.12' | '2.3.13', string>;
+  directory: { files: string[] };
   commands: Array<Record<'command' | '2.3.12' | '2.3.13', string>>;
 };
 
@@ -1104,6 +1114,50 @@ describe('the 2.3.13 release notes, for a name with a character that is not seen
   });
 });
 
+describe('the 2.3.13 release notes, for inputs of 0 bytes', () => {
+  const { commands, commits, directory } = emptyInput;
+  const heading = 'The line for inputs of 0 bytes names a command to run';
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')));
+    expect(intro).toContain(
+      'When every input is 0 bytes, as an empty stdin is, the line `aicomply scan` prints on stderr says what to pass, names a command to run and points to `aicomply --help`, where 2.3.12 only names the inputs.',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.12.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+    for (const name of directory.files) expect(intro).toContain(`\`${name}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.13', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the command of the release walk, and each line of 2.3.12 followed by a command to run and --help', () => {
+    expect(commands.map((c) => c.command)).toContain('aicomply scan');
+    for (const c of commands) {
+      const before = c['2.3.12'].replace(/, exit 2$/, '');
+      expect(before).toMatch(/^no input: .+ 0 bytes$/);
+      expect(c['2.3.13'].startsWith(`${before}. `)).toBe(true);
+      expect(c['2.3.13'].slice(before.length)).toMatch(/ 'aicomply scan \S+'.* Try 'aicomply --help'\., exit 2$/);
+    }
+  });
+
+  it('give the line that docs/commands.md gives for an empty stdin', () => {
+    const line = commands.find((c) => c.command === 'aicomply scan')?.['2.3.13'].replace(/, exit 2$/, '');
+    expect(read('docs', 'commands.md')).toContain(`\`aicomply: ${line}\``);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.12 notes without the change that 2.3.12 does not have', () => {
+    expect(commits['2.3.12']).toBe('2099b0a');
+    expect(flat(notes('2.3.12'))).not.toMatch(/no input|0 bytes/);
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -1186,6 +1240,35 @@ describe('this tree, which the newest release notes describe', () => {
     expect(await directoryHints(directoryHint.directory, directoryHint.commands)).toEqual(
       directoryHint.commands.map((c) => [c.command, c.command === changed ? now : c['2.3.12']]),
     );
+  });
+
+  it('gives each command of the 2.3.13 notes with only inputs of 0 bytes the result they give 2.3.13', async () => {
+    // The directory the results were recorded in, and /dev/null opened for reading as stdin.
+    const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
+    for (const name of emptyInput.directory.files) writeFileSync(join(dir, name), '');
+    const { fstatSync, writeSync } = fs;
+    jest.spyOn(fs, 'fstatSync').mockImplementation(((fd: number, ...rest: []) =>
+      fd === 0 ? fs.statSync(devNull) : fstatSync(fd, ...rest)) as typeof fs.fstatSync);
+    jest.spyOn(fs, 'writeSync').mockImplementation(((fd: number, ...rest: [string]) => {
+      if (fd === 0) throw Object.assign(new Error('EBADF: bad file descriptor, write'), { code: 'EBADF' });
+      return writeSync(fd, ...rest);
+    }) as typeof fs.writeSync);
+    const stdin = jest.spyOn(process, 'stdin', 'get');
+    const cwd = process.cwd();
+    const given: Array<[string, string]> = [];
+    try {
+      process.chdir(dir);
+      for (const { command } of emptyInput.commands) {
+        stdin.mockReturnValue(Readable.from([]) as unknown as typeof process.stdin);
+        const { code, out, err } = await outcome(command.split(' ').slice(1));
+        const line = /^aicomply: (.+)\n$/.exec(err)?.[1];
+        given.push([command, `${out === '' && line !== undefined ? line : JSON.stringify({ out, err })}, exit ${code}`]);
+      }
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(given).toEqual(emptyInput.commands.map((c) => [c.command, c['2.3.13']]));
   });
 
   /** What each command prints in a directory that holds `files` and `directories` and nothing else. */

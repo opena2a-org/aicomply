@@ -67,6 +67,10 @@ function stdinTakesAWrite(takes: boolean): void {
   }) as typeof fs.writeSync);
 }
 
+/** What the line about inputs of 0 bytes ends with: what to pass, a command to run and where the help is. */
+const NO_INPUT_NEXT =
+  "Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'.";
+
 /** What every input object of --json says about the package and the pattern pack. */
 const IDENTITY = {
   aicomplyVersion: packageVersion(),
@@ -1047,7 +1051,7 @@ describe('aicomply CLI', () => {
         [
           [missing, empty],
           `aicomply: cannot read '${missing}' (check the path). Try 'aicomply --help'.\n` +
-            `aicomply: no input: ${empty} is 0 bytes\n`,
+            `aicomply: no input: ${empty} is 0 bytes. ${NO_INPUT_NEXT}\n`,
         ],
       ];
       for (const [files, err] of cases) {
@@ -1299,7 +1303,7 @@ describe('aicomply CLI', () => {
       expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
         code: 2,
         out: '',
-        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes\n`,
+        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes. ${NO_INPUT_NEXT}\n`,
       });
     });
 
@@ -2045,7 +2049,7 @@ describe('aicomply CLI', () => {
         const code = await run(['scan', empty, ...(flags as string[])]);
         cap.restore();
         expect({ code, out: cap.out.join('') }).toEqual({ code: 2, out: '' });
-        expect(cap.err.join('')).toBe(`aicomply: no input: ${empty} is 0 bytes\n${NOT_READ}`);
+        expect(cap.err.join('')).toBe(`aicomply: no input: ${empty} is 0 bytes. ${NO_INPUT_NEXT}\n${NOT_READ}`);
         expect(stdinGet).not.toHaveBeenCalled();
       },
     );
@@ -2060,7 +2064,7 @@ describe('aicomply CLI', () => {
       cap.restore();
       expect({ code, out: cap.out.join('') }).toEqual({ code: 2, out: '' });
       expect(cap.err.join('')).toBe(
-        `aicomply: no input: ${a} is 0 bytes, ${b} is 0 bytes\n${NOT_READ}`,
+        `aicomply: no input: ${a} is 0 bytes, ${b} is 0 bytes. ${NO_INPUT_NEXT}\n${NOT_READ}`,
       );
       expect(stdinGet).not.toHaveBeenCalled();
     });
@@ -2075,7 +2079,7 @@ describe('aicomply CLI', () => {
       const code = await run(['scan', empty]);
       cap.restore();
       expect(code).toBe(2);
-      expect(cap.err.join('')).toBe(`aicomply: no input: ${empty} is 0 bytes\n`);
+      expect(cap.err.join('')).toBe(`aicomply: no input: ${empty} is 0 bytes. ${NO_INPUT_NEXT}\n`);
     });
 
     it('refuses a file with content on stdin and names the combined form', async () => {
@@ -2135,7 +2139,7 @@ describe('aicomply CLI', () => {
           mode,
           code: 2,
           out: '',
-          err: 'aicomply: no input: (stdin) delivered 0 bytes\n',
+          err: `aicomply: no input: (stdin) delivered 0 bytes. ${NO_INPUT_NEXT}\n`,
         });
       }
     });
@@ -2150,7 +2154,7 @@ describe('aicomply CLI', () => {
           mode,
           code: 2,
           out: '',
-          err: `aicomply: no input: ${f} is 0 bytes\n`,
+          err: `aicomply: no input: ${f} is 0 bytes. ${NO_INPUT_NEXT}\n`,
         });
       }
     });
@@ -2165,7 +2169,7 @@ describe('aicomply CLI', () => {
       expect(code).toBe(2);
       expect(cap.out.join('')).toBe('');
       expect(cap.err.join('')).toBe(
-        `aicomply: no input: ${a} is 0 bytes, ${b} is 0 bytes, (stdin) delivered 0 bytes\n`,
+        `aicomply: no input: ${a} is 0 bytes, ${b} is 0 bytes, (stdin) delivered 0 bytes. ${NO_INPUT_NEXT}\n`,
       );
     });
 
@@ -3087,7 +3091,7 @@ require.extensions['.ts'] = (module, filename) => {
       expect(cli(['scan', '-', empty], '<&-')).toEqual({
         code: 2,
         out: '',
-        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes\n`,
+        err: `aicomply: ${MESSAGE}\naicomply: no input: ${empty} is 0 bytes. ${NO_INPUT_NEXT}\n`,
       });
     });
 
@@ -3104,7 +3108,7 @@ require.extensions['.ts'] = (module, filename) => {
       expect(cli(['scan', '-'], '</dev/null')).toEqual({
         code: 2,
         out: '',
-        err: 'aicomply: no input: (stdin) delivered 0 bytes\n',
+        err: `aicomply: no input: (stdin) delivered 0 bytes. ${NO_INPUT_NEXT}\n`,
       });
     });
 

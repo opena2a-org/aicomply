@@ -14,6 +14,10 @@ could not evaluate it in full) and none is flagged. A flagged input decides the 
 even beside an `INCOMPLETE` or unreadable one. A gate passes on `0` only: `2` means the
 scan reached no verdict, not that it found nothing.
 
+When every input is 0 bytes, stdout is empty, with `--json` too, and the line on stderr
+names each input, a command to run and `--help`. For `aicomply scan < /dev/null` it is
+`aicomply: no input: (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'.`
+
 An input of 0 bytes beside others is not classified and does
 not decide the overall verdict or the exit code. The report and `--json` give it the same
 verdict, `EMPTY`. The report lists it as

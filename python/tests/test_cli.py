@@ -42,6 +42,13 @@ from aicomply.types import ClassifierResult, ComplyResult, Violation
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
+# What the line about inputs of 0 bytes ends with: what to pass, a command to run
+# and where the help is.
+_NO_INPUT_NEXT = (
+    "Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to"
+    " 'aicomply scan'. Try 'aicomply --help'."
+)
+
 # What every input object of --json says about the package and the pattern pack.
 _IDENTITY = {
     "aicomplyVersion": aicomply.__version__,
@@ -1135,7 +1142,9 @@ def test_stdin_of_0_bytes_exits_2_with_no_input(monkeypatch, capsys):
         assert run(["scan", *mode]) == 2, mode
         captured = capsys.readouterr()
         assert captured.out == "", mode
-        assert captured.err == "aicomply: no input: (stdin) delivered 0 bytes\n", mode
+        assert captured.err == (
+            f"aicomply: no input: (stdin) delivered 0 bytes. {_NO_INPUT_NEXT}\n"
+        ), mode
 
 
 def test_file_of_0_bytes_exits_2_with_no_input(tmp_path, capsys):
@@ -1145,7 +1154,7 @@ def test_file_of_0_bytes_exits_2_with_no_input(tmp_path, capsys):
         assert run(["scan", str(f), *mode]) == 2, mode
         captured = capsys.readouterr()
         assert captured.out == "", mode
-        assert captured.err == f"aicomply: no input: {f} is 0 bytes\n", mode
+        assert captured.err == f"aicomply: no input: {f} is 0 bytes. {_NO_INPUT_NEXT}\n", mode
 
 
 def test_no_input_names_each_input_of_0_bytes(tmp_path, monkeypatch, capsys):
@@ -1158,7 +1167,8 @@ def test_no_input_names_each_input_of_0_bytes(tmp_path, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == (
-        f"aicomply: no input: {a} is 0 bytes, {b} is 0 bytes, (stdin) delivered 0 bytes\n"
+        f"aicomply: no input: {a} is 0 bytes, {b} is 0 bytes, (stdin) delivered 0 bytes."
+        f" {_NO_INPUT_NEXT}\n"
     )
 
 
@@ -1823,7 +1833,7 @@ def test_a_batch_none_of_which_could_be_scanned_names_each_input(_batch, tmp_pat
         (
             [missing, str(empty)],
             f"aicomply: cannot read '{missing}' (check the path). Try 'aicomply --help'.\n"
-            f"aicomply: no input: {empty} is 0 bytes\n",
+            f"aicomply: no input: {empty} is 0 bytes. {_NO_INPUT_NEXT}\n",
         ),
     ):
         assert run(["scan", *files, "--json"]) == 2
@@ -2115,7 +2125,7 @@ def test_stdin_that_fails_beside_a_file_of_0_bytes_names_both(tmp_path, monkeypa
     captured = capsys.readouterr()
     assert (captured.out, captured.err) == (
         "",
-        f"aicomply: {_STDIN_MESSAGE}\naicomply: no input: {empty} is 0 bytes\n",
+        f"aicomply: {_STDIN_MESSAGE}\naicomply: no input: {empty} is 0 bytes. {_NO_INPUT_NEXT}\n",
     )
 
 
@@ -2422,7 +2432,9 @@ def test_files_named_all_0_bytes_pipe_line_follows_no_input(tmp_path, flags):
         os.close(write_end)
     assert result.returncode == 2
     assert result.stdout == ""
-    assert result.stderr == f"aicomply: no input: {empty} is 0 bytes\n" + _NOT_READ
+    assert result.stderr == (
+        f"aicomply: no input: {empty} is 0 bytes. {_NO_INPUT_NEXT}\n" + _NOT_READ
+    )
 
 
 def test_files_named_all_0_bytes_socket_names_each_file_before_the_line(tmp_path):
@@ -2436,7 +2448,9 @@ def test_files_named_all_0_bytes_socket_names_each_file_before_the_line(tmp_path
         result = _scan([str(a), str(b), "--quiet"], tmp_path, stdin=theirs.fileno())
     assert result.returncode == 2
     assert result.stdout == ""
-    assert result.stderr == f"aicomply: no input: {a} is 0 bytes, {b} is 0 bytes\n" + _NOT_READ
+    assert result.stderr == (
+        f"aicomply: no input: {a} is 0 bytes, {b} is 0 bytes. {_NO_INPUT_NEXT}\n" + _NOT_READ
+    )
 
 
 @pytest.mark.parametrize("holds", ["/dev/null", "an empty file"])
@@ -2448,7 +2462,7 @@ def test_files_named_all_0_bytes_gives_only_no_input_when_stdin_holds_nothing(tm
         result = _scan([str(empty)], tmp_path, stdin=source)
     assert result.returncode == 2
     assert result.stdout == ""
-    assert result.stderr == f"aicomply: no input: {empty} is 0 bytes\n"
+    assert result.stderr == f"aicomply: no input: {empty} is 0 bytes. {_NO_INPUT_NEXT}\n"
 
 
 @pytest.mark.parametrize("flags", [[], ["--json"], ["--quiet"]], ids=["human", "json", "quiet"])
@@ -2692,7 +2706,7 @@ def test_closed_stdin_beside_a_file_of_0_bytes_names_both(tmp_path):
     assert _scan_redirected(["-", empty], tmp_path, "<&-") == (
         2,
         "",
-        f"aicomply: {_CLOSED_MESSAGE}\naicomply: no input: {empty} is 0 bytes\n",
+        f"aicomply: {_CLOSED_MESSAGE}\naicomply: no input: {empty} is 0 bytes. {_NO_INPUT_NEXT}\n",
     )
 
 
@@ -2714,7 +2728,7 @@ def test_stdin_from_dev_null_is_an_input_of_0_bytes_not_a_closed_one(redirect, t
     assert _scan_redirected(["-"], tmp_path, redirect) == (
         2,
         "",
-        "aicomply: no input: (stdin) delivered 0 bytes\n",
+        f"aicomply: no input: (stdin) delivered 0 bytes. {_NO_INPUT_NEXT}\n",
     )
 
 
