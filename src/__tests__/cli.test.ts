@@ -437,9 +437,23 @@ describe('aicomply CLI', () => {
       'a\u200db.txt',
       'a\u202eb.txt',
     ];
+    // Names with a character that the Unicode tables call a letter, a mark or a
+    // symbol and that shows as blank or as nothing: the Hangul filler, the
+    // Braille blank, the combining grapheme joiner, a Hangul choseong filler, a
+    // variation selector after a heart, the halfwidth Hangul filler and the
+    // object replacement character.
+    const UNSEEN = [
+      'a\u3164b.txt',
+      'a\u2800b.txt',
+      'a\u034fb.txt',
+      'a\u115fb.txt',
+      '\u2764\ufe0f.txt',
+      'a\uffa0b.txt',
+      'a\ufffcb.txt',
+    ];
     beforeAll(() => {
       work = mkdtempSync(join(dir, 'no-scan-'));
-      for (const name of ['clean.txt', '-notes.txt', 'my notes.txt', ...OUTSIDE_ASCII]) {
+      for (const name of ['clean.txt', '-notes.txt', 'my notes.txt', '\u2764.txt', ...OUTSIDE_ASCII, ...UNSEEN]) {
         writeFileSync(join(work, name), 'hello\n');
       }
       mkdirSync(join(work, 'reports'));
@@ -473,6 +487,14 @@ describe('aicomply CLI', () => {
       { argv: ['a\u3000b.txt'], word: 'a\u3000b.txt', example: 'aicomply scan <file>' },
       { argv: ['a\u200db.txt'], word: 'a\u200db.txt', example: 'aicomply scan <file>' },
       { argv: ['a\u202eb.txt'], word: 'a\\u202eb.txt', example: 'aicomply scan <file>' },
+      // Nor is one that the tables call a letter, a mark or a symbol and that
+      // shows as blank or as nothing: the name would look as if it held a
+      // space, or nothing, in its place.
+      ...UNSEEN.map((name) => ({ argv: [name], word: name, example: 'aicomply scan <file>' })),
+      { argv: ['--json', 'a\u3164b.txt'], word: 'a\u3164b.txt', example: 'aicomply scan <file>' },
+      { argv: ['./a\u2800b.txt'], word: './a\u2800b.txt', example: 'aicomply scan <file>' },
+      // The heart with no variation selector after it is a symbol that is seen.
+      { argv: ['\u2764.txt'], word: '\u2764.txt', example: 'aicomply scan \u2764.txt' },
     ])('$argv exits 2 and names scan as the command to add', async ({ argv, word, example }) => {
       expect(await outcome(argv)).toEqual({
         code: 2,
@@ -505,6 +527,47 @@ describe('aicomply CLI', () => {
         err: `aicomply: unknown command '${word}'. Try 'aicomply --help'.\n`,
       });
     });
+
+    // Each character a display leaves out by default, by the tables of the
+    // Node.js that runs this, that is not a format character or a code point
+    // with no character, and the four blanks that are none of those. The Python
+    // CLI lists the same ones (NOT_SEEN in python/tests/test_cli.py).
+    it('prints no name with a character that is a letter, a mark or a symbol and is not seen', async () => {
+      const unseen: number[] = [0x2800, 0xfffc, 0x16fe4, 0x1d159];
+      for (let cp = 0x80; cp <= 0x10ffff; cp++) {
+        if (cp >= 0xd800 && cp <= 0xdfff) continue;
+        const ch = String.fromCodePoint(cp);
+        if (/\p{Default_Ignorable_Code_Point}/u.test(ch) && !/[\p{Z}\p{C}]/u.test(ch)) unseen.push(cp);
+      }
+      const listed = [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x180c, 0x180d, 0x180f, 0x3164, 0xffa0];
+      for (let cp = 0xfe00; cp <= 0xfe0f; cp++) listed.push(cp);
+      for (let cp = 0xe0100; cp <= 0xe01ef; cp++) listed.push(cp);
+      expect(unseen.slice(4).sort((a, b) => a - b)).toEqual(listed.sort((a, b) => a - b));
+      const printed: string[] = [];
+      for (const cp of unseen) {
+        const name = `a${String.fromCodePoint(cp)}b.txt`;
+        writeFileSync(join(work, name), 'hello\n');
+        const { code, err } = await outcome([name]);
+        if (code !== 2 || !err.endsWith("as in 'aicomply scan <file>'. Try 'aicomply --help'.\n")) {
+          printed.push(`U+${cp.toString(16)}: ${err}`);
+        }
+      }
+      expect(printed).toEqual([]);
+    });
+
+    // The characters beside them in the tables are seen, and are still printed: a
+    // combining mark, Hangul letters, Khmer vowel signs, a Braille pattern with a
+    // dot, a halfwidth Hangul letter, the replacement character.
+    it.each([0x034e, 0x0350, 0x1100, 0x1161, 0x17b6, 0x2801, 0x3165, 0x3163, 0xffa1, 0xfffd, 0x1d15a])(
+      'prints a name with the character %i, which is beside one that is not seen',
+      async (cp) => {
+        const name = `a${String.fromCodePoint(cp)}b.txt`;
+        writeFileSync(join(work, name), 'hello\n');
+        expect((await outcome([name])).err).toBe(
+          `aicomply: unknown command '${name}'; the one command is scan, as in 'aicomply scan ${name}'. Try 'aicomply --help'.\n`,
+        );
+      },
+    );
 
     it('scans a file whose name has a letter outside ASCII once scan is added, as the line says', async () => {
       const { code, out } = await outcome(['scan', '--json', 'é.txt']);
