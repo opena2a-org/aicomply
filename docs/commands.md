@@ -71,7 +71,10 @@ file to scan`. So does the reason for a directory whose own name a command could
 print so that it names the directory: a name that is not valid UTF-8, and a name with a
 character outside ASCII that is not seen as what it is, such as a no-break space, a
 zero-width joiner or the Hangul filler (U+3164). They are the characters that keep a
-name out of the example of an unknown command.
+name out of the example of an unknown command. The name is shown with such a character as
+it is, so the reason goes on to name each one by its code point: `name each file to scan;
+no command is printed, as the directory's name has a character that is not seen as what it
+is: U+3164`.
 
 The command names the directory in a form a POSIX shell reads back: `'two words'/*` for a
 name with a space. A name with a line break, a tab or another control character is written
