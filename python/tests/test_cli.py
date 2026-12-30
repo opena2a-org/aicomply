@@ -2022,32 +2022,48 @@ def test_the_command_for_a_directory_whose_name_is_escaped_finds_it(
 # that is not seen in it, such as the Hangul filler, though the example of an
 # unknown command leaves such a name out: the Hangul filler, the Braille blank,
 # the combining grapheme joiner, a variation selector after a heart, a no-break
-# space, an ideographic space and a zero-width joiner. The TS CLI tests check
-# the same names.
-_NOT_SEEN = [
-    "in\u3164v",
-    "a\u2800b",
-    "a\u034fb",
-    "\u2764\ufe0f",
-    "a\u00a0b",
-    "a\u3000b",
-    "a\u200db",
-]
+# space, an ideographic space and a zero-width joiner. The message then showed
+# the name as it is and gave no reason, so it names each such character by its
+# code point, once and in the order of the name; a line break is shown escaped
+# and is not one of them. The TS CLI tests check the same names.
+_ONE = (
+    "; no command is printed, as the directory's name has"
+    " a character that is not seen as what it is: "
+)
+_MORE = (
+    "; no command is printed, as the directory's name has"
+    " characters that are not seen as what they are: "
+)
+_NOT_SEEN = {
+    "in\u3164v": f"{_ONE}U+3164",
+    "a\u2800b": f"{_ONE}U+2800",
+    "a\u034fb": f"{_ONE}U+034F",
+    "\u2764\ufe0f": f"{_ONE}U+FE0F",
+    "a\u00a0b": f"{_ONE}U+00A0",
+    "a\u3000b": f"{_ONE}U+3000",
+    "a\u200db": f"{_ONE}U+200D",
+    "a\U000e0100b": f"{_ONE}U+E0100",
+    "a\u3164b\u3164": f"{_ONE}U+3164",
+    "\u2764\ufe0f\u200d\U0001f525": f"{_MORE}U+FE0F, U+200D",
+    "a\nb\u3164": f"{_ONE}U+3164",
+}
 
 
 @pytest.mark.parametrize(
     "name", _NOT_SEEN, ids=lambda name: " ".join(f"U+{ord(ch):04X}" for ch in name)
 )
 def test_no_command_for_a_directory_whose_name_has_a_character_that_is_not_seen(_run_with, name):
+    why = _NOT_SEEN[name]
+    shown = _terminal_text(name)
     alone = (
-        f"aicomply: '{name}' is a directory, and directories are not scanned."
-        " Name each file to scan.\n"
+        f"aicomply: '{shown}' is a directory, and directories are not scanned."
+        f" Name each file to scan{why}.\n"
     )
     assert _run_with(name, "directory", ["scan", "{name}"]) == (2, "", alone)
-    reason = "a directory, and directories are not scanned; name each file to scan"
+    reason = f"a directory, and directories are not scanned; name each file to scan{why}"
     code, out, err = _run_with(name, "directory", ["scan", "ok.txt", "{name}"])
     assert (code, err) == (2, "")
-    assert f"  UNREADABLE {name}   {reason}" in out.split("\n")
+    assert f"  UNREADABLE {shown}   {reason}" in out.split("\n")
     code, out, err = _run_with(name, "directory", ["scan", "ok.txt", "{name}", "--json"])
     payload = json.loads(out)[1]
     assert (payload["source"], payload["error"]) == (name, reason)

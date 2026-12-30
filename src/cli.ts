@@ -509,10 +509,11 @@ function unreadableFile(file: string, err: unknown): Source {
     // holds it would not name the directory.
     const files = isNamedByACommand(file) ? directoryFiles(file) : undefined;
     if (files === undefined) {
+      const why = noCommandFor(file);
       return unreadableSource(
         file,
-        'a directory, and directories are not scanned; name each file to scan',
-        `'${shown}' is a directory, and directories are not scanned. Name each file to scan.`,
+        `a directory, and directories are not scanned; name each file to scan${why}`,
+        `'${shown}' is a directory, and directories are not scanned. Name each file to scan${why}.`,
       );
     }
     if (files.endless) {
@@ -698,15 +699,39 @@ const SEEN = '[^\\0-\\x7f\\p{Z}\\p{C}\\p{Default_Ignorable_Code_Point}\\u2800\\u
 const PRINTED_AS_IT_IS = new RegExp(`^(?:[\\x20-\\x7e]|${SEEN})+$`, 'u');
 
 /**
+ * The characters of `name` that are shown as they are and not seen as what they
+ * are, each once and in the order of the name: those that are neither
+ * PRINTED_AS_IT_IS nor one that terminalText() escapes, such as a line break,
+ * which is seen as its escape.
+ */
+function unseenCharacters(name: string): string[] {
+  return [...new Set(name)].filter(
+    (character) => !PRINTED_AS_IT_IS.test(character) && terminalText(character) === character,
+  );
+}
+
+/**
  * Whether a command can print `name` so that it names the same file when it is
- * read back: each character of it is PRINTED_AS_IT_IS or one that
- * terminalText() escapes, such as a line break, which filesGlob() has printf
- * write and which is seen as its escape. An ESCAPED_BYTE has no such form, and
- * a character that is neither stays in the command as it is, not seen.
+ * read back: filesGlob() quotes it or has printf write it. An ESCAPED_BYTE has
+ * no such form, and one of the unseenCharacters() stays in the command as it
+ * is, not seen.
  */
 function isNamedByACommand(name: string): boolean {
-  if (ESCAPED_BYTE.test(name)) return false;
-  return Array.from(name).every((character) => PRINTED_AS_IT_IS.test(character) || terminalText(character) !== character);
+  return !ESCAPED_BYTE.test(name) && unseenCharacters(name).length === 0;
+}
+
+/**
+ * Follows `name each file to scan` for the directory `name`: that no command is
+ * printed because of its unseenCharacters(), by code point, as the name shown
+ * does not tell them. Empty for a name without one. The Python CLI's
+ * _no_command_for() gives the same words.
+ */
+function noCommandFor(name: string): string {
+  const unseen = unseenCharacters(name);
+  if (unseen.length === 0) return '';
+  const points = unseen.map((character) => `U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+  const has = unseen.length === 1 ? 'a character that is not seen as what it is' : 'characters that are not seen as what they are';
+  return `; no command is printed, as the directory's name has ${has}: ${points.join(', ')}`;
 }
 
 /**

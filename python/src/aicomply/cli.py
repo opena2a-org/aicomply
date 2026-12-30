@@ -573,10 +573,12 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
         # is, so a command that holds it would not name the directory.
         files = _directory_files(f) if _is_named_by_a_command(f) else None
         if files is None:
+            why = _no_command_for(f)
             unreadable = _Unreadable(
-                reason="a directory, and directories are not scanned; name each file to scan",
+                reason="a directory, and directories are not scanned;"
+                f" name each file to scan{why}",
                 message=f"'{shown}' is a directory, and directories are not scanned."
-                " Name each file to scan.",
+                f" Name each file to scan{why}.",
             )
         elif files[2]:
             unreadable = _Unreadable(
@@ -1154,26 +1156,50 @@ def _is_plain_name(word: str) -> bool:
     )
 
 
+def _unseen_characters(name: str) -> list[str]:
+    """The characters of ``name`` that are shown as they are and not seen as
+    what they are, each once and in the order of the name.
+
+    Every other character is a printable ASCII one, one outside ASCII that is
+    seen as what it is, or one that ``_terminal_text()`` escapes, such as a line
+    break, which is seen as its escape. The TS CLI's ``unseenCharacters()``
+    returns the same.
+    """
+    return [
+        ch
+        for ch in dict.fromkeys(name)
+        if _terminal_text(ch) == ch and not (" " <= ch <= "~" if ch < "\x80" else _is_seen(ch))
+    ]
+
+
 def _is_named_by_a_command(name: str) -> bool:
     """Whether a command can print ``name`` so that it names the same file when
     it is read back.
 
-    Each character of it is then a printable ASCII one, which the quotes of
-    ``_files_glob()`` keep as it is, one outside ASCII that is seen as what it
-    is, or one that ``_terminal_text()`` escapes, such as a line break, which
-    ``_files_glob()`` has printf write and which is seen as its escape. A byte
-    that is not valid UTF-8 is a surrogate, which has no such form, and a
-    character that is not seen leaves a reader with a name other than the one
+    ``_files_glob()`` quotes it or has printf write it. A byte that is not valid
+    UTF-8 is a surrogate, which has no such form, and one of the
+    ``_unseen_characters()`` leaves a reader with a name other than the one
     printed. The TS CLI's ``isNamedByACommand()`` holds the same names.
     """
-    return (
-        name != ""
-        and not _SURROGATE.search(name)
-        and all(
-            _terminal_text(ch) != ch or (" " <= ch <= "~" if ch < "\x80" else _is_seen(ch))
-            for ch in name
-        )
+    return name != "" and not _SURROGATE.search(name) and not _unseen_characters(name)
+
+
+def _no_command_for(name: str) -> str:
+    """Follows ``name each file to scan`` for the directory ``name``: that no
+    command is printed because of its ``_unseen_characters()``, by code point,
+    as the name shown does not tell them. Empty for a name without one. The TS
+    CLI's ``noCommandFor()`` gives the same words.
+    """
+    unseen = _unseen_characters(name)
+    if not unseen:
+        return ""
+    has = (
+        "a character that is not seen as what it is"
+        if len(unseen) == 1
+        else "characters that are not seen as what they are"
     )
+    points = ", ".join(f"U+{ord(ch):04X}" for ch in unseen)
+    return f"; no command is printed, as the directory's name has {has}: {points}"
 
 
 def _scan_example(word: str) -> str | None:
