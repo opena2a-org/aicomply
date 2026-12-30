@@ -1,0 +1,104 @@
+{
+  "comment": "What each command says to scan in place of a directory, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files and the directory named under 'directory' and nothing else. Each result is the text after 'directories are not scanned' and the mark that follows it, on the stream that carries it, without a full stop at its end and with the command on the next line joined by a space. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.12 is its release commit, 2.3.13 the source the 2.3.13 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.12": "2099b0a",
+    "2.3.13": "5b89757"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "docs/a.md",
+      "mixed/a.md",
+      "mixed/b.txt",
+      "nested/b.txt",
+      "nested/sub/c.txt",
+      "texts/a.txt",
+      "dotted/.env",
+      "dotted/b.txt",
+      "all/.env",
+      "all/a.md",
+      "all/b.txt",
+      "hidden/.env"
+    ],
+    "directories": [
+      "empty"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply scan mixed",
+      "2.3.12": "Name the files in it: aicomply scan mixed/*.txt, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan mixed/",
+      "2.3.12": "Name the files in it: aicomply scan mixed/*.txt, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan nested",
+      "2.3.12": "Name the files in it: aicomply scan nested/*.txt, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan nested/*, exit 2"
+    },
+    {
+      "command": "aicomply scan dotted",
+      "2.3.12": "Name the files in it: aicomply scan dotted/*.txt, exit 2",
+      "2.3.13": "Name the files in it, and each file whose name starts with a dot, which the command leaves out: aicomply scan dotted/*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan all",
+      "2.3.12": "Name the files in it: aicomply scan all/*.txt, exit 2",
+      "2.3.13": "Name the files in it, and each file whose name starts with a dot, which the command leaves out: aicomply scan all/*, exit 2"
+    },
+    {
+      "command": "aicomply scan docs",
+      "2.3.12": "Name the files in it: aicomply scan docs/*, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan docs/*, exit 2"
+    },
+    {
+      "command": "aicomply scan texts",
+      "2.3.12": "Name the files in it: aicomply scan texts/*.txt, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan texts/*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan hidden",
+      "2.3.12": "Name each file to scan, exit 2",
+      "2.3.13": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan empty",
+      "2.3.12": "Name each file to scan, exit 2",
+      "2.3.13": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt mixed",
+      "2.3.12": "name the files in it: aicomply scan mixed/*.txt, exit 2",
+      "2.3.13": "name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt all",
+      "2.3.12": "name the files in it: aicomply scan all/*.txt, exit 2",
+      "2.3.13": "name the files in it, and each file whose name starts with a dot, which the command leaves out: aicomply scan all/*, exit 2"
+    },
+    {
+      "command": "aicomply scan --json clean.txt mixed",
+      "2.3.12": "name the files in it: aicomply scan mixed/*.txt, exit 2",
+      "2.3.13": "name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan --json clean.txt all",
+      "2.3.12": "name the files in it: aicomply scan all/*.txt, exit 2",
+      "2.3.13": "name the files in it, and each file whose name starts with a dot, which the command leaves out: aicomply scan all/*, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt mixed",
+      "2.3.12": "Name the files in it: aicomply scan mixed/*.txt, exit 2",
+      "2.3.13": "Name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt all",
+      "2.3.12": "Name the files in it: aicomply scan all/*.txt, exit 2",
+      "2.3.13": "Name the files in it, and each file whose name starts with a dot, which the command leaves out: aicomply scan all/*, exit 2"
+    }
+  ]
+}
