@@ -1650,6 +1650,28 @@ describe('this tree, which the newest release notes describe', () => {
     );
   });
 
+  // The notes said that an empty directory gets the message of 2.3.14, and not
+  // what one gets whose name has such a character as well.
+  it('gives a directory whose name has a character that is not seen the message of the 2.3.15 notes whatever it holds, and an empty one with another name that of 2.3.14, as they say', async () => {
+    const changes = flat(section('2.3.15', 'The message for a directory names the character of its name that is not seen'));
+    expect(changes).toContain('- A directory whose name has such a character gets this message whatever it holds, also when it is empty.');
+    expect(changes).toContain(
+      'A directory whose name has none, and for which no command is printed for another reason, as one that is empty, gets the message of 2.3.14.',
+    );
+    expect(flat(read('docs', 'commands.md'))).toContain('It does so whatever the directory holds, also when it is empty.');
+    const message = unseenReason.commands.find((c) => c.command === 'aicomply scan in\u3164v')!;
+    const given = await directoryHints(
+      { files: ['dot\u3164v/.env', 'sub\u3164v/docs/a.md'], directories: ['ein\u3164v', 'empty'] },
+      ['ein\u3164v', 'dot\u3164v', 'sub\u3164v', 'empty'].map((name) => ({ command: `aicomply scan ${name}` })),
+    );
+    expect(given).toEqual([
+      ['aicomply scan ein\u3164v', message['2.3.15']],
+      ['aicomply scan dot\u3164v', message['2.3.15']],
+      ['aicomply scan sub\u3164v', message['2.3.15']],
+      ['aicomply scan empty', message['2.3.14']],
+    ]);
+  });
+
   it('gives each command of the 2.3.14 notes with a directory whose name has a character that is not seen the result they give 2.3.14, but for the reason 2.3.15 adds', async () => {
     // The directory the results were recorded in: the files the notes name.
     const given = await directoryHints(unseenDirectory.directory, unseenDirectory.commands);

@@ -74,7 +74,7 @@ zero-width joiner or the Hangul filler (U+3164). They are the characters that ke
 name out of the example of an unknown command. The name is shown with such a character as
 it is, so the reason goes on to name each one by its code point: `name each file to scan;
 no command is printed, as the directory's name has a character that is not seen as what it
-is: U+3164`.
+is: U+3164`. It does so whatever the directory holds, also when it is empty.
 
 The command names the directory in a form a POSIX shell reads back: `'two words'/*` for a
 name with a space. A name with a line break, a tab or another control character is written

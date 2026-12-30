@@ -2071,6 +2071,37 @@ def test_no_command_for_a_directory_whose_name_has_a_character_that_is_not_seen(
     assert (code, err) == (2, alone)
 
 
+# The name is the reason whatever the directory holds: one that is empty has no
+# file to name either, and gets the reason all the same. The TS tests check the
+# same directories.
+@pytest.mark.parametrize(
+    ("name", "file", "why"),
+    [
+        ("ein\u3164v", None, f"{_ONE}U+3164"),
+        ("dot\u3164v", ".env", f"{_ONE}U+3164"),
+        ("sub\u3164v", "docs/a.md", f"{_ONE}U+3164"),
+        ("empty", None, ""),
+    ],
+    ids=["empty", "dot file", "directory", "empty, with a name that is seen"],
+)
+def test_the_name_is_the_reason_for_no_command_whatever_the_directory_holds(
+    tmp_path, monkeypatch, capsys, name, file, why
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    (tmp_path / name).mkdir()
+    if file is not None:
+        (tmp_path / name / file).parent.mkdir(exist_ok=True)
+        (tmp_path / name / file).write_text("hello\n")
+    monkeypatch.chdir(tmp_path)
+    assert run(["scan", name]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: '{name}' is a directory, and directories are not scanned."
+        f" Name each file to scan{why}.\n",
+    )
+
+
 # A character outside ASCII that is seen, and a space inside the quotes, stay in
 # the command: a heart with no variation selector after it among them.
 @pytest.mark.parametrize(
