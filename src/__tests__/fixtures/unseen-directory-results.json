@@ -1,0 +1,77 @@
+{
+  "comment": "What each command says to scan in place of a directory, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files named under 'directory' and nothing else. Each result is the text after 'directories are not scanned' and the mark that follows it, on the stream that carries it, without a full stop at its end and with the command on the next line joined by a space. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.13 is its release commit, 2.3.14 the source the 2.3.14 notes were written against. The name of four of the directories holds a character that is not seen as what it is: U+3164, the Hangul filler, U+2800, the Braille blank, U+034F, the combining grapheme joiner, and U+FE0F, a variation selector, after U+2764, a heart, in the order of 'directory'. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.13": "22ea20b",
+    "2.3.14": "3389807"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "inㅤv/a.md",
+      "a⠀b/a.md",
+      "a͏b/a.md",
+      "❤️/a.md",
+      "❤/a.md",
+      "é/a.md",
+      "docs/a.md"
+    ],
+    "directories": []
+  },
+  "commands": [
+    {
+      "command": "aicomply scan inㅤv",
+      "2.3.13": "Name the files in it: aicomply scan 'inㅤv'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan inㅤv/",
+      "2.3.13": "Name the files in it: aicomply scan 'inㅤv'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan a⠀b",
+      "2.3.13": "Name the files in it: aicomply scan 'a⠀b'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan a͏b",
+      "2.3.13": "Name the files in it: aicomply scan 'a͏b'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan ❤️",
+      "2.3.13": "Name the files in it: aicomply scan '❤️'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt inㅤv",
+      "2.3.13": "name the files in it: aicomply scan 'inㅤv'/*, exit 2",
+      "2.3.14": "name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan --json clean.txt inㅤv",
+      "2.3.13": "name the files in it: aicomply scan 'inㅤv'/*, exit 2",
+      "2.3.14": "name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt inㅤv",
+      "2.3.13": "Name the files in it: aicomply scan 'inㅤv'/*, exit 2",
+      "2.3.14": "Name each file to scan, exit 2"
+    },
+    {
+      "command": "aicomply scan ❤",
+      "2.3.13": "Name the files in it: aicomply scan '❤'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan '❤'/*, exit 2"
+    },
+    {
+      "command": "aicomply scan é",
+      "2.3.13": "Name the files in it: aicomply scan 'é'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan 'é'/*, exit 2"
+    },
+    {
+      "command": "aicomply scan docs",
+      "2.3.13": "Name the files in it: aicomply scan docs/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan docs/*, exit 2"
+    }
+  ]
+}
