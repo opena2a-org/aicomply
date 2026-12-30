@@ -540,8 +540,9 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     # error, as on Windows, where it is a PermissionError.
     if isinstance(err, IsADirectoryError) or os.path.isdir(f):
         # A name that is not valid UTF-8 holds a surrogate and cannot be printed
-        # as it is, so a command that holds it would not name the directory.
-        files = None if _SURROGATE.search(f) else _directory_files(f)
+        # as it is, and one with a character that is not seen is not read as it
+        # is, so a command that holds it would not name the directory.
+        files = _directory_files(f) if _is_named_by_a_command(f) else None
         if files is None:
             unreadable = _Unreadable(
                 reason="a directory, and directories are not scanned; name each file to scan",
@@ -1098,22 +1099,51 @@ def _is_unseen(ch: str) -> bool:
     return any(first <= ord(ch) <= last for first, last in _UNSEEN_RANGES)
 
 
+def _is_seen(ch: str) -> bool:
+    """Whether ``ch``, a character outside ASCII, is seen as what it is.
+
+    A letter, a mark, a digit, a punctuation sign or a symbol is, while a space
+    or a line separator (Z), which is not seen as what it is, and a control, a
+    format character, a private-use one, a surrogate and a code point with no
+    character (C) are not. Nor is one of ``_UNSEEN_RANGES``, which the tables
+    call a letter, a mark or a symbol and which shows as blank or as nothing.
+    The TS CLI's ``SEEN`` holds the same characters.
+    """
+    return unicodedata.category(ch)[0] not in "ZC" and not _is_unseen(ch)
+
+
 def _is_plain_name(word: str) -> bool:
     """Whether ``word`` reads the same in a shell as it is written.
 
-    A character outside ASCII has no meaning to a shell, so a letter, a mark, a
-    digit, a punctuation sign or a symbol is plain, while a space or a line
-    separator (Z), which is not seen as what it is, and a control, a format
-    character, a private-use one, a surrogate and a code point with no
-    character (C) are not. Nor is one of ``_UNSEEN_RANGES``, which the tables
-    call a letter, a mark or a symbol and which shows as blank or as nothing.
-    The TS CLI's ``PLAIN_NAME`` holds the same names.
+    An ASCII character is plain when it is one of ``_PLAIN_ASCII``: a shell
+    gives a meaning to most of the others. A character outside ASCII has no
+    meaning to a shell, so it is plain when it is seen as what it is. The TS
+    CLI's ``PLAIN_NAME`` holds the same names.
     """
     return word != "" and all(
-        ch in _PLAIN_ASCII
-        if ch < "\x80"
-        else unicodedata.category(ch)[0] not in "ZC" and not _is_unseen(ch)
-        for ch in word
+        ch in _PLAIN_ASCII if ch < "\x80" else _is_seen(ch) for ch in word
+    )
+
+
+def _is_named_by_a_command(name: str) -> bool:
+    """Whether a command can print ``name`` so that it names the same file when
+    it is read back.
+
+    Each character of it is then a printable ASCII one, which the quotes of
+    ``_files_glob()`` keep as it is, one outside ASCII that is seen as what it
+    is, or one that ``_terminal_text()`` escapes, such as a line break, which
+    ``_files_glob()`` has printf write and which is seen as its escape. A byte
+    that is not valid UTF-8 is a surrogate, which has no such form, and a
+    character that is not seen leaves a reader with a name other than the one
+    printed. The TS CLI's ``isNamedByACommand()`` holds the same names.
+    """
+    return (
+        name != ""
+        and not _SURROGATE.search(name)
+        and all(
+            _terminal_text(ch) != ch or (" " <= ch <= "~" if ch < "\x80" else _is_seen(ch))
+            for ch in name
+        )
     )
 
 

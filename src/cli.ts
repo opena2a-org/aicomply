@@ -504,9 +504,10 @@ function unreadableFile(file: string, err: unknown): Source {
   // EISDIR is what reading a directory fails with, ENOENT a missing path;
   // the stat covers a directory whose read fails with another code.
   if (code === 'EISDIR' || isDirectory(file)) {
-    // A name that is not valid UTF-8 cannot be printed as it is, so a command
-    // that holds it would not name the directory.
-    const files = ESCAPED_BYTE.test(file) ? undefined : directoryFiles(file);
+    // A name that is not valid UTF-8 cannot be printed as it is, and one with
+    // a character that is not seen is not read as it is, so a command that
+    // holds it would not name the directory.
+    const files = isNamedByACommand(file) ? directoryFiles(file) : undefined;
     if (files === undefined) {
       return unreadableSource(
         file,
@@ -671,6 +672,41 @@ function printfFormat(text: string): string {
       Array.from(Buffer.from(character), (byte) => `\\${byte.toString(8).padStart(3, '0')}`).join('')
     );
   }).join('');
+}
+
+/**
+ * A character outside ASCII that is seen as what it is: a letter, a mark, a
+ * digit, a punctuation sign or a symbol. A space or a line separator (Z),
+ * which is not seen as what it is, and a control, a format character, a
+ * private-use one, a surrogate that is not half of a pair and a code point
+ * with no character (C) are not. Nor is a character that the tables call a
+ * letter, a mark or a symbol and that shows as blank or as nothing: one a
+ * display leaves out by default, such as the Hangul filler (U+3164), the
+ * combining grapheme joiner (U+034F) or a variation selector, and the blanks
+ * that are none of those, the Braille blank (U+2800), the object replacement
+ * character (U+FFFC), the Khitan small script filler (U+16FE4) and the musical
+ * null notehead (U+1D159).
+ */
+const SEEN = '[^\\0-\\x7f\\p{Z}\\p{C}\\p{Default_Ignorable_Code_Point}\\u2800\\ufffc\\u{16fe4}\\u{1d159}]';
+
+/**
+ * A name that a command prints as it is: each character of it is a printable
+ * ASCII one, which the quotes of filesGlob() keep as it is, or a SEEN one. A
+ * character that is not seen leaves a reader with a name other than the one
+ * printed.
+ */
+const PRINTED_AS_IT_IS = new RegExp(`^(?:[\\x20-\\x7e]|${SEEN})+$`, 'u');
+
+/**
+ * Whether a command can print `name` so that it names the same file when it is
+ * read back: each character of it is PRINTED_AS_IT_IS or one that
+ * terminalText() escapes, such as a line break, which filesGlob() has printf
+ * write and which is seen as its escape. An ESCAPED_BYTE has no such form, and
+ * a character that is neither stays in the command as it is, not seen.
+ */
+function isNamedByACommand(name: string): boolean {
+  if (ESCAPED_BYTE.test(name)) return false;
+  return Array.from(name).every((character) => PRINTED_AS_IT_IS.test(character) || terminalText(character) !== character);
 }
 
 /**
@@ -1401,19 +1437,9 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
  * A name made of these characters only reads the same in a shell as it is
  * written. An ASCII character is one of those listed: a shell gives a meaning
  * to most of the others. A character outside ASCII has no meaning to a shell,
- * so a letter, a mark, a digit, a punctuation sign or a symbol is one of them,
- * while a space or a line separator (Z), which is not seen as what it is, and
- * a control, a format character, a private-use one, a surrogate that is not
- * half of a pair and a code point with no character (C) are not. Nor is a
- * character that the tables call a letter, a mark or a symbol and that shows
- * as blank or as nothing: one a display leaves out by default, such as the
- * Hangul filler (U+3164), the combining grapheme joiner (U+034F) or a
- * variation selector, and the blanks that are none of those, the Braille blank
- * (U+2800), the object replacement character (U+FFFC), the Khitan small script
- * filler (U+16FE4) and the musical null notehead (U+1D159).
+ * so it is one of them when it is SEEN.
  */
-const PLAIN_NAME =
-  /^(?:[A-Za-z0-9_.\/+:@%,=-]|[^\0-\x7f\p{Z}\p{C}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{16fe4}\u{1d159}])+$/u;
+const PLAIN_NAME = new RegExp(`^(?:[A-Za-z0-9_.\\/+:@%,=-]|${SEEN})+$`, 'u');
 
 /**
  * The command line that scans `word`, when `word` is an input of scan and not

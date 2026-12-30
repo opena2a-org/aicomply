@@ -2015,6 +2015,59 @@ def test_the_command_for_a_directory_whose_name_is_escaped_finds_it(
     assert (captured.out, captured.err) == ("VIOLATION\n", "")
 
 
+# The command for a directory held the name of the directory with a character
+# that is not seen in it, such as the Hangul filler, though the example of an
+# unknown command leaves such a name out: the Hangul filler, the Braille blank,
+# the combining grapheme joiner, a variation selector after a heart, a no-break
+# space, an ideographic space and a zero-width joiner. The TS CLI tests check
+# the same names.
+_NOT_SEEN = [
+    "in\u3164v",
+    "a\u2800b",
+    "a\u034fb",
+    "\u2764\ufe0f",
+    "a\u00a0b",
+    "a\u3000b",
+    "a\u200db",
+]
+
+
+@pytest.mark.parametrize(
+    "name", _NOT_SEEN, ids=lambda name: " ".join(f"U+{ord(ch):04X}" for ch in name)
+)
+def test_no_command_for_a_directory_whose_name_has_a_character_that_is_not_seen(_run_with, name):
+    alone = (
+        f"aicomply: '{name}' is a directory, and directories are not scanned."
+        " Name each file to scan.\n"
+    )
+    assert _run_with(name, "directory", ["scan", "{name}"]) == (2, "", alone)
+    reason = "a directory, and directories are not scanned; name each file to scan"
+    code, out, err = _run_with(name, "directory", ["scan", "ok.txt", "{name}"])
+    assert (code, err) == (2, "")
+    assert f"  UNREADABLE {name}   {reason}" in out.split("\n")
+    code, out, err = _run_with(name, "directory", ["scan", "ok.txt", "{name}", "--json"])
+    payload = json.loads(out)[1]
+    assert (payload["source"], payload["error"]) == (name, reason)
+    code, out, err = _run_with(name, "directory", ["scan", "ok.txt", "{name}", "--quiet"])
+    assert (code, err) == (2, alone)
+
+
+# A character outside ASCII that is seen, and a space inside the quotes, stay in
+# the command: a heart with no variation selector after it among them.
+@pytest.mark.parametrize(
+    "name", ["r\u00e9sum\u00e9", "\u65e5\u672c\u8a9e", "\u2764", "two words", "it's"]
+)
+def test_the_command_for_a_directory_whose_name_is_seen_as_it_is(_run_with, name):
+    glob = _files_glob(name, "*.txt")
+    assert glob == "'" + name.replace("'", "'\"'\"'") + "'/*.txt"
+    assert _run_with(name, "directory", ["scan", "{name}"]) == (
+        2,
+        "",
+        f"aicomply: '{name}' is a directory, and directories are not scanned."
+        f" Name the files in it:\n  aicomply scan {glob}\n",
+    )
+
+
 @pytest.mark.parametrize("state", ["missing", "clean", "empty", "directory"])
 def test_json_carries_the_exact_name(_run_with, state):
     code, out, _ = _run_with(_CONTROL_NAME, state, ["scan", "ok.txt", "{name}", "--json"])

@@ -1227,6 +1227,47 @@ describe('aicomply CLI', () => {
       }
     });
 
+    // The command for a directory held the name of the directory with a
+    // character that is not seen in it, such as the Hangul filler, though the
+    // example of an unknown command leaves such a name out: the Hangul filler,
+    // the Braille blank, the combining grapheme joiner, a variation selector
+    // after a heart, a no-break space, an ideographic space and a zero-width
+    // joiner. The Python CLI tests check the same names.
+    const NOT_SEEN = ['in\u3164v', 'a\u2800b', 'a\u034fb', '\u2764\ufe0f', 'a\u00a0b', 'a\u3000b', 'a\u200db'];
+    const code = (name: string) => [...name].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
+    it.each(NOT_SEEN.map((name) => [code(name), name]))(
+      'prints no command for a directory whose name has a character that is not seen (%s)',
+      async (_code, name) => {
+        const alone = `aicomply: '${name}' is a directory, and directories are not scanned. Name each file to scan.\n`;
+        expect(await runWith(name, 'directory', ['scan', '{name}'])).toEqual({ code: 2, out: '', err: alone });
+        const reason = 'a directory, and directories are not scanned; name each file to scan';
+        const report = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}']);
+        expect({ code: report.code, err: report.err }).toEqual({ code: 2, err: '' });
+        expect(report.out.split('\n')).toContain(`  UNREADABLE ${name}   ${reason}`);
+        const json = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}', '--json']);
+        expect(JSON.parse(json.out)[1]).toMatchObject({ source: name, error: reason });
+        const quiet = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}', '--quiet']);
+        expect({ code: quiet.code, err: quiet.err }).toEqual({ code: 2, err: alone });
+      },
+    );
+
+    // A character outside ASCII that is seen, and a space inside the quotes,
+    // stay in the command: a heart with no variation selector after it among them.
+    it.each(['r\u00e9sum\u00e9', '\u65e5\u672c\u8a9e', '\u2764', 'two words', "it's"])(
+      'prints the command for a directory whose name is seen as it is (%s)',
+      async (name) => {
+        const got = await runWith(name, 'directory', ['scan', '{name}']);
+        expect(got).toEqual({
+          code: 2,
+          out: '',
+          err:
+            `aicomply: '${name}' is a directory, and directories are not scanned. Name the files in it:\n` +
+            `  aicomply scan ${filesGlob(name, '*.txt')}\n`,
+        });
+        expect(filesGlob(name, '*.txt')).toBe(`'${name.replace(/'/g, `'"'"'`)}'/*.txt`);
+      },
+    );
+
     unreadableIt('escapes the name of a file it may not read', async () => {
       const f = fixture('no\nread.txt', 'x\n');
       chmodSync(f, 0o000);
