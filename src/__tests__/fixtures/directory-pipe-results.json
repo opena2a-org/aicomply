@@ -1,0 +1,65 @@
+{
+  "comment": "What each command says to scan in place of a directory, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files and the named pipes named under 'directory' and nothing else. Each result is the text after 'directories are not scanned' and the mark that follows it, on the stream that carries it, without a full stop at its end and with the command on the next line joined by a space. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.13 is its release commit, 2.3.14 the source the 2.3.14 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.13": "22ea20b",
+    "2.3.14": "2d13fa0"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "mixed/a.md",
+      "mixed/b.txt",
+      "pipe/a.txt",
+      "pipe/b.md",
+      "named/a.txt",
+      "beside/a.txt"
+    ],
+    "pipes": [
+      "pipe/p",
+      "named/p.txt",
+      "beside/p"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply scan pipe",
+      "2.3.13": "Name the files in it: aicomply scan pipe/*, exit 2",
+      "2.3.14": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan pipe/",
+      "2.3.13": "Name the files in it: aicomply scan pipe/*, exit 2",
+      "2.3.14": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan named",
+      "2.3.13": "Name the files in it: aicomply scan named/*.txt, exit 2",
+      "2.3.14": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan beside",
+      "2.3.13": "Name the files in it: aicomply scan beside/*.txt, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan beside/*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan mixed",
+      "2.3.13": "Name the files in it: aicomply scan mixed/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan mixed/*, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt pipe",
+      "2.3.13": "name the files in it: aicomply scan pipe/*, exit 2",
+      "2.3.14": "name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan --json clean.txt pipe",
+      "2.3.13": "name the files in it: aicomply scan pipe/*, exit 2",
+      "2.3.14": "name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt pipe",
+      "2.3.13": "Name the files in it: aicomply scan pipe/*, exit 2",
+      "2.3.14": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    }
+  ]
+}
