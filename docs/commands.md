@@ -70,6 +70,13 @@ directories or names that start with a dot, or that cannot be listed, it ends `n
 file to scan`. So does the reason for a directory whose own name is not valid UTF-8, as a
 command could not print that name.
 
+`aicomply scan` reads a pipe that is named to its end, as in
+`aicomply scan <(git diff)`, and a pipe that nothing writes to has none. So when the
+pattern would match a named pipe or a device beside the files, no command is printed, and
+the reason ends `name each file to scan, and leave out each pipe and device in it: reading
+one can wait without end`. A pipe or device that the pattern does not match, as `p` in a
+directory whose files are all `.txt` files, or `.p` in any, changes nothing.
+
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
 came before the first byte or after many. Reading a directory is such an error, so

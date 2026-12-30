@@ -1631,6 +1631,76 @@ def test_the_command_for_a_directory_names_files_that_are_in_it(
         assert f"  {verdict} {d / name}   " in out
 
 
+# The command matched the pipe, and running it waited with no output.
+_ENDLESS = "and leave out each pipe and device in it: reading one can wait without end"
+_needs_mkfifo = pytest.mark.skipif(
+    not hasattr(os, "mkfifo"), reason="this system has no named pipes"
+)
+
+
+@_needs_mkfifo
+@pytest.mark.parametrize(
+    ("names", "pipe"),
+    [
+        (["a.txt", "b.md"], "p"),
+        (["b.md"], "p"),
+        (["a.txt"], "p.txt"),
+        (["a.txt", "sub/"], "p"),
+        ([".env", "b.md"], "p"),
+    ],
+)
+def test_no_command_for_a_directory_that_would_read_a_pipe(
+    tmp_path, monkeypatch, capsys, names, pipe
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    d = _holding(tmp_path, *names)
+    os.mkfifo(d / pipe)
+    assert run(["scan", str(d)]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: '{d}' is a directory, and directories are not scanned."
+        f" Name each file to scan, {_ENDLESS}.\n",
+    )
+    # The reason beside another input, in the report and in --json, says it too.
+    reason = f"a directory, and directories are not scanned; name each file to scan, {_ENDLESS}"
+    clean = _holding(tmp_path, "clean.txt") / "clean.txt"
+    assert run(["scan", str(clean), str(d)]) == 2
+    assert f"  UNREADABLE {d}   {reason}\n" in capsys.readouterr().out
+    assert run(["scan", str(clean), str(d), "--json"]) == 2
+    assert json.loads(capsys.readouterr().out)[1]["error"] == reason
+
+
+@_needs_mkfifo
+def test_no_command_for_a_directory_that_would_read_a_pipe_or_device_through_a_link(
+    tmp_path, capsys
+):
+    os.mkfifo(tmp_path / "p")
+    for target in (tmp_path / "p", "/dev/zero"):
+        d = _holding(tmp_path, "a.txt", "b.md")
+        (d / "linked").symlink_to(target)
+        assert run(["scan", str(d)]) == 2
+        assert f"Name each file to scan, {_ENDLESS}.\n" in capsys.readouterr().err
+
+
+@_needs_mkfifo
+def test_the_command_for_a_directory_is_printed_when_it_does_not_match_the_pipe(tmp_path, capsys):
+    d = _holding(tmp_path, "a.txt")
+    os.mkfifo(d / "p")
+    os.mkfifo(d / ".p")
+    assert run(["scan", str(d)]) == 2
+    assert f"Name the files in it:\n  aicomply scan {d}/*.txt\n" in capsys.readouterr().err
+    hidden = _holding(tmp_path, "a.txt", "b.md")
+    os.mkfifo(hidden / ".p")
+    assert run(["scan", str(hidden)]) == 2
+    assert f"Name the files in it:\n  aicomply scan {hidden}/*\n" in capsys.readouterr().err
+    # With no file in it there is none to name beside the pipe.
+    pipes = _holding(tmp_path)
+    os.mkfifo(pipes / "p")
+    assert run(["scan", str(pipes)]) == 2
+    assert "Name each file to scan.\n" in capsys.readouterr().err
+
+
 def test_the_command_for_a_directory_reports_a_file_beside_a_txt_file(
     tmp_path, monkeypatch, capsys
 ):
@@ -1970,7 +2040,9 @@ def test_a_name_that_is_not_utf8_is_reported(tmp_path):
 def test_no_command_for_a_directory_whose_name_is_not_utf8(monkeypatch, capsys):
     monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
     monkeypatch.setattr(os.path, "isdir", lambda path: path == "\udce9")
-    monkeypatch.setattr(aicomply.cli, "_directory_files", lambda _directory: ("*.txt", False))
+    monkeypatch.setattr(
+        aicomply.cli, "_directory_files", lambda _directory: ("*.txt", False, False)
+    )
     assert run(["scan", "\udce9"]) == 2
     assert capsys.readouterr().err == (
         "aicomply: '\\udce9' is a directory, and directories are not scanned."

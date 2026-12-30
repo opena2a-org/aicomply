@@ -426,9 +426,28 @@ _DOT_FILES_LEFT_OUT = (
 )
 
 
-def _directory_files(directory: str) -> tuple[str, bool] | None:
-    """The pattern for the files in ``directory``, and whether one of them has a
-    name that starts with a dot, which a shell leaves out of the pattern.
+# Follows ``name each file to scan`` when the pattern would match a pipe or a
+# device: the command would read it, and a pipe with no writer gives neither a
+# byte nor an end. The TS CLI gives the same words.
+_ENDLESS_LEFT_OUT = (
+    ", and leave out each pipe and device in it: reading one can wait without end"
+)
+
+
+def _is_endless(path: str) -> bool:
+    """A pipe or a device: reading one can wait for bytes, or give them, without end."""
+    try:
+        mode = os.stat(path).st_mode
+    except OSError:
+        return False
+    return stat.S_ISFIFO(mode) or stat.S_ISCHR(mode) or stat.S_ISBLK(mode)
+
+
+def _directory_files(directory: str) -> tuple[str, bool, bool] | None:
+    """The pattern for the files in ``directory``, whether one of them has a
+    name that starts with a dot, which a shell leaves out of the pattern, and
+    whether the pattern matches a pipe or a device, which no command printed
+    here is to read.
 
     The pattern is ``*.txt``, as in the help's example, when it matches every
     other file and directory there, and ``*`` when it would leave one out: a
@@ -441,6 +460,8 @@ def _directory_files(directory: str) -> tuple[str, bool] | None:
     pattern = "*.txt"
     matched = False
     dot_file = False
+    # The patterns that match a pipe or a device.
+    endless = set()
     try:
         with os.scandir(directory) as entries:
             for entry in entries:
@@ -451,9 +472,13 @@ def _directory_files(directory: str) -> tuple[str, bool] | None:
                     matched = matched or is_file
                     if not entry.name.endswith(".txt"):
                         pattern = "*"
+                elif _is_endless(entry.path):
+                    endless.add("*")
+                    if entry.name.endswith(".txt"):
+                        endless.add("*.txt")
     except OSError:
         return None
-    return (pattern, dot_file) if matched else None
+    return (pattern, dot_file, pattern in endless) if matched else None
 
 
 def _files_glob(directory: str, pattern: str) -> str:
@@ -489,8 +514,15 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
                 message=f"'{shown}' is a directory, and directories are not scanned."
                 " Name each file to scan.",
             )
+        elif files[2]:
+            unreadable = _Unreadable(
+                reason="a directory, and directories are not scanned;"
+                f" name each file to scan{_ENDLESS_LEFT_OUT}",
+                message=f"'{shown}' is a directory, and directories are not scanned."
+                f" Name each file to scan{_ENDLESS_LEFT_OUT}.",
+            )
         else:
-            pattern, dot_file = files
+            pattern, dot_file, _ = files
             glob = _files_glob(f, pattern)
             rest = _DOT_FILES_LEFT_OUT if dot_file else ""
             unreadable = _Unreadable(
