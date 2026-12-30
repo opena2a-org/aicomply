@@ -723,10 +723,12 @@ describe('aicomply CLI', () => {
   });
 
   // The command named *.txt whatever the directory held, so with no .txt file
-  // in it the command failed with "check the path". The Python CLI tests check
-  // the same directories.
+  // in it the command failed with "check the path". It then named *.txt when one
+  // file had such a name, so it left the others out without a word. The Python
+  // CLI tests check the same directories.
   describe('the command for a directory names files that are in it', () => {
     const TEXT = 'The weather is nice today.';
+    const LEFT_OUT = ', and each file whose name starts with a dot, which the command leaves out';
 
     /** A new directory of these files, and of a directory for each name that ends with /. */
     function holding(...names: string[]): string {
@@ -746,19 +748,24 @@ describe('aicomply CLI', () => {
     }
 
     it.each([
-      ['a file of another extension', ['a.md'], '*', ['a.md']],
-      ['files of several extensions', ['a.md', 'b.log', 'README'], '*', ['README', 'a.md', 'b.log']],
-      ['a .txt file among others', ['a.md', 'b.txt'], '*.txt', ['b.txt']],
-      ['a directory called x.txt', ['a.md', 'x.txt/'], '*', ['a.md', 'x.txt']],
-      ['a .txt name that starts with a dot', ['.b.txt', 'a.md'], '*', ['a.md']],
-    ])('with %s', async (_title, names, pattern, matched) => {
+      ['a file of another extension', ['a.md'], '*', ['a.md'], ''],
+      ['files of several extensions', ['a.md', 'b.log', 'README'], '*', ['README', 'a.md', 'b.log'], ''],
+      ['only .txt files', ['a.txt', 'b.txt'], '*.txt', ['a.txt', 'b.txt'], ''],
+      ['a .txt file among others', ['a.md', 'b.txt'], '*', ['a.md', 'b.txt'], ''],
+      ['a .txt file and a directory', ['b.txt', 'sub/'], '*', ['b.txt', 'sub'], ''],
+      ['a directory called x.txt', ['a.md', 'x.txt/'], '*', ['a.md', 'x.txt'], ''],
+      ['a .txt file and a directory called x.txt', ['b.txt', 'x.txt/'], '*.txt', ['b.txt', 'x.txt'], ''],
+      ['a .txt name that starts with a dot', ['.b.txt', 'a.md'], '*', ['a.md'], LEFT_OUT],
+      ['a .txt file and a name that starts with a dot', ['.env', 'b.txt'], '*.txt', ['b.txt'], LEFT_OUT],
+      ['a directory whose name starts with a dot', ['.git/', 'b.txt'], '*.txt', ['b.txt'], ''],
+    ])('with %s', async (_title, names, pattern, matched, leftOut) => {
       const d = holding(...names);
       const { code, out, err } = await scan(d);
       expect({ code, out, err }).toEqual({
         code: 2,
         out: '',
         err:
-          `aicomply: '${d}' is a directory, and directories are not scanned. Name the files in it:\n` +
+          `aicomply: '${d}' is a directory, and directories are not scanned. Name the files in it${leftOut}:\n` +
           `  aicomply scan ${d}/${pattern}\n`,
       });
       // The printed command, expanded by a shell, scans the files.
@@ -768,8 +775,28 @@ describe('aicomply CLI', () => {
         .filter(Boolean);
       expect(files.sort()).toEqual(matched.map((name) => join(d, name)).sort());
       const followed = await scan(...files);
-      expect(followed.code).toBe(names.includes('x.txt/') ? 2 : 0);
-      expect(followed.out).toContain(`  CLEAN      ${files.find((f) => !f.endsWith('x.txt'))}   `);
+      const directories = matched.filter((name) => names.includes(`${name}/`));
+      expect(followed.code).toBe(directories.length > 0 ? 2 : 0);
+      for (const name of matched) {
+        const verdict = directories.includes(name) ? 'UNREADABLE' : 'CLEAN     ';
+        expect(followed.out).toContain(`  ${verdict} ${join(d, name)}   `);
+      }
+    });
+
+    it('and reports what a file beside a .txt file holds, and names the one it leaves out', async () => {
+      const d = holding('b.txt', '.env');
+      writeFileSync(join(d, 'a.md'), 'SSN 078-05-1120\n');
+      const { err } = await scan(d);
+      const words = (err.split('\n')[1] as string).trim().replace(/^aicomply scan /, '');
+      const files = execFileSync('/bin/sh', ['-c', `printf '%s\\n' ${words}`], { encoding: 'utf8' }).trim().split('\n');
+      const followed = await scan(...files);
+      expect(followed.code).toBe(1);
+      expect(followed.out).toContain(`  VIOLATION  ${join(d, 'a.md')}   1 finding\n`);
+      // The reason beside another input, in the report and in --json, says it too.
+      const reason = `a directory, and directories are not scanned; name the files in it${LEFT_OUT}: aicomply scan ${d}/*`;
+      const clean = join(d, 'b.txt');
+      expect((await scan(clean, d)).out).toContain(`  UNREADABLE ${d}   ${reason}\n`);
+      expect(JSON.parse((await scan(clean, d, '--json')).out)[1]).toMatchObject({ source: d, error: reason });
     });
 
     it.each([
@@ -799,6 +826,15 @@ describe('aicomply CLI', () => {
       expect((await scan(d)).err).toContain('Name each file to scan.');
       fs.symlinkSync(join(holding('a.md'), 'a.md'), join(d, 'file.md'));
       expect((await scan(d)).err).toContain(`  aicomply scan ${d}/*\n`);
+
+      const texts = holding('b.txt');
+      fs.symlinkSync('missing', join(texts, 'broken.md'));
+      fs.symlinkSync('missing', join(texts, '.broken'));
+      expect((await scan(texts)).err).toContain(`Name the files in it:\n  aicomply scan ${texts}/*.txt\n`);
+      fs.symlinkSync('b.txt', join(texts, '.linked'));
+      expect((await scan(texts)).err).toContain(`Name the files in it${LEFT_OUT}:\n  aicomply scan ${texts}/*.txt\n`);
+      fs.symlinkSync(d, join(texts, 'linked'));
+      expect((await scan(texts)).err).toContain(`Name the files in it${LEFT_OUT}:\n  aicomply scan ${texts}/*\n`);
     });
 
     unreadableIt('prints no command for a directory it may not list', async () => {

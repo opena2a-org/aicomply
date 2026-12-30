@@ -1498,8 +1498,12 @@ def test_directory_argument_names_the_glob_for_the_files_in_it(tmp_path, capsys)
 
 
 # The command named *.txt whatever the directory held, so with no .txt file in
-# it the command failed with "check the path". The TS CLI tests check the same
-# directories. A name that ends with / is a directory.
+# it the command failed with "check the path". It then named *.txt when one file
+# had such a name, so it left the others out without a word. The TS CLI tests
+# check the same directories. A name that ends with / is a directory.
+_LEFT_OUT = ", and each file whose name starts with a dot, which the command leaves out"
+
+
 def _holding(parent, *names):
     d = parent / f"holding-{len(list(parent.iterdir()))}"
     d.mkdir()
@@ -1512,17 +1516,22 @@ def _holding(parent, *names):
 
 
 @pytest.mark.parametrize(
-    ("names", "pattern", "matched"),
+    ("names", "pattern", "matched", "left_out"),
     [
-        (["a.md"], "*", ["a.md"]),
-        (["a.md", "b.log", "README"], "*", ["README", "a.md", "b.log"]),
-        (["a.md", "b.txt"], "*.txt", ["b.txt"]),
-        (["a.md", "x.txt/"], "*", ["a.md", "x.txt"]),
-        ([".b.txt", "a.md"], "*", ["a.md"]),
+        (["a.md"], "*", ["a.md"], ""),
+        (["a.md", "b.log", "README"], "*", ["README", "a.md", "b.log"], ""),
+        (["a.txt", "b.txt"], "*.txt", ["a.txt", "b.txt"], ""),
+        (["a.md", "b.txt"], "*", ["a.md", "b.txt"], ""),
+        (["b.txt", "sub/"], "*", ["b.txt", "sub"], ""),
+        (["a.md", "x.txt/"], "*", ["a.md", "x.txt"], ""),
+        (["b.txt", "x.txt/"], "*.txt", ["b.txt", "x.txt"], ""),
+        ([".b.txt", "a.md"], "*", ["a.md"], _LEFT_OUT),
+        ([".env", "b.txt"], "*.txt", ["b.txt"], _LEFT_OUT),
+        ([".git/", "b.txt"], "*.txt", ["b.txt"], ""),
     ],
 )
 def test_the_command_for_a_directory_names_files_that_are_in_it(
-    tmp_path, monkeypatch, capsys, names, pattern, matched
+    tmp_path, monkeypatch, capsys, names, pattern, matched, left_out
 ):
     monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
     d = _holding(tmp_path, *names)
@@ -1531,15 +1540,40 @@ def test_the_command_for_a_directory_names_files_that_are_in_it(
     assert (captured.out, captured.err) == (
         "",
         f"aicomply: '{d}' is a directory, and directories are not scanned."
-        f" Name the files in it:\n  aicomply scan {d}/{pattern}\n",
+        f" Name the files in it{left_out}:\n  aicomply scan {d}/{pattern}\n",
     )
     # The printed command, expanded by a shell, scans the files.
     words = captured.err.splitlines()[1].strip().replace("aicomply scan ", "", 1)
     files = _sh(f"printf '%s\\n' {words}").splitlines()
     assert sorted(files) == sorted(str(d / name) for name in matched)
-    assert run(["scan", *files]) == (2 if "x.txt/" in names else 0)
-    scanned = next(f for f in files if not f.endswith("x.txt"))
-    assert f"  CLEAN      {scanned}   " in capsys.readouterr().out
+    directories = [name for name in matched if f"{name}/" in names]
+    assert run(["scan", *files]) == (2 if directories else 0)
+    out = capsys.readouterr().out
+    for name in matched:
+        verdict = "UNREADABLE" if name in directories else "CLEAN     "
+        assert f"  {verdict} {d / name}   " in out
+
+
+def test_the_command_for_a_directory_reports_a_file_beside_a_txt_file(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    d = _holding(tmp_path, "b.txt", ".env")
+    (d / "a.md").write_text("SSN 078-05-1120\n")
+    assert run(["scan", str(d)]) == 2
+    words = capsys.readouterr().err.splitlines()[1].strip().replace("aicomply scan ", "", 1)
+    assert run(["scan", *_sh(f"printf '%s\\n' {words}").splitlines()]) == 1
+    assert f"  VIOLATION  {d / 'a.md'}   1 finding\n" in capsys.readouterr().out
+    # The reason beside another input, in the report and in --json, names the
+    # file the command leaves out too.
+    reason = (
+        "a directory, and directories are not scanned;"
+        f" name the files in it{_LEFT_OUT}: aicomply scan {d}/*"
+    )
+    assert run(["scan", str(d / "b.txt"), str(d)]) == 2
+    assert f"  UNREADABLE {d}   {reason}\n" in capsys.readouterr().out
+    assert run(["scan", str(d / "b.txt"), str(d), "--json"]) == 2
+    assert json.loads(capsys.readouterr().out)[1]["error"] == reason
 
 
 @pytest.mark.parametrize("names", [[], ["sub/"], [".env"]])
@@ -1574,6 +1608,19 @@ def test_the_command_for_a_directory_counts_a_link_to_a_file_as_a_file(tmp_path,
     (d / "file.md").symlink_to(_holding(tmp_path, "a.md") / "a.md")
     assert run(["scan", str(d)]) == 2
     assert f"  aicomply scan {d}/*\n" in capsys.readouterr().err
+
+    texts = _holding(tmp_path, "b.txt")
+    (texts / "broken.md").symlink_to("missing")
+    (texts / ".broken").symlink_to("missing")
+    named = "Name the files in it"
+    assert run(["scan", str(texts)]) == 2
+    assert f"{named}:\n  aicomply scan {texts}/*.txt\n" in capsys.readouterr().err
+    (texts / ".linked").symlink_to("b.txt")
+    assert run(["scan", str(texts)]) == 2
+    assert f"{named}{_LEFT_OUT}:\n  aicomply scan {texts}/*.txt\n" in capsys.readouterr().err
+    (texts / "linked").symlink_to(d)
+    assert run(["scan", str(texts)]) == 2
+    assert f"{named}{_LEFT_OUT}:\n  aicomply scan {texts}/*\n" in capsys.readouterr().err
 
 
 @pytest.mark.skipif(

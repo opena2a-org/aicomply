@@ -434,19 +434,20 @@ function unreadableFile(file: string, err: unknown): Source {
   // EISDIR is what reading a directory fails with, ENOENT a missing path;
   // the stat covers a directory whose read fails with another code.
   if (code === 'EISDIR' || isDirectory(file)) {
-    const pattern = filePattern(file);
-    if (pattern === undefined) {
+    const files = directoryFiles(file);
+    if (files === undefined) {
       return unreadableSource(
         file,
         'a directory, and directories are not scanned; name each file to scan',
         `'${shown}' is a directory, and directories are not scanned. Name each file to scan.`,
       );
     }
-    const glob = filesGlob(file, pattern);
+    const glob = filesGlob(file, files.pattern);
+    const rest = files.dotFile ? DOT_FILES_LEFT_OUT : '';
     return unreadableSource(
       file,
-      `a directory, and directories are not scanned; name the files in it: aicomply scan ${glob}`,
-      `'${shown}' is a directory, and directories are not scanned. Name the files in it:\n` +
+      `a directory, and directories are not scanned; name the files in it${rest}: aicomply scan ${glob}`,
+      `'${shown}' is a directory, and directories are not scanned. Name the files in it${rest}:\n` +
         `  aicomply scan ${terminalText(glob)}`,
     );
   }
@@ -485,25 +486,42 @@ function isDirectory(path: string): boolean {
 type FilePattern = '*.txt' | '*';
 
 /**
- * The pattern that matches a file in `dir`: `*.txt`, as in the help's example,
- * when a file there has such a name, `*` when only other files are there.
- * undefined when neither matches a file, as in a directory that is empty or
- * holds only directories or names that start with a dot, which a shell leaves
- * out of both, and when the directory cannot be listed.
+ * Follows `name the files in it` when a file in the directory has a name that
+ * starts with a dot: a shell leaves such a name out of both patterns, so the
+ * command does not scan the file. The Python CLI gives the same words.
  */
-function filePattern(dir: string): FilePattern | undefined {
-  let pattern: FilePattern | undefined;
+const DOT_FILES_LEFT_OUT = ', and each file whose name starts with a dot, which the command leaves out';
+
+/**
+ * The pattern for the files in `dir`, and whether one of them has a name that
+ * starts with a dot, which a shell leaves out of the pattern. The pattern is
+ * `*.txt`, as in the help's example, when it matches every other file and
+ * directory there, and `*` when it would leave one out: a scan of the files it
+ * matches would say nothing of the rest. A directory that `*` matches is listed
+ * as unreadable. undefined when neither matches a file, as in a directory that
+ * is empty or holds only directories or names that start with a dot, and when
+ * the directory cannot be listed.
+ */
+function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean } | undefined {
+  let pattern: FilePattern = '*.txt';
+  let matched = false;
+  let dotFile = false;
   try {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith('.')) continue;
-      if (!entry.isFile() && !(entry.isSymbolicLink() && isFile(`${dir}/${entry.name}`))) continue;
-      if (entry.name.endsWith('.txt')) return '*.txt';
-      pattern = '*';
+      const path = `${dir}/${entry.name}`;
+      const link = entry.isSymbolicLink();
+      const file = entry.isFile() || (link && isFile(path));
+      if (entry.name.startsWith('.')) {
+        dotFile ||= file;
+      } else if (file || entry.isDirectory() || (link && isDirectory(path))) {
+        matched ||= file;
+        if (!entry.name.endsWith('.txt')) pattern = '*';
+      }
     }
   } catch {
     return undefined;
   }
-  return pattern;
+  return matched ? { pattern, dotFile } : undefined;
 }
 
 function isFile(path: string): boolean {
