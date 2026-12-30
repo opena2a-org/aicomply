@@ -56,13 +56,15 @@
  * in fixtures/empty-input-results.json.
  * The 2.3.14 notes give the commands with a directory that holds a named pipe
  * among the inputs, for which 2.3.13 names a pattern that matches the pipe, as
- * recorded in fixtures/directory-pipe-results.json, and the commands with a
+ * recorded in fixtures/directory-pipe-results.json, the commands with a
  * directory whose name is shown escaped, for which 2.3.13 prints a command that
  * does not find it, as recorded in
- * fixtures/directory-escaped-name-results.json, and the commands with a
+ * fixtures/directory-escaped-name-results.json, the commands with a
  * directory whose name has a character that is not seen as what it is, for which
  * 2.3.13 prints a command with the name in it, as recorded in
- * fixtures/unseen-directory-results.json. 2.3.14 is not released: its
+ * fixtures/unseen-directory-results.json, and the commands with a name
+ * that holds a backslash, which 2.3.13 shows as it shows another name, as
+ * recorded in fixtures/backslash-name-results.json. 2.3.14 is not released: its
  * notes are held to this tree as well, so a change that gives a recorded call,
  * input or command another result fails here until the notes of the next version
  * give it.
@@ -221,6 +223,14 @@ const unseenDirectory = JSON.parse(
 ) as {
   commits: Record<'2.3.13' | '2.3.14', string>;
   directory: { files: string[]; directories: string[] };
+  commands: Array<Record<'command' | '2.3.13' | '2.3.14', string>>;
+};
+
+const backslashName = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'backslash-name-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.13' | '2.3.14', string>;
+  files: Record<string, string>;
   commands: Array<Record<'command' | '2.3.13' | '2.3.14', string>>;
 };
 
@@ -1373,6 +1383,53 @@ describe('the 2.3.14 release notes, for a directory whose name has a character t
   });
 });
 
+describe('the 2.3.14 release notes, for a name that holds a backslash', () => {
+  const { commands, commits, files } = backslashName;
+  const heading = 'A backslash in a name is shown twice where it would read as an escaped form';
+
+  it('say before the first section what changes, from which commit and in which files', () => {
+    const intro = flat(notes('2.3.14').slice(0, notes('2.3.14').indexOf('\n## ')));
+    expect(intro).toContain(
+      'A backslash in a name is shown twice where one would read as the start of an escaped form, so no two names are shown alike, where 2.3.13 shows the file named with the text `\\udce9.txt` and the file named with the byte E9 and `.txt` both as `\\udce9.txt`.',
+    );
+    expect(intro).toContain('No exit code changes with it.');
+    expect(commits).toEqual({ '2.3.13': directoryPipe.commits['2.3.13'], '2.3.14': 'a5bd319' });
+    expect(intro).toContain(`\`${commits['2.3.14']}\``);
+    for (const name of Object.keys(files)) expect(intro).toContain(`\`${name}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.14', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the name of the release walk with two backslashes, and the names that stay as they are', () => {
+    const same = commands.filter((c) => c['2.3.13'] === c['2.3.14']);
+    expect(same.map((c) => c.command)).toEqual(["aicomply scan 'C:\\Users\\me.txt'", "aicomply scan --json '\\udce9.txt'"]);
+    expect(commands.find((c) => c.command === "aicomply scan '\\udce9.txt'")).toMatchObject({
+      '2.3.13': 'VIOLATION \\udce9.txt 1 finding, exit 1',
+      '2.3.14': 'VIOLATION \\\\udce9.txt 1 finding, exit 1',
+    });
+    for (const c of commands.filter((changed) => !same.includes(changed))) {
+      // Only a backslash is added, before one that reads as an escape, and never in the command for a directory.
+      const [shown, command = ''] = c['2.3.14'].split(' aicomply scan ');
+      const [shownBefore, commandBefore = ''] = c['2.3.13'].split(' aicomply scan ');
+      expect(shown.replace(/\\\\(?=[btnfr]|u[0-9a-f]{4})/g, '\\')).toBe(shownBefore);
+      expect(command).toBe(commandBefore);
+    }
+    expect(flat(read('docs', 'commands.md'))).toContain(
+      'a file named with the text `\\udce9.txt` is `\\\\udce9.txt`, and `\\udce9.txt` is the file named with the byte E9',
+    );
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.13 notes without the change that 2.3.13 does not have', () => {
+    expect(notes('2.3.13')).not.toContain('\\\\udce9');
+    expect(flat(notes('2.3.13'))).not.toContain('shown twice');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -1464,6 +1521,41 @@ describe('this tree, which the newest release notes describe', () => {
     expect(await directoryHints(directoryEscapedName.directory, directoryEscapedName.commands)).toEqual(
       directoryEscapedName.commands.map((c) => [c.command, c['2.3.14']]),
     );
+  });
+
+  // On Windows a backslash parts the names of a path.
+  (process.platform === 'win32' ? it.skip : it)('gives each command of the 2.3.14 notes with a backslash in a name the result they give 2.3.14', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aicomply-notes-'));
+    for (const [name, content] of Object.entries(backslashName.files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), content);
+    }
+    const cwd = process.cwd();
+    const given: Array<[string, string]> = [];
+    // --quiet waits for stdout to be flushed before it writes to stderr.
+    const printed: string[] = [];
+    const flushing = ((chunk: unknown, ...rest: unknown[]) => {
+      printed.push(String(chunk));
+      const done = rest.find((r): r is () => void => typeof r === 'function');
+      if (done) process.nextTick(done);
+      return true;
+    }) as typeof process.stdout.write;
+    jest.spyOn(process.stdout, 'write').mockImplementation(flushing);
+    jest.spyOn(process.stderr, 'write').mockImplementation(flushing);
+    try {
+      process.chdir(dir);
+      for (const { command } of backslashName.commands) {
+        printed.length = 0;
+        // A name is in single quotes, and none holds a space.
+        const code = await run(command.split(' ').slice(1).map((word) => word.replace(/^'(.*)'$/, '$1')));
+        const lines = printed.join('').split('\n').filter((line) => line.includes('\\'));
+        given.push([command, `${lines.map((line) => line.trim().replace(/ +/g, ' ').replace(/,$/, '')).join(' ')}, exit ${code}`]);
+      }
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(given).toEqual(backslashName.commands.map((c) => [c.command, c['2.3.14']]));
   });
 
   it('gives each command of the 2.3.13 notes with a directory the result they give 2.3.13: 2.3.14 changes none of them', async () => {

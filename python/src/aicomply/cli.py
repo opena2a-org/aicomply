@@ -62,16 +62,44 @@ def _escape(match: re.Match[str]) -> str:
     return _ESCAPES.get(character) or f"\\u{ord(character):04x}"
 
 
-def _terminal_text(value: str) -> str:
-    """A string from the command line, such as a file name, as the CLI writes it
-    to the terminal: whole, without quotes, on one line.
+# Each run of backslashes that the text after it would turn into an escape: one
+# of the characters above, or text that reads as one of the escapes (b, t, n, f,
+# r, or u and four hex digits).
+_BACKSLASHES_READ_AS_ESCAPE = re.compile(
+    r"\\+(?=[btnfr\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]"
+    r"|u[0-9A-Fa-f]{4})"
+)
+
+
+def _terminal_line(value: str) -> str:
+    """Text the CLI writes to the terminal that is not one name: a message, or
+    a command to run, which holds a name as the shell takes it.
 
     Control characters, line separators, direction controls and stray
     surrogates (Python gives one for each byte of a name that is not valid
     UTF-8) are written in JSON's escape notation; every other character is left
-    as it is. The TS CLI's ``terminalText()`` returns the same text.
+    as it is, a backslash too. The TS CLI's ``terminalLine()`` returns the same
+    text.
     """
     return _TERMINAL_SPECIAL.sub(_escape, value)
+
+
+def _terminal_text(value: str) -> str:
+    r"""A string from the command line, such as a file name, as the CLI writes it
+    to the terminal: whole, without quotes, on one line.
+
+    Control characters, line separators, direction controls and stray
+    surrogates are written in JSON's escape notation. A backslash of the string
+    is written twice where one would read as the start of such an escape: before
+    ``b``, ``t``, ``n``, ``f``, ``r``, before ``u`` and four hex digits, and
+    before a character that is escaped, with each backslash that comes right
+    before it. So no two strings are written alike: the name that is the text
+    ``\udce9.txt`` is written ``\\udce9.txt``, and ``\udce9.txt`` is the name
+    with the byte E9. Every other character is left as it is, a backslash before
+    any other text too (``C:\Users\me``). The TS CLI's ``terminalText()``
+    returns the same text.
+    """
+    return _terminal_line(_BACKSLASHES_READ_AS_ESCAPE.sub(lambda run: run.group() * 2, value))
 
 
 @dataclass
@@ -514,17 +542,18 @@ def _files_glob(directory: str, pattern: str) -> str:
 
     Written as one POSIX shell word: trailing slashes dropped, ``./`` put before
     a name that starts with -, and the name quoted by ``shlex.quote``. A name
-    with a character that ``_terminal_text()`` escapes, such as a line break, is
+    with a character that ``_terminal_line()`` escapes, such as a line break, is
     written by printf, as in ``"$(printf 'a\\nb/')"*``: in single quotes the
     shell would read the escape as a backslash and a letter. The slash is
-    inside, as ``$(...)`` drops a line break at its end. ``_terminal_text()``
-    leaves the word as it is.
+    inside, as ``$(...)`` drops a line break at its end. A name with a backslash
+    and no such character stays in single quotes, each backslash once.
+    ``_terminal_line()`` leaves the word as it is.
     """
     trimmed = directory.rstrip("/")
     if not trimmed:
         return f"/{pattern}"
     name = f"./{trimmed}" if trimmed.startswith("-") else trimmed
-    if _terminal_text(name) != name:
+    if _terminal_line(name) != name:
         return f"\"$(printf '{_printf_format(name)}/')\"{pattern}"
     return f"{shlex.quote(name)}/{pattern}"
 
@@ -948,7 +977,7 @@ def _render_human(sources: list[_Source], results: list[ComplyResult]) -> None:
             # the total; the verdict line counts it.
             out.write(
                 f"  {_UNREADABLE_VERDICT:<10} {label}"
-                f"   {_terminal_text(src.unreadable.reason)}\n\n"
+                f"   {_terminal_line(src.unreadable.reason)}\n\n"
             )
             continue
         if src.byte_count == 0:
@@ -1288,7 +1317,7 @@ def main() -> None:
         code = run(sys.argv[1:])
     except Exception as err:  # noqa: BLE001 - top-level guard, mirror TS bin wrapper
         # The message is the runtime's, and can quote a path.
-        sys.stderr.write(f"aicomply: {_terminal_text(str(err))}\n")
+        sys.stderr.write(f"aicomply: {_terminal_line(str(err))}\n")
         sys.exit(2)
     sys.exit(code)
 

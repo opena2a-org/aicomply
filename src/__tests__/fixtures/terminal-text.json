@@ -46,7 +46,67 @@
     },
     {
       "value": "it's \"C:\\new\\table\"",
-      "shown": "it's \"C:\\new\\table\""
+      "shown": "it's \"C:\\\\new\\\\table\""
+    },
+    {
+      "value": "\\udce9.txt",
+      "shown": "\\\\udce9.txt"
+    },
+    {
+      "value": "\udce9.txt",
+      "shown": "\\udce9.txt"
+    },
+    {
+      "value": "a\\nb",
+      "shown": "a\\\\nb"
+    },
+    {
+      "value": "a\nb",
+      "shown": "a\\nb"
+    },
+    {
+      "value": "\\b\\t\\f\\r",
+      "shown": "\\\\b\\\\t\\\\f\\\\r"
+    },
+    {
+      "value": "\\\n",
+      "shown": "\\\\\\n"
+    },
+    {
+      "value": "\\\\n",
+      "shown": "\\\\\\\\n"
+    },
+    {
+      "value": "\\\\\n",
+      "shown": "\\\\\\\\\\n"
+    },
+    {
+      "value": "\\\udcff",
+      "shown": "\\\\\\udcff"
+    },
+    {
+      "value": "\\\u202e",
+      "shown": "\\\\\\u202e"
+    },
+    {
+      "value": "\\uDCE9\\u00e9\\u001B",
+      "shown": "\\\\uDCE9\\\\u00e9\\\\u001B"
+    },
+    {
+      "value": "\\u12\\u12g4\\U0041\\x1b\\0\\e\\N",
+      "shown": "\\u12\\u12g4\\U0041\\x1b\\0\\e\\N"
+    },
+    {
+      "value": "C:\\Users\\me\\docs\\a.txt",
+      "shown": "C:\\Users\\me\\docs\\a.txt"
+    },
+    {
+      "value": "\\\\server\\share\\",
+      "shown": "\\\\server\\share\\"
+    },
+    {
+      "value": "\\\ud83d\ude00\\\u00e9\\ \\\\",
+      "shown": "\\\ud83d\ude00\\\u00e9\\ \\\\"
     }
   ],
   "runs": [
@@ -467,6 +527,102 @@
       "code": 2,
       "line": "  UNREADABLE pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt   a directory, and directories are not scanned; name the files in it: aicomply scan pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp.txt/*.txt",
       "stderr": ""
+    },
+    {
+      "title": "a flagged file whose name reads as an escaped byte",
+      "name": "\\udce9.txt",
+      "state": "flagged",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 1,
+      "line": "  VIOLATION  \\\\udce9.txt   1 finding",
+      "stderr": ""
+    },
+    {
+      "title": "a clean file whose name reads as an escaped byte",
+      "name": "\\udce9.txt",
+      "state": "clean",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 0,
+      "line": "  CLEAN      \\\\udce9.txt   no finding in the 9 pattern classes (aicomply --help lists them)",
+      "stderr": ""
+    },
+    {
+      "title": "a missing file whose name reads as an escaped line break",
+      "name": "a\\nb.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: cannot read 'a\\\\nb.txt' (check the path). Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a 0-byte file whose name reads as an escaped line break",
+      "name": "a\\nb.txt",
+      "state": "empty",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: no input: a\\\\nb.txt is 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "a directory whose name reads as an escaped line break, in the report",
+      "name": "a\\nb.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "ok.txt",
+        "{name}"
+      ],
+      "code": 2,
+      "line": "  UNREADABLE a\\\\nb.txt   a directory, and directories are not scanned; name the files in it: aicomply scan 'a\\nb.txt'/*.txt",
+      "stderr": ""
+    },
+    {
+      "title": "a directory whose name reads as an escaped line break, alone",
+      "name": "a\\nb.txt",
+      "state": "directory",
+      "args": [
+        "scan",
+        "{name}"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: 'a\\\\nb.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan 'a\\nb.txt'/*.txt\n"
+    },
+    {
+      "title": "an unknown option that reads as an escaped line break",
+      "name": "a\\nb.txt",
+      "state": "missing",
+      "args": [
+        "scan",
+        "--bo\\ngus"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: unknown option '--bo\\\\ngus'. Try 'aicomply --help'.\n"
+    },
+    {
+      "title": "an unknown command that reads as an escaped byte",
+      "name": "a\\nb.txt",
+      "state": "missing",
+      "args": [
+        "\\udce9.txt"
+      ],
+      "code": 2,
+      "line": null,
+      "stderr": "aicomply: unknown command '\\\\udce9.txt'. Try 'aicomply --help'.\n"
     }
   ]
 }

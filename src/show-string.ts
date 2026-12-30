@@ -31,15 +31,42 @@ function escapeUnit(character: string): string {
 }
 
 /**
+ * Each run of backslashes that the text after it would turn into an escape:
+ * one of the characters terminalText() escapes, or text that reads as one of
+ * its escapes (`b`, `t`, `n`, `f`, `r`, or `u` and four hex digits).
+ */
+const BACKSLASHES_READ_AS_ESCAPE = new RegExp(
+  String.raw`\\+(?=[btnfr${NOT_PRINTED}\ud800-\udfff]|u[0-9A-Fa-f]{4})`,
+  'gu',
+);
+
+/**
+ * Text the CLI writes to the terminal that is not one name: a message, or a
+ * command to run, which holds a name as the shell takes it. Control
+ * characters, line separators, direction controls and a surrogate that is not
+ * half of a pair are written in JSON's escape notation (`\n`, `\u001b`); every
+ * other character is left as it is, a backslash too. The Python CLI's
+ * _terminal_line() returns the same text.
+ */
+export function terminalLine(value: string): string {
+  return value.replace(TERMINAL_SPECIAL, escapeUnit);
+}
+
+/**
  * A string from the command line, such as a file name, as the CLI writes it to
  * the terminal: whole, without quotes, on one line. Control characters, line
  * separators, direction controls and a surrogate that is not half of a pair
- * are written in JSON's escape notation (`\n`, `\u001b`); every other
- * character is left as it is. The Python CLI's _terminal_text() returns the
- * same text.
+ * are written in JSON's escape notation (`\n`, `\u001b`). A backslash of the
+ * string is written twice where one would read as the start of such an escape:
+ * before `b`, `t`, `n`, `f`, `r`, before `u` and four hex digits, and before a
+ * character that is escaped, with each backslash that comes right before it.
+ * So no two strings are written alike: the name that is the text `\udce9.txt`
+ * is written `\\udce9.txt`, and `\udce9.txt` is the name with the byte E9.
+ * Every other character is left as it is, a backslash before any other text
+ * too (`C:\Users\me`). The Python CLI's _terminal_text() returns the same text.
  */
 export function terminalText(value: string): string {
-  return value.replace(TERMINAL_SPECIAL, escapeUnit);
+  return terminalLine(value.replace(BACKSLASHES_READ_AS_ESCAPE, (run) => run + run));
 }
 
 /**

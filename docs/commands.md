@@ -127,6 +127,15 @@ says so and gives a command that does not need the name:
 were lost before aicomply got the name. If the file exists, pipe it: cat <file> | aicomply
 scan -`.
 
+A backslash that is in a name is shown twice, `\\`, where one would read as the start of an
+escaped form: before `b`, `t`, `n`, `f` or `r`, before `u` and four hex digits, and before
+a character that is shown in escaped form. So no two names are shown alike: a file named
+with the text `\udce9.txt` is `\\udce9.txt`, and `\udce9.txt` is the file named with the
+byte E9; a file named with the text `a\nb` is `a\\nb`, and `a\nb` is the one with a line
+break in its name. A backslash before any other text is shown once, as in `C:\Users\me`.
+The command printed for a directory holds each backslash of the name once, as a shell
+takes it, and `--json` carries the name exactly, in the notation of JSON.
+
 The findings of the inputs that were read decide the exit code: `1` when one is
 flagged. When none is, the run exits `2`, as the scan reached no verdict on the file it
 could not read; the verdict is `INCOMPLETE`, and the report's verdict line says how many
