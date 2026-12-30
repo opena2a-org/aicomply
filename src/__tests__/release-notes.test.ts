@@ -56,7 +56,10 @@
  * in fixtures/empty-input-results.json.
  * The 2.3.14 notes give the commands with a directory that holds a named pipe
  * among the inputs, for which 2.3.13 names a pattern that matches the pipe, as
- * recorded in fixtures/directory-pipe-results.json. 2.3.14 is not released: its
+ * recorded in fixtures/directory-pipe-results.json, and the commands with a
+ * directory whose name is shown escaped, for which 2.3.13 prints a command that
+ * does not find it, as recorded in
+ * fixtures/directory-escaped-name-results.json. 2.3.14 is not released: its
  * notes are held to this tree as well, so a change that gives a recorded call,
  * input or command another result fails here until the notes of the next version
  * give it.
@@ -199,6 +202,14 @@ const directoryPipe = JSON.parse(
 ) as {
   commits: Record<'2.3.13' | '2.3.14', string>;
   directory: { files: string[]; pipes: string[] };
+  commands: Array<Record<'command' | '2.3.13' | '2.3.14', string>>;
+};
+
+const directoryEscapedName = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'directory-escaped-name-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.13' | '2.3.14', string>;
+  directory: { files: string[]; directories: string[] };
   commands: Array<Record<'command' | '2.3.13' | '2.3.14', string>>;
 };
 
@@ -1233,6 +1244,42 @@ describe('the 2.3.14 release notes', () => {
   });
 });
 
+describe('the 2.3.14 release notes, for a directory whose name is shown escaped', () => {
+  const { commands, commits } = directoryEscapedName;
+  const heading = 'The command for a directory whose name is shown escaped finds the directory';
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.14').slice(0, notes('2.3.14').indexOf('\n## ')));
+    expect(intro).toContain(
+      'For a directory whose name holds a line break, a tab or another character that is shown escaped, `aicomply scan` prints a command that finds the directory, where the command 2.3.13 prints fails with `check the path`.',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.13.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.14', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the directory of the release walk with a command that printf writes, as docs/commands.md does, and names that stay as they are', () => {
+    const command = `aicomply scan "$(printf 'nl\\nx/')"*`;
+    expect(commands[0]['2.3.13']).toBe("Name the files in it: aicomply scan 'nl\\nx'/*, exit 2");
+    expect(commands[0]['2.3.14']).toBe(`Name the files in it: ${command}, exit 2`);
+    expect(read('docs', 'commands.md')).toContain(`\`${command}\``);
+    const same = commands.filter((c) => c['2.3.13'] === c['2.3.14']);
+    expect(same.map((c) => c.command)).toEqual(["aicomply scan 'two words'", 'aicomply scan docs']);
+  });
+
+  it('leave the 2.3.13 notes without the change that 2.3.13 does not have', () => {
+    expect(commits['2.3.13']).toBe('22ea20b');
+    expect(notes('2.3.13')).not.toContain('/\')"*');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -1261,6 +1308,14 @@ describe('this tree, which the newest release notes describe', () => {
       errSpy.mockRestore();
     }
   };
+
+  /** The arguments of `command`, read by a shell when one of them is quoted. */
+  const argumentsOf = (command: string): string[] =>
+    /["']/.test(command)
+      ? execFileSync('/bin/sh', ['-c', `printf '%s\\0' ${command.replace(/^aicomply /, '')}`], { encoding: 'utf8' })
+          .split('\0')
+          .slice(0, -1)
+      : command.split(' ').slice(1);
 
   /** What each command says to scan in place of a directory, where `files`, `directories` and named `pipes` are and nothing else. */
   const directoryHints = async (
@@ -1291,9 +1346,9 @@ describe('this tree, which the newest release notes describe', () => {
       process.chdir(dir);
       for (const { command } of commands) {
         printed.length = 0;
-        const code = await run(command.split(' ').slice(1));
+        const code = await run(argumentsOf(command));
         const text = printed.join('');
-        const hint = /directories are not scanned[.;] (name [^"]*?)\.?"?,?\n(?: {2}(aicomply scan .+)\n)?/i.exec(text);
+        const hint = /directories are not scanned[.;] (name .*?)\.?"?,?\n(?: {2}(aicomply scan .+)\n)?/i.exec(text);
         given.push([command, `${hint ? hint.slice(1).filter(Boolean).join(' ') : JSON.stringify(text)}, exit ${code}`]);
       }
     } finally {
@@ -1307,6 +1362,14 @@ describe('this tree, which the newest release notes describe', () => {
   (process.platform === 'win32' ? it.skip : it)('gives each command of the 2.3.14 notes the result they give 2.3.14', async () => {
     expect(await directoryHints(directoryPipe.directory, directoryPipe.commands)).toEqual(
       directoryPipe.commands.map((c) => [c.command, c['2.3.14']]),
+    );
+  });
+
+  // On Windows no directory can be created with a line break in its name.
+  (process.platform === 'win32' ? it.skip : it)('gives each command of the 2.3.14 notes with a directory whose name is shown escaped the result they give 2.3.14', async () => {
+    // The directory the results were recorded in: the files the notes name.
+    expect(await directoryHints(directoryEscapedName.directory, directoryEscapedName.commands)).toEqual(
+      directoryEscapedName.commands.map((c) => [c.command, c['2.3.14']]),
     );
   });
 

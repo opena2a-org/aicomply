@@ -67,8 +67,13 @@ the command: `name the files in it, and each file whose name starts with a dot, 
 command leaves out: aicomply scan docs/*`. A directory with such a name, as `.git`, is not
 mentioned. When neither matches a file, as in a directory that is empty, that holds only
 directories or names that start with a dot, or that cannot be listed, it ends `name each
-file to scan`. So does the reason for a directory whose own name is not valid UTF-8, as a
-command could not print that name.
+file to scan`. So does the reason for a directory whose own name is not valid UTF-8.
+
+The command names the directory in a form a POSIX shell reads back: `'two words'/*` for a
+name with a space. A name with a line break, a tab or another control character is written
+by `printf`, so the command stays on one line and finds the directory when it is pasted:
+for a directory named `nl`, a line break and `x` it is
+`aicomply scan "$(printf 'nl\nx/')"*`. `--json` gives the same command in `"error"`.
 
 `aicomply scan` reads a pipe that is named to its end, as in
 `aicomply scan <(git diff)`, and a pipe that nothing writes to has none. So when the
