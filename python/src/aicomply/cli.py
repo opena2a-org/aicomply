@@ -480,7 +480,9 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     # Linux and macOS; isdir covers a directory whose open raises another
     # error, as on Windows, where it is a PermissionError.
     if isinstance(err, IsADirectoryError) or os.path.isdir(f):
-        files = _directory_files(f)
+        # A name that is not valid UTF-8 holds a surrogate and cannot be printed
+        # as it is, so a command that holds it would not name the directory.
+        files = None if _SURROGATE.search(f) else _directory_files(f)
         if files is None:
             unreadable = _Unreadable(
                 reason="a directory, and directories are not scanned; name each file to scan",

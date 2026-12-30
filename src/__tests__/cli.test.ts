@@ -14,7 +14,7 @@ import { devNull, tmpdir } from 'os';
 import { join } from 'path';
 import { PassThrough, Readable } from 'stream';
 import { serialize } from 'v8';
-import { UTF8_CHUNK_BYTES, decodeInput, filesGlob, locate, run } from '../cli';
+import { UTF8_CHUNK_BYTES, decodeInput, decodeName, filesGlob, locate, pathOf, run } from '../cli';
 import { classifyWithRegex } from '../classifier/regex';
 import { PACK_PATH, PACK_SHA256, PACK_VERSION, PATTERN_TYPES } from '../classifier/regex/pack';
 import { PATTERNS, type PatternDefinition } from '../classifier/regex/patterns';
@@ -42,6 +42,8 @@ function capture(): { out: string[]; err: string[]; restore: () => void } {
 }
 
 const realFstatSync = fs.fstatSync;
+const realReadFileSync = fs.readFileSync;
+const realStatSync = fs.statSync;
 
 /** fstat of descriptor 0 returns the stats of `path` until the mocks are restored. */
 function stdinIs(path: string): void {
@@ -2742,6 +2744,171 @@ require.extensions['.ts'] = (module, filename) => {
 `;
   // Warnings from the Node.js runtime would land on the stderr these tests read.
   const ENV = { ...process.env, NODE_NO_WARNINGS: '1' };
+
+  // Node puts U+FFFD in place of the bytes of an argument that are not valid
+  // UTF-8, so an existing file with such a name was not found and the message
+  // said "check the path". The bytes are in /proc/self/cmdline on Linux. macOS
+  // refuses to create such a name, so the file system is simulated here: a path
+  // given as bytes leads to a stand-in file. The last test runs the CLI on a
+  // real one, on Linux.
+  describe('a name that is not valid UTF-8', () => {
+    const E9 = Buffer.from('\xe9.txt', 'latin1');
+    const E8 = Buffer.from('\xe8.txt', 'latin1');
+    /** What Node gives for both names. */
+    const SHOWN = '\ufffd.txt';
+    const PIPE = 'cat <file> | aicomply scan -';
+    const CHANGED =
+      'no file has this name; \ufffd can stand for bytes that are not valid UTF-8, which were lost before aicomply got the name. If the file exists, pipe it:';
+    let work: string;
+    beforeEach(() => { work = mkdtempSync(join(dir, 'not-utf8-')); });
+
+    /**
+     * Runs the CLI in `work` with the arguments `given`, as Node decodes them.
+     * `files` are the files with a name in bytes, a directory where the content
+     * is undefined. `cmdline` is what /proc/self/cmdline holds, by default the
+     * arguments as they were given; null is a system without it.
+     */
+    async function scanBytes(
+      given: Array<string | Buffer>,
+      files: Array<[Buffer, string | undefined]>,
+      cmdline?: Buffer | null,
+    ) {
+      const args = given.map((arg) => Buffer.from(arg as string));
+      const line = cmdline === undefined
+        ? Buffer.concat(['/usr/bin/node', '/usr/bin/aicomply', ...args].flatMap((arg) => [Buffer.from(arg as string), Buffer.from([0])]))
+        : cmdline;
+      const standIns = new Map<string, string>();
+      files.forEach(([name, content], i) => {
+        const path = join(dir, `${work.slice(-6)}-stand-in-${i}`);
+        if (content === undefined) {
+          mkdirSync(path);
+          writeFileSync(join(path, 'in.txt'), 'hello\n');
+        } else writeFileSync(path, content);
+        standIns.set(name.toString('hex'), path);
+      });
+      const at = <T>(path: T): T | string =>
+        Buffer.isBuffer(path) ? standIns.get(path.toString('hex')) ?? join(work, 'no-such-name') : path;
+      jest.spyOn(fs, 'readFileSync').mockImplementation(((path: fs.PathOrFileDescriptor, options?: any) => {
+        if (path !== '/proc/self/cmdline') return realReadFileSync(at(path), options);
+        if (line === null) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+        return line;
+      }) as typeof fs.readFileSync);
+      jest.spyOn(fs, 'statSync').mockImplementation(((path: fs.PathLike, options?: any) => realStatSync(at(path), options)) as typeof fs.statSync);
+      const cwd = process.cwd();
+      const cap = capture();
+      process.chdir(work);
+      try {
+        return { code: await run(args.map((arg) => arg.toString('utf8'))), out: cap.out.join(''), err: cap.err.join('') };
+      } finally {
+        process.chdir(cwd);
+        cap.restore();
+      }
+    }
+
+    it('scans the file of the release walk', async () => {
+      const { code, out, err } = await scanBytes(['scan', E9], [[E9, 'hi\n']]);
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect(out).toContain('  CLEAN      \\udce9.txt   no finding in the ');
+    });
+
+    it('reports a finding in it, with the name Python gives it in --json', async () => {
+      const { code, out, err } = await scanBytes(['scan', '--json', E9], [[E9, 'SSN 078-05-1120\n']]);
+      expect({ code, err }).toEqual({ code: 1, err: '' });
+      expect(out).toContain('"source": "\\udce9.txt"');
+      expect(JSON.parse(out)).toMatchObject([{ source: '\udce9.txt', verdict: 'VIOLATION' }]);
+    });
+
+    it('scans each of two files whose names Node gives alike, and not the one named with U+FFFD', async () => {
+      writeFileSync(join(work, SHOWN), 'SSN 078-05-1120\n');
+      const files: Array<[Buffer, string]> = [[E9, 'hi\n'], [E8, 'SSN 078-05-1120\n']];
+      const { code, out } = await scanBytes(['scan', '--json', E9, E8, ''], files);
+      expect(code).toBe(1);
+      expect(JSON.parse(out)).toMatchObject([
+        { source: '\udce9.txt', verdict: 'CLEAN' },
+        { source: '\udce8.txt', verdict: 'VIOLATION' },
+        { source: '', verdict: 'UNREADABLE' },
+      ]);
+      expect((await scanBytes(['scan', '-q', SHOWN], [])).code).toBe(1);
+    });
+
+    it('says to check the path when no file has the bytes of the name', async () => {
+      expect(await scanBytes(['scan', E9], [[E8, 'hi\n']])).toEqual({
+        code: 2,
+        out: '',
+        err: "aicomply: cannot read '\\udce9.txt' (check the path). Try 'aicomply --help'.\n",
+      });
+    });
+
+    // npx passes on the name as Node gave it, so the bytes are in no command line.
+    it.each<[string, string | Buffer, Buffer | null | undefined]>([
+      ['npx passed the name on', SHOWN, undefined],
+      ['the system has no /proc/self/cmdline', E9, null],
+      ['the command line is not that of the arguments', E9, Buffer.from('some title\0')],
+      ['the command line is shorter than the arguments', E9, Buffer.concat([E9, Buffer.from([0])])],
+    ])('says how to scan the file when its name was lost: %s', async (_why, name, cmdline) => {
+      expect(await scanBytes(['scan', name], [[E9, 'hi\n']], cmdline)).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: cannot read '${SHOWN}': ${CHANGED}\n  ${PIPE}\n`,
+      });
+    });
+
+    it('gives that reason beside another input, in the report, --json and --quiet', async () => {
+      writeFileSync(join(work, 'ok.txt'), 'hi\n');
+      const reason = `cannot read: ${CHANGED} ${PIPE}`;
+      const report = await scanBytes(['scan', 'ok.txt', SHOWN], []);
+      expect(report.code).toBe(2);
+      expect(report.out.split('\n')).toContain(`  UNREADABLE ${SHOWN}   ${reason}`);
+      expect(JSON.parse((await scanBytes(['scan', 'ok.txt', SHOWN, '--json'], [])).out)[1]).toMatchObject({ source: SHOWN, error: reason });
+      expect((await scanBytes(['scan', 'ok.txt', SHOWN, '-q'], [])).err).toBe(`aicomply: cannot read '${SHOWN}': ${CHANGED}\n  ${PIPE}\n`);
+    });
+
+    it('says a directory is one, with no command that would not name it', async () => {
+      const name = Buffer.from('\xe9', 'latin1');
+      expect(await scanBytes(['scan', name], [[name, undefined]])).toEqual({
+        code: 2,
+        out: '',
+        err: "aicomply: '\\udce9' is a directory, and directories are not scanned. Name each file to scan.\n",
+      });
+    });
+
+    it('names scan as the command to add when the file is in its place', async () => {
+      expect(await scanBytes([E9], [[E9, 'hi\n']])).toEqual({
+        code: 2,
+        out: '',
+        err: "aicomply: unknown command '\\udce9.txt'; the one command is scan, as in 'aicomply scan <file>'. Try 'aicomply --help'.\n",
+      });
+    });
+
+    // Each name is what Python's bytes.decode('utf-8', 'surrogateescape') gives.
+    it.each([
+      ['e92e747874', '\udce9.txt'],
+      ['61e28241', 'a\udce2\udc82A'],
+      ['eda080', '\udced\udca0\udc80'],
+      ['c0af', '\udcc0\udcaf'],
+      ['f09f93', '\udcf0\udc9f\udc93'],
+      ['efbfbdff', '\ufffd\udcff'],
+      ['c3a9e697a5f09f938a80', 'é日📊\udc80'],
+      ['f5808080', '\udcf5\udc80\udc80\udc80'],
+      ['', ''],
+    ])('reads the bytes %s as Python does, and gives them back as the path', (hex, name) => {
+      const bytes = Buffer.from(hex, 'hex');
+      expect(decodeName(bytes)).toBe(name);
+      expect(Buffer.from(pathOf(name) as string).toString('hex')).toBe(hex);
+    });
+
+    (process.platform === 'linux' ? it : it.skip)('runs the command of the release walk', () => {
+      const hook = fixture('not-utf8-transpile-hook.js', HOOK);
+      const script = 'echo hi > "$(printf "\\351.txt")"; exec "$@" scan "$(printf "\\351.txt")" </dev/null';
+      const { status, stdout, stderr } = spawnSync('/bin/sh', ['-c', script, 'sh', process.execPath, '-r', hook, CLI], {
+        cwd: work,
+        env: ENV,
+        encoding: 'utf8',
+      });
+      expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+      expect(stdout).toContain('  CLEAN      \\udce9.txt   ');
+    });
+  });
 
   describe('output through a pipe', () => {
     // 3,000 findings take --json far past a 64 KiB pipe buffer. The report

@@ -1964,6 +1964,20 @@ def test_a_name_that_is_not_utf8_is_reported(tmp_path):
     assert json.loads(out)[1]["source"] == name
 
 
+# The command for such a directory held the escaped name, which a shell does not
+# read as the directory. macOS refuses to create the name, so the open and the
+# isdir are simulated. The TS CLI tests check the same line.
+def test_no_command_for_a_directory_whose_name_is_not_utf8(monkeypatch, capsys):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    monkeypatch.setattr(os.path, "isdir", lambda path: path == "\udce9")
+    monkeypatch.setattr(aicomply.cli, "_directory_files", lambda _directory: ("*.txt", False))
+    assert run(["scan", "\udce9"]) == 2
+    assert capsys.readouterr().err == (
+        "aicomply: '\\udce9' is a directory, and directories are not scanned."
+        " Name each file to scan.\n"
+    )
+
+
 def test_the_message_of_an_unexpected_error_is_escaped(monkeypatch, capsys):
     def fail(_argv: list[str]) -> int:
         raise RuntimeError("cannot open 'a\nb\x1b[2K'")

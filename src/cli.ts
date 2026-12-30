@@ -20,7 +20,7 @@
  * small-library pattern. argv is parsed by hand.
  */
 
-import { constants as bufferConstants } from 'buffer';
+import { constants as bufferConstants, isUtf8 } from 'buffer';
 import { StringDecoder } from 'string_decoder';
 import { createReadStream, fstatSync, readdirSync, readFileSync, statSync, writeSync, type Stats } from 'fs';
 import { comply } from './index';
@@ -74,6 +74,67 @@ function parseArgs(argv: string[]): ParsedArgs {
     }
   }
   return parsed;
+}
+
+/**
+ * A byte of a name that is not valid UTF-8, as argsAsGiven writes it: U+DC80
+ * to U+DCFF for 0x80 to 0xFF, a surrogate that is not half of a pair. Python
+ * writes such a byte the same way (surrogateescape), so both CLIs show the
+ * name alike.
+ */
+const ESCAPED_BYTE = /([\udc80-\udcff])/u;
+
+/** The text of `data`, with each byte that is not part of valid UTF-8 as an ESCAPED_BYTE. */
+export function decodeName(data: Buffer): string {
+  let name = '';
+  for (let i = 0; i < data.length; ) {
+    const lead = data[i];
+    const length = lead < 0x80 ? 1 : lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+    const character = data.subarray(i, i + length);
+    if (isUtf8(character)) {
+      name += character.toString('utf8');
+      i += length;
+    } else {
+      name += String.fromCharCode(0xdc00 + lead);
+      i += 1;
+    }
+  }
+  return name;
+}
+
+/** The path that `name` stands for: its bytes when it holds an ESCAPED_BYTE, else `name` itself. */
+export function pathOf(name: string): string | Buffer {
+  if (!ESCAPED_BYTE.test(name)) return name;
+  return Buffer.concat(
+    name
+      .split(ESCAPED_BYTE)
+      .map((part) => (ESCAPED_BYTE.test(part) ? Buffer.from([part.charCodeAt(0) - 0xdc00]) : Buffer.from(part, 'utf8'))),
+  );
+}
+
+/**
+ * The arguments with the bytes they were given. Node decodes the command line
+ * as UTF-8 and puts U+FFFD in place of what is not valid, so a file whose name
+ * holds such a byte is not found by the name in process.argv. Linux keeps the
+ * bytes in /proc/self/cmdline, each argument ended by a NUL, and `argv` is the
+ * last of them. Where there is no such file, or its last arguments are not
+ * `argv`, the arguments are returned as they are.
+ */
+function argsAsGiven(argv: string[]): string[] {
+  if (!argv.some((arg) => arg.includes('\ufffd'))) return argv;
+  let line: Buffer;
+  try {
+    line = readFileSync('/proc/self/cmdline');
+  } catch {
+    return argv;
+  }
+  const given: Buffer[] = [];
+  for (let start = 0, end = line.indexOf(0); end !== -1; start = end + 1, end = line.indexOf(0, start)) {
+    given.push(line.subarray(start, end));
+  }
+  const last = given.slice(-argv.length);
+  if (last.length !== argv.length || last.some((arg, i) => arg.toString('utf8') !== argv[i])) return argv;
+  return last.map(decodeName);
 }
 
 /**
@@ -396,7 +457,10 @@ function unreadStdin(): 'content' | 'stream' | undefined {
 }
 
 interface Source {
-  /** The name as it was given: --json prints it so, the report through terminalText(). */
+  /**
+   * The name as it was given: --json prints it so, the report through
+   * terminalText(). A byte that is not valid UTF-8 is an ESCAPED_BYTE in it.
+   */
   label: string;
   content: string;
   /** How many bytes the input delivered. An input of 0 bytes is not classified. */
@@ -423,6 +487,13 @@ function unreadableSource(label: string, reason: string, message: string): Sourc
   return { label, content: '', bytes: 0, unreadable: { reason, message } };
 }
 
+/** When a name with U+FFFD in it is not found, why it can be another than the one given. */
+const NAME_CHANGED =
+  '\ufffd can stand for bytes that are not valid UTF-8, which were lost before aicomply got the name. If the file exists';
+
+/** The command that scans a file without its name reaching the CLI. */
+const PIPE_FILE = 'cat <file> | aicomply scan -';
+
 /**
  * Why a named file could not be read, for the error `err` that reading it
  * threw. Throws a UsageError for an option name written after --.
@@ -434,7 +505,9 @@ function unreadableFile(file: string, err: unknown): Source {
   // EISDIR is what reading a directory fails with, ENOENT a missing path;
   // the stat covers a directory whose read fails with another code.
   if (code === 'EISDIR' || isDirectory(file)) {
-    const files = directoryFiles(file);
+    // A name that is not valid UTF-8 cannot be printed as it is, so a command
+    // that holds it would not name the directory.
+    const files = ESCAPED_BYTE.test(file) ? undefined : directoryFiles(file);
     if (files === undefined) {
       return unreadableSource(
         file,
@@ -464,6 +537,15 @@ function unreadableFile(file: string, err: unknown): Source {
     // -notes.txt -q`), where it is an input. That is a usage error, not an
     // input to list as unreadable: the scan would run without the option.
     throw new UsageError(`cannot read '${shown}': after -- every argument is an input; put ${shown} before --`);
+  } else if (code === 'ENOENT' && file.includes('\ufffd')) {
+    // The name may be right and still not be the one that was given: npx is a
+    // Node program and passes U+FFFD on in place of the bytes, and off Linux
+    // argsAsGiven has nothing to read them from.
+    return unreadableSource(
+      file,
+      `cannot read: no file has this name; ${NAME_CHANGED}, pipe it: ${PIPE_FILE}`,
+      `cannot read '${shown}': no file has this name; ${NAME_CHANGED}, pipe it:\n  ${PIPE_FILE}`,
+    );
   } else {
     return unreadableSource(
       file,
@@ -476,7 +558,7 @@ function unreadableFile(file: string, err: unknown): Source {
 
 function isDirectory(path: string): boolean {
   try {
-    return statSync(path).isDirectory();
+    return statSync(pathOf(path)).isDirectory();
   } catch {
     return false;
   }
@@ -734,7 +816,7 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
   for (const file of realFiles) {
     let data: Buffer;
     try {
-      data = readFileSync(file);
+      data = readFileSync(pathOf(file));
     } catch (err) {
       sources.push(unreadableFile(file, err));
       continue;
@@ -1278,7 +1360,7 @@ const PLAIN_NAME =
 function scanExample(word: string): string | undefined {
   if (word === '-') return 'aicomply scan -';
   try {
-    if (statSync(word).isDirectory()) return undefined;
+    if (statSync(pathOf(word)).isDirectory()) return undefined;
   } catch {
     return undefined;
   }
@@ -1300,7 +1382,7 @@ export async function run(argv: string[]): Promise<number> {
 }
 
 async function runInner(argv: string[]): Promise<number> {
-  const args = parseArgs(argv);
+  const args = parseArgs(argsAsGiven(argv));
 
   // `aicomply help [command]` is `aicomply [command] --help`, but a command it
   // does not know is an error below, as there is no help for it. An argument

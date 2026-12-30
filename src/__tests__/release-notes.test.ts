@@ -988,13 +988,13 @@ describe('the 2.3.13 release notes', () => {
   const heading = 'The command for a directory leaves out no file without saying so';
   const leftOut = 'and each file whose name starts with a dot, which the command leaves out';
 
-  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+  it('say before the first section what changes, from which commits, and which verdicts stay', () => {
     const intro = flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')));
     expect(intro).toContain(
       'For a directory, `aicomply scan` prints a command that names every file the directory holds, or says which it leaves out, where 2.3.12 names `*.txt` when one `.txt` file is there and says nothing of the other files.',
     );
     expect(intro).toContain('The exit code is `2` in both.');
-    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('It changes no verdict of an input that 2.3.12 reads.');
     expect(intro).toContain('(./2.3.12.md)');
     for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
     for (const name of [...directory.files, ...directory.directories]) expect(intro).toContain(`\`${name}\``);
@@ -1042,13 +1042,13 @@ describe('the 2.3.13 release notes, for a name with a character that is not seen
   // The Hangul filler, the Braille blank, the combining grapheme joiner and a variation selector.
   const unseen = /[\u3164\u2800\u034f\ufe0f]/;
 
-  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+  it('say before the first section what changes, from which commits, and which verdicts stay', () => {
     const intro = flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')));
     expect(intro).toContain(
       'An input in the place of the command whose name has a character that shows as blank or as nothing, such as the Hangul filler (U+3164), is an unknown command whose line on stderr ends its example `aicomply scan <file>`, where 2.3.12 prints the name in it.',
     );
     expect(intro).toContain('The exit code is `2` in both.');
-    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('It changes no verdict of an input that 2.3.12 reads.');
     expect(intro).toContain('(./2.3.12.md)');
     for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
     expect(directory.directories).toEqual([]);
@@ -1118,13 +1118,13 @@ describe('the 2.3.13 release notes, for inputs of 0 bytes', () => {
   const { commands, commits, directory } = emptyInput;
   const heading = 'The line for inputs of 0 bytes names a command to run';
 
-  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+  it('say before the first section what changes, from which commits, and which verdicts stay', () => {
     const intro = flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')));
     expect(intro).toContain(
       'When every input is 0 bytes, as an empty stdin is, the line `aicomply scan` prints on stderr says what to pass, names a command to run and points to `aicomply --help`, where 2.3.12 only names the inputs.',
     );
     expect(intro).toContain('The exit code is `2` in both.');
-    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('It changes no verdict of an input that 2.3.12 reads.');
     expect(intro).toContain('(./2.3.12.md)');
     for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
     for (const name of directory.files) expect(intro).toContain(`\`${name}\``);
@@ -1155,6 +1155,28 @@ describe('the 2.3.13 release notes, for inputs of 0 bytes', () => {
   it('leave the 2.3.12 notes without the change that 2.3.12 does not have', () => {
     expect(commits['2.3.12']).toBe('2099b0a');
     expect(flat(notes('2.3.12'))).not.toMatch(/no input|0 bytes/);
+  });
+});
+
+describe('the 2.3.13 release notes, for a name that is not valid UTF-8', () => {
+  const heading = 'A file whose name is not valid UTF-8 is scanned';
+  const lost =
+    'no file has this name; \ufffd can stand for bytes that are not valid UTF-8, which were lost before aicomply got the name. If the file exists, pipe it:';
+
+  it('say before the first section that such a file is scanned, and what its exit code was', () => {
+    expect(flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')))).toContain(
+      'A file whose name is not valid UTF-8 is scanned on Linux, and its content decides the exit code, where 2.3.12 says to check the path and exits `2`.',
+    );
+  });
+
+  // cli.test.ts holds the CLI to the same line.
+  it('give the line for a name whose bytes were lost, as docs/commands.md does', () => {
+    expect(section('2.3.13', heading)).toContain(`\`aicomply: cannot read '\ufffd.txt': ${lost}\``);
+    expect(flat(read('docs', 'commands.md'))).toContain(`\`cannot read: ${lost} cat <file> | aicomply scan -\``);
+  });
+
+  it('leave the 2.3.12 notes without the change that 2.3.12 does not have', () => {
+    expect(notes('2.3.12')).not.toContain('/proc/self/cmdline');
   });
 });
 
