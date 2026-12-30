@@ -48,6 +48,14 @@ before its release. It fails as well when a call recorded in the newest notes gi
 than they give it: the results recorded for a version are not edited to follow the source, the
 change is written into the notes of the next version.
 
+## Maintenance horizon
+
+[STATUS.md](STATUS.md) ships in the package and gives the date through which the package is
+maintained. `npm test` fails when that date is less than 92 days, one quarter, after the newest day
+on which the results of any release notes were run, the day each file gives as `on YYYY-MM-DD`. When
+it fails, review the status, move the date in the `Maintenance horizon` line, and add a row to the
+table of status changes in the same file that names the new date as `through YYYY-MM-DD`.
+
 ## Cryptography inventory
 
 Every place this repository hashes, signs, verifies, encrypts, makes random bytes or opens a

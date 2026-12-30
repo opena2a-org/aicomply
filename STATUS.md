@@ -1,7 +1,7 @@
 # Status: stable
 
 **Stage:** stable
-**Maintenance horizon:** actively maintained through 2026-12-31, status reviewed quarterly
+**Maintenance horizon:** actively maintained through 2027-12-31, status reviewed quarterly
 **Maintainer wanted:** no
 
 ## Stage rationale
@@ -46,3 +46,4 @@ The integrity signal for the library itself is the npm provenance attestation (`
 | 2026-05-28 | stable | v1.0.0 ships: adversarial normalization, measured accuracy baseline, Guard IPC wired. Semver applies. |
 | 2026-06-18 | stable | v2.1.0: adds an `aicomply` CLI (`scan` over files/stdin, `--json`/`--quiet`, masked output, CI exit codes) as a zero-integration try-path. Library API unchanged. npm keywords added for discovery. |
 | 2026-06-25 | stable | Guard reclassified as **preview**: the shipped model tme-v0.5.0 over-flags benign text (~70% FP at 0.8). Regex remains the stable production surface. README/CLI corrected (removed a no-longer-reproducing validation block), Python daemon-enable hint fixed (daemon is npm-only, not PyPI). |
+| 2026-12-30 | stable | Maintenance horizon moved from 2026-12-31 to 2027-12-31: 2.3.16 was released a day before the old one ended. Now actively maintained through 2027-12-31; the stage is unchanged. |
