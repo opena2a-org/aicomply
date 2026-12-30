@@ -713,6 +713,11 @@ function tooLargeToDecode(data: Buffer): string {
   return `at ${data.length} bytes it is too large to decode as one input`;
 }
 
+/** What to do about inputs of 0 bytes, after the no-input line that names them. */
+const NO_INPUT_NEXT =
+  "Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. " +
+  "Try 'aicomply --help'.";
+
 /**
  * Reads each named file, then stdin when it is requested. `pipeUnread` is true
  * when stdin is a pipe or socket that is not read because files were named.
@@ -776,10 +781,11 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
   // comply() runs no layer on empty content and returns CLEAN, so a run in
   // which no input carried a byte would print a verdict nothing reached. An
   // input that could not be read carries none either. Each such input gets
-  // its own line, then the inputs that were read get the no-input line.
-  // Files come first in `sources`, then stdin. A pipe or socket left unread
-  // can hold the content meant for the scan, so the line that says stdin was
-  // not read follows the error, as it follows a report.
+  // its own line, then the inputs that were read get the no-input line, which
+  // says what to pass in their place. Files come first in `sources`, then
+  // stdin. A pipe or socket left unread can hold the content meant for the
+  // scan, so the line that says stdin was not read follows the error, as it
+  // follows a report.
   if (sources.every((s) => s.bytes === 0)) {
     const lines = sources.flatMap((s) => (s.unreadable ? [s.unreadable.message] : []));
     const empty = sources.flatMap((s, i) =>
@@ -787,7 +793,7 @@ async function collectSources(files: string[], pipeUnread: boolean): Promise<Sou
         ? []
         : [i < realFiles.length ? `${terminalText(s.label)} is 0 bytes` : `${s.label} delivered 0 bytes`],
     );
-    if (empty.length > 0) lines.push(`no input: ${empty.join(', ')}`);
+    if (empty.length > 0) lines.push(`no input: ${empty.join(', ')}. ${NO_INPUT_NEXT}`);
     if (pipeUnread) lines.push(STDIN_NOT_READ);
     throw new UsageError(lines.join('\naicomply: '));
   }

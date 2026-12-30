@@ -521,6 +521,13 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     return _Source(label=f, content="", byte_count=0, unreadable=unreadable)
 
 
+# What to do about inputs of 0 bytes, after the no-input line that names them.
+_NO_INPUT_NEXT = (
+    "Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to"
+    " 'aicomply scan'. Try 'aicomply --help'."
+)
+
+
 def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
     """Reads each named file, then stdin when it is requested.
 
@@ -608,10 +615,11 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
     # comply() runs no layer on empty content and returns CLEAN, so a run in
     # which no input carried a byte would print a verdict nothing reached. An
     # input that could not be read carries none either. Each such input gets
-    # its own line, then the inputs that were read get the no-input line.
-    # Files come first in ``sources``, then stdin. A pipe or socket left unread
-    # can hold the content meant for the scan, so the line that says stdin was
-    # not read follows the error, as it follows a report.
+    # its own line, then the inputs that were read get the no-input line, which
+    # says what to pass in their place. Files come first in ``sources``, then
+    # stdin. A pipe or socket left unread can hold the content meant for the
+    # scan, so the line that says stdin was not read follows the error, as it
+    # follows a report.
     if all(s.byte_count == 0 for s in sources):
         lines = [s.unreadable.message for s in sources if s.unreadable]
         empty = [
@@ -622,7 +630,7 @@ def _collect_sources(files: list[str], pipe_unread: bool) -> list[_Source]:
             if not s.unreadable
         ]
         if empty:
-            lines.append("no input: " + ", ".join(empty))
+            lines.append("no input: " + ", ".join(empty) + ". " + _NO_INPUT_NEXT)
         if pipe_unread:
             lines.append(_STDIN_NOT_READ)
         raise _UsageError("\naicomply: ".join(lines))

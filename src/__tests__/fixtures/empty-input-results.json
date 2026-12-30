@@ -1,0 +1,60 @@
+{
+  "comment": "What each command prints and its exit code, recorded on 2026-12-29 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files named under 'directory', each of 0 bytes, and nothing else. Each result is the one line on stderr, without 'aicomply: ' at its start, with nothing on stdout. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.12 is its release commit, 2.3.13 the source the 2.3.13 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.12": "2099b0a",
+    "2.3.13": "8e08ae0"
+  },
+  "directory": {
+    "files": [
+      "empty.txt",
+      "other.txt"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply scan",
+      "2.3.12": "no input: (stdin) delivered 0 bytes, exit 2",
+      "2.3.13": "no input: (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan --json",
+      "2.3.12": "no input: (stdin) delivered 0 bytes, exit 2",
+      "2.3.13": "no input: (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet",
+      "2.3.12": "no input: (stdin) delivered 0 bytes, exit 2",
+      "2.3.13": "no input: (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan -",
+      "2.3.12": "no input: (stdin) delivered 0 bytes, exit 2",
+      "2.3.13": "no input: (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan empty.txt",
+      "2.3.12": "no input: empty.txt is 0 bytes, exit 2",
+      "2.3.13": "no input: empty.txt is 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan --json empty.txt",
+      "2.3.12": "no input: empty.txt is 0 bytes, exit 2",
+      "2.3.13": "no input: empty.txt is 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet empty.txt",
+      "2.3.12": "no input: empty.txt is 0 bytes, exit 2",
+      "2.3.13": "no input: empty.txt is 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan empty.txt other.txt",
+      "2.3.12": "no input: empty.txt is 0 bytes, other.txt is 0 bytes, exit 2",
+      "2.3.13": "no input: empty.txt is 0 bytes, other.txt is 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    },
+    {
+      "command": "aicomply scan - empty.txt",
+      "2.3.12": "no input: empty.txt is 0 bytes, (stdin) delivered 0 bytes, exit 2",
+      "2.3.13": "no input: empty.txt is 0 bytes, (stdin) delivered 0 bytes. Pass a file with content, as in 'aicomply scan ./file.txt', or pipe content to 'aicomply scan'. Try 'aicomply --help'., exit 2"
+    }
+  ]
+}
