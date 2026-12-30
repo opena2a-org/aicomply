@@ -418,27 +418,42 @@ class _Source:
     binary: bool = False
 
 
-def _file_pattern(directory: str) -> str | None:
-    """The pattern that matches a file in ``directory``.
+# Follows ``name the files in it`` when a file in the directory has a name that
+# starts with a dot: a shell leaves such a name out of both patterns, so the
+# command does not scan the file. The TS CLI gives the same words.
+_DOT_FILES_LEFT_OUT = (
+    ", and each file whose name starts with a dot, which the command leaves out"
+)
 
-    ``*.txt``, as in the help's example, when a file there has such a name,
-    ``*`` when only other files are there. None when neither matches a file, as
+
+def _directory_files(directory: str) -> tuple[str, bool] | None:
+    """The pattern for the files in ``directory``, and whether one of them has a
+    name that starts with a dot, which a shell leaves out of the pattern.
+
+    The pattern is ``*.txt``, as in the help's example, when it matches every
+    other file and directory there, and ``*`` when it would leave one out: a
+    scan of the files it matches would say nothing of the rest. A directory that
+    ``*`` matches is listed as unreadable. None when neither matches a file, as
     in a directory that is empty or holds only directories or names that start
-    with a dot, which a shell leaves out of both, and when the directory cannot
-    be listed. The TS CLI's ``filePattern()`` returns the same.
+    with a dot, and when the directory cannot be listed. The TS CLI's
+    ``directoryFiles()`` returns the same.
     """
-    pattern = None
+    pattern = "*.txt"
+    matched = False
+    dot_file = False
     try:
         with os.scandir(directory) as entries:
             for entry in entries:
-                if entry.name.startswith(".") or not os.path.isfile(entry.path):
-                    continue
-                if entry.name.endswith(".txt"):
-                    return "*.txt"
-                pattern = "*"
+                is_file = os.path.isfile(entry.path)
+                if entry.name.startswith("."):
+                    dot_file = dot_file or is_file
+                elif is_file or os.path.isdir(entry.path):
+                    matched = matched or is_file
+                    if not entry.name.endswith(".txt"):
+                        pattern = "*"
     except OSError:
         return None
-    return pattern
+    return (pattern, dot_file) if matched else None
 
 
 def _files_glob(directory: str, pattern: str) -> str:
@@ -465,20 +480,22 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
     # Linux and macOS; isdir covers a directory whose open raises another
     # error, as on Windows, where it is a PermissionError.
     if isinstance(err, IsADirectoryError) or os.path.isdir(f):
-        pattern = _file_pattern(f)
-        if pattern is None:
+        files = _directory_files(f)
+        if files is None:
             unreadable = _Unreadable(
                 reason="a directory, and directories are not scanned; name each file to scan",
                 message=f"'{shown}' is a directory, and directories are not scanned."
                 " Name each file to scan.",
             )
         else:
+            pattern, dot_file = files
             glob = _files_glob(f, pattern)
+            rest = _DOT_FILES_LEFT_OUT if dot_file else ""
             unreadable = _Unreadable(
                 reason="a directory, and directories are not scanned;"
-                f" name the files in it: aicomply scan {glob}",
+                f" name the files in it{rest}: aicomply scan {glob}",
                 message=f"'{shown}' is a directory, and directories are not scanned."
-                f" Name the files in it:\n  aicomply scan {_terminal_text(glob)}",
+                f" Name the files in it{rest}:\n  aicomply scan {_terminal_text(glob)}",
             )
     # PermissionError covers EACCES and EPERM, the two codes the TS CLI checks.
     elif isinstance(err, PermissionError):

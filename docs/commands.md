@@ -54,10 +54,16 @@ Verdict: VIOLATION  ·  1 finding across 2 inputs; 1 input could not be read. Bl
 ```
 
 A directory is not scanned, so its reason says what to scan in its place. When it holds
-a `.txt` file the reason ends `name the files in it: aicomply scan docs/*.txt`; when it
-holds only other files, it ends `name the files in it: aicomply scan docs/*`. When
-neither matches a file, as in a directory that is empty, that holds only directories or
-names that start with a dot, or that cannot be listed, it ends `name each file to scan`.
+only `.txt` files the reason ends `name the files in it: aicomply scan docs/*.txt`; when
+it holds a file of another name or a directory too, `*.txt` would leave that out, so it
+ends `name the files in it: aicomply scan docs/*`. `*` matches a directory as well, which
+is then listed as `UNREADABLE` with a reason of its own. A shell leaves a name that starts
+with a dot out of both. When a file has such a name, as `.env`, the reason says so before
+the command: `name the files in it, and each file whose name starts with a dot, which the
+command leaves out: aicomply scan docs/*`. A directory with such a name, as `.git`, is not
+mentioned. When neither matches a file, as in a directory that is empty, that holds only
+directories or names that start with a dot, or that cannot be listed, it ends `name each
+file to scan`.
 
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
