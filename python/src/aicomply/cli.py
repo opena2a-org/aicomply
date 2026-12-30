@@ -996,6 +996,32 @@ _PLAIN_ASCII = frozenset(
 )
 
 
+# Characters outside ASCII that the Unicode tables call a letter, a mark or a
+# symbol and that show as blank or as nothing. The first rows are those a
+# display leaves out by default (Default_Ignorable_Code_Point) that are not a
+# format character or a code point with no character, which their category
+# tells already; the last four are the blanks that are none of those.
+_UNSEEN_RANGES = (
+    (0x034F, 0x034F),  # combining grapheme joiner
+    (0x115F, 0x1160),  # Hangul choseong and jungseong fillers
+    (0x17B4, 0x17B5),  # Khmer inherent vowels
+    (0x180B, 0x180D),  # Mongolian free variation selectors one to three
+    (0x180F, 0x180F),  # Mongolian free variation selector four
+    (0x3164, 0x3164),  # Hangul filler
+    (0xFE00, 0xFE0F),  # variation selectors 1 to 16
+    (0xFFA0, 0xFFA0),  # halfwidth Hangul filler
+    (0xE0100, 0xE01EF),  # variation selectors 17 to 256
+    (0x2800, 0x2800),  # Braille pattern blank
+    (0xFFFC, 0xFFFC),  # object replacement character
+    (0x16FE4, 0x16FE4),  # Khitan small script filler
+    (0x1D159, 0x1D159),  # musical symbol null notehead
+)
+
+
+def _is_unseen(ch: str) -> bool:
+    return any(first <= ord(ch) <= last for first, last in _UNSEEN_RANGES)
+
+
 def _is_plain_name(word: str) -> bool:
     """Whether ``word`` reads the same in a shell as it is written.
 
@@ -1003,10 +1029,14 @@ def _is_plain_name(word: str) -> bool:
     digit, a punctuation sign or a symbol is plain, while a space or a line
     separator (Z), which is not seen as what it is, and a control, a format
     character, a private-use one, a surrogate and a code point with no
-    character (C) are not. The TS CLI's ``PLAIN_NAME`` holds the same names.
+    character (C) are not. Nor is one of ``_UNSEEN_RANGES``, which the tables
+    call a letter, a mark or a symbol and which shows as blank or as nothing.
+    The TS CLI's ``PLAIN_NAME`` holds the same names.
     """
     return word != "" and all(
-        ch in _PLAIN_ASCII if ch < "\x80" else unicodedata.category(ch)[0] not in "ZC"
+        ch in _PLAIN_ASCII
+        if ch < "\x80"
+        else unicodedata.category(ch)[0] not in "ZC" and not _is_unseen(ch)
         for ch in word
     )
 

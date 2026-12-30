@@ -1252,9 +1252,16 @@ export function renderJson(sources: Source[], results: ComplyResult[]): void {
  * so a letter, a mark, a digit, a punctuation sign or a symbol is one of them,
  * while a space or a line separator (Z), which is not seen as what it is, and
  * a control, a format character, a private-use one, a surrogate that is not
- * half of a pair and a code point with no character (C) are not.
+ * half of a pair and a code point with no character (C) are not. Nor is a
+ * character that the tables call a letter, a mark or a symbol and that shows
+ * as blank or as nothing: one a display leaves out by default, such as the
+ * Hangul filler (U+3164), the combining grapheme joiner (U+034F) or a
+ * variation selector, and the blanks that are none of those, the Braille blank
+ * (U+2800), the object replacement character (U+FFFC), the Khitan small script
+ * filler (U+16FE4) and the musical null notehead (U+1D159).
  */
-const PLAIN_NAME = /^(?:[A-Za-z0-9_.\/+:@%,=-]|[^\0-\x7f\p{Z}\p{C}])+$/u;
+const PLAIN_NAME =
+  /^(?:[A-Za-z0-9_.\/+:@%,=-]|[^\0-\x7f\p{Z}\p{C}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{16fe4}\u{1d159}])+$/u;
 
 /**
  * The command line that scans `word`, when `word` is an input of scan and not

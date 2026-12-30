@@ -48,7 +48,10 @@
  * fixtures/outside-ascii-results.json.
  * The 2.3.13 notes give the commands with a directory among the inputs, for which
  * 2.3.12 names *.txt when one such file is there and says nothing of the others,
- * as recorded in fixtures/directory-left-out-results.json. 2.3.13 is not
+ * as recorded in fixtures/directory-left-out-results.json, and the commands with
+ * a file whose name has a character that shows as blank or as nothing in the
+ * place of the command, which 2.3.12 answers with the name in its example, as
+ * recorded in fixtures/unseen-character-results.json. 2.3.13 is not
  * released: its notes are held to this tree as well, so a change that gives a
  * recorded call, input or command another result fails here until the notes of
  * the next version give it.
@@ -162,6 +165,14 @@ const outsideAscii = JSON.parse(
 
 const directoryLeftOut = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'directory-left-out-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.12' | '2.3.13', string>;
+  directory: { files: string[]; directories: string[] };
+  commands: Array<Record<'command' | '2.3.12' | '2.3.13', string>>;
+};
+
+const unseenCharacter = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'unseen-character-results.json'), 'utf8'),
 ) as {
   commits: Record<'2.3.12' | '2.3.13', string>;
   directory: { files: string[]; directories: string[] };
@@ -1013,6 +1024,86 @@ describe('the 2.3.13 release notes', () => {
   });
 });
 
+describe('the 2.3.13 release notes, for a name with a character that is not seen in the place of the command', () => {
+  const { commands, commits, directory } = unseenCharacter;
+  const heading = 'The example of the line does not print a name with a character that is not seen';
+  const placeholder = /^unknown command '(.+)'; the one command is scan, as in 'aicomply scan <file>', exit 2$/;
+  const named = /^unknown command '(.+)'; the one command is scan, as in 'aicomply scan \1', exit 2$/;
+  // The Hangul filler, the Braille blank, the combining grapheme joiner and a variation selector.
+  const unseen = /[\u3164\u2800\u034f\ufe0f]/;
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.13').slice(0, notes('2.3.13').indexOf('\n## ')));
+    expect(intro).toContain(
+      'An input in the place of the command whose name has a character that shows as blank or as nothing, such as the Hangul filler (U+3164), is an unknown command whose line on stderr ends its example `aicomply scan <file>`, where 2.3.12 prints the name in it.',
+    );
+    expect(intro).toContain('The exit code is `2` in both.');
+    expect(intro).toContain('It changes no verdict.');
+    expect(intro).toContain('(./2.3.12.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+    expect(directory.directories).toEqual([]);
+    for (const name of directory.files) expect(intro).toContain(`\`${name}\``);
+    // A character that is not seen is named by its code point as well.
+    for (const name of directory.files) {
+      for (const ch of name.match(new RegExp(unseen, 'g')) ?? []) {
+        expect(intro).toContain(`U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+      }
+    }
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.13', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the commands of the release walk, turned to an example that names no file, and ones that stay as they are', () => {
+    const turned = commands.filter((c) => c['2.3.12'] !== c['2.3.13']);
+    expect(turned.map((c) => c.command)).toEqual(
+      expect.arrayContaining(['aicomply a\u3164b.txt', 'aicomply a\u2800b.txt', 'aicomply a\u034fb.txt', 'aicomply \u2764\ufe0f.txt']),
+    );
+    for (const c of turned) {
+      // The line of 2.3.12 with <file> in the place of the name, and a name with a character that is not seen.
+      const word = named.exec(c['2.3.12'])?.[1];
+      expect(word).toMatch(unseen);
+      expect(placeholder.exec(c['2.3.13'])?.[1]).toBe(word);
+    }
+    const same = commands.filter((c) => c['2.3.12'] === c['2.3.13']);
+    expect(same.map((c) => c.command)).toEqual([
+      'aicomply \u2764.txt',
+      'aicomply é.txt',
+      'aicomply clean.txt',
+      'aicomply help a\u3164b.txt',
+    ]);
+    expect(turned.length + same.length).toBe(commands.length);
+  });
+
+  it('give the whole line of the usage error, as the CLI writes it', () => {
+    const line = "aicomply: unknown command 'a\u3164b.txt'; the one command is scan, as in 'aicomply scan <file>'. Try 'aicomply --help'.";
+    expect(section('2.3.13', heading)).toContain(`\`${line}\``);
+    const doc = flat(read('docs', 'commands.md'));
+    expect(doc).toContain('the Hangul filler (U+3164), the Braille blank (U+2800), the combining grapheme joiner (U+034F) and a variation selector');
+    expect(doc).toContain('a name that holds one is not printed either');
+  });
+
+  // The 2.3.12 notes and these take the commands both list from two builds of 2.3.12.
+  it('give 2.3.12 the results the 2.3.12 notes give it, for the commands both list', () => {
+    const before = new Map(outsideAscii.commands.map((c) => [c.command, c['2.3.12']]));
+    const both = commands.filter((c) => before.has(c.command));
+    expect(both.map((c) => c.command)).toEqual(['aicomply é.txt', 'aicomply clean.txt']);
+    expect(both.filter((c) => before.get(c.command) !== c['2.3.12'])).toEqual([]);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.12 notes without the change that 2.3.12 does not have', () => {
+    expect(commits['2.3.12']).toBe('2099b0a');
+    expect(notes('2.3.12')).not.toMatch(unseen);
+    expect(flat(notes('2.3.12'))).toContain(
+      'In 2.3.12 a character outside ASCII is printed in the example when it is a letter, a mark such as a combining accent, a digit, a punctuation sign or a symbol.',
+    );
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -1120,6 +1211,13 @@ describe('this tree, which the newest release notes describe', () => {
     }
     return given;
   };
+
+  it('gives each command of the 2.3.13 notes with a character that is not seen in a name in the place of the command the result they give 2.3.13', async () => {
+    // The directory the results were recorded in: the files the notes name.
+    expect(await inDirectory(unseenCharacter.directory, unseenCharacter.commands)).toEqual(
+      unseenCharacter.commands.map((c) => [c.command, c['2.3.13']]),
+    );
+  });
 
   it('gives each command of the 2.3.12 notes with a name outside ASCII in the place of the command the result they give 2.3.12: 2.3.13 changes none of them', async () => {
     // The directory the results were recorded in: the files and the directory the notes name.

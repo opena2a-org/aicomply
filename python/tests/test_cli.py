@@ -249,10 +249,25 @@ OUTSIDE_ASCII = [
     "a\u202eb.txt",
 ]
 
+# Names with a character that the Unicode tables call a letter, a mark or a
+# symbol and that shows as blank or as nothing: the Hangul filler, the Braille
+# blank, the combining grapheme joiner, a Hangul choseong filler, a variation
+# selector after a heart, the halfwidth Hangul filler and the object
+# replacement character.
+UNSEEN = [
+    "a\u3164b.txt",
+    "a\u2800b.txt",
+    "a\u034fb.txt",
+    "a\u115fb.txt",
+    "\u2764\ufe0f.txt",
+    "a\uffa0b.txt",
+    "a\ufffcb.txt",
+]
+
 
 @pytest.fixture
 def no_scan_dir(tmp_path, monkeypatch):
-    for name in ["clean.txt", "-notes.txt", "my notes.txt", *OUTSIDE_ASCII]:
+    for name in ["clean.txt", "-notes.txt", "my notes.txt", "\u2764.txt", *OUTSIDE_ASCII, *UNSEEN]:
         (tmp_path / name).write_text("hello\n", encoding="utf-8")
     (tmp_path / "reports").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -289,6 +304,14 @@ def no_scan_dir(tmp_path, monkeypatch):
         (["a\u3000b.txt"], "a\u3000b.txt", "aicomply scan <file>"),
         (["a\u200db.txt"], "a\u200db.txt", "aicomply scan <file>"),
         (["a\u202eb.txt"], "a\\u202eb.txt", "aicomply scan <file>"),
+        # Nor is one that the tables call a letter, a mark or a symbol and that
+        # shows as blank or as nothing: the name would look as if it held a
+        # space, or nothing, in its place.
+        *[([name], name, "aicomply scan <file>") for name in UNSEEN],
+        (["--json", "a\u3164b.txt"], "a\u3164b.txt", "aicomply scan <file>"),
+        (["./a\u2800b.txt"], "./a\u2800b.txt", "aicomply scan <file>"),
+        # The heart with no variation selector after it is a symbol that is seen.
+        (["\u2764.txt"], "\u2764.txt", "aicomply scan \u2764.txt"),
     ],
 )
 def test_an_input_in_the_place_of_the_command_names_scan(no_scan_dir, capsys, argv, word, example):
@@ -321,6 +344,50 @@ def test_a_word_that_is_no_input_is_still_an_unknown_command(no_scan_dir, capsys
         "",
         f"aicomply: unknown command '{word}'. Try 'aicomply --help'.\n",
     )
+
+
+# Each character that is not seen although its category is that of a letter, a
+# mark or a symbol: those a display leaves out by default
+# (Default_Ignorable_Code_Point, which the TS CLI reads from the tables of
+# Node.js) and the four blanks that are none of those.
+NOT_SEEN = [
+    0x034F,
+    0x115F,
+    0x1160,
+    0x17B4,
+    0x17B5,
+    0x180B,
+    0x180C,
+    0x180D,
+    0x180F,
+    0x3164,
+    *range(0xFE00, 0xFE10),
+    0xFFA0,
+    *range(0xE0100, 0xE01F0),
+    0x2800,
+    0xFFFC,
+    0x16FE4,
+    0x1D159,
+]
+
+
+def test_a_name_with_a_character_that_is_not_seen_is_not_a_plain_name():
+    from aicomply.cli import _is_plain_name
+
+    assert [f"U+{cp:04X}" for cp in NOT_SEEN if _is_plain_name(f"a{chr(cp)}b.txt")] == []
+    assert [f"U+{cp:04X}" for cp in NOT_SEEN if _is_plain_name(chr(cp))] == []
+
+
+# The characters beside them in the tables are seen, and are still printed: a
+# combining mark, Hangul letters, Khmer vowel signs, a Braille pattern with a
+# dot, a halfwidth Hangul letter, the replacement character.
+@pytest.mark.parametrize(
+    "cp", [0x034E, 0x0350, 0x1100, 0x1161, 0x17B6, 0x2801, 0x3165, 0x3163, 0xFFA1, 0xFFFD, 0x1D15A]
+)
+def test_a_character_beside_one_that_is_not_seen_is_part_of_a_plain_name(cp):
+    from aicomply.cli import _is_plain_name
+
+    assert _is_plain_name(f"a{chr(cp)}b.txt")
 
 
 def test_scan_added_as_the_line_says_scans_a_name_outside_ascii(no_scan_dir, capsys):
