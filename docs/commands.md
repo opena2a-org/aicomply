@@ -91,6 +91,13 @@ the reason ends `name each file to scan, and leave out each pipe and device in i
 one can wait without end`. A pipe or device that the pattern does not match, as `p` in a
 directory whose files are all `.txt` files, or `.p` in any, changes nothing.
 
+When it is the directory's own name that keeps a command from being printed, there is no
+command to leave a pipe out. So the reason says to leave out each pipe and device when `*`
+would match one beside the files, `p` among `.txt` files too, and then why no command is
+printed: `name each file to scan, and leave out each pipe and device in it: reading one can
+wait without end; no command is printed, as the directory's name has a character that is
+not seen as what it is: U+3164`.
+
 stdin whose read ends with an error is listed the same way, as
 `UNREADABLE (stdin)   cannot read: the read ended with an error`, whether the error
 came before the first byte or after many. Reading a directory is such an error, so

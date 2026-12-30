@@ -1,0 +1,70 @@
+{
+  "comment": "What each command says to scan in place of a directory, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files and the named pipes named under 'directory' and nothing else. Each result is the text after 'directories are not scanned' and the mark that follows it, on the stream that carries it, without a full stop at its end and with the command on the next line joined by a space. Neither version was installed from npm: each result comes from a build (npm run build) of the commit named here, run as node dist/cli.js. 2.3.15 is its release commit, 2.3.16 the source the 2.3.16 notes were written against. The name of three of the directories holds U+3164, the Hangul filler, a character that is not seen as what it is. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.15": "0621678",
+    "2.3.16": "e1d19b6"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "pinㅤv/a.md",
+      "txtㅤv/a.txt",
+      "inㅤv/a.md",
+      "plainpipe/a.md",
+      "beside/a.txt"
+    ],
+    "pipes": [
+      "pinㅤv/pp",
+      "txtㅤv/p",
+      "plainpipe/pp",
+      "beside/p"
+    ]
+  },
+  "commands": [
+    {
+      "command": "aicomply scan pinㅤv",
+      "2.3.15": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan pinㅤv/",
+      "2.3.15": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan txtㅤv",
+      "2.3.15": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt pinㅤv",
+      "2.3.15": "name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan --json clean.txt pinㅤv",
+      "2.3.15": "name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt pinㅤv",
+      "2.3.15": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan inㅤv",
+      "2.3.15": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2",
+      "2.3.16": "Name each file to scan; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164, exit 2"
+    },
+    {
+      "command": "aicomply scan plainpipe",
+      "2.3.15": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2",
+      "2.3.16": "Name each file to scan, and leave out each pipe and device in it: reading one can wait without end, exit 2"
+    },
+    {
+      "command": "aicomply scan beside",
+      "2.3.15": "Name the files in it: aicomply scan beside/*.txt, exit 2",
+      "2.3.16": "Name the files in it: aicomply scan beside/*.txt, exit 2"
+    }
+  ]
+}

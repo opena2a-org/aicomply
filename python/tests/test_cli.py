@@ -1703,6 +1703,47 @@ def test_the_command_for_a_directory_is_printed_when_it_does_not_match_the_pipe(
     assert "Name each file to scan.\n" in capsys.readouterr().err
 
 
+# The name of the directory kept it from being looked into, so the message said
+# nothing of the pipe. There is no command to leave the pipe out, so it is named
+# beside only .txt files too. The TS CLI tests check the same directories.
+@_needs_mkfifo
+@pytest.mark.parametrize(
+    ("names", "pipe", "said"),
+    [
+        (["a.md"], "pp", True),
+        (["a.txt"], "pp", True),
+        (["a.txt"], "p.txt", True),
+        (["a.md"], ".p", False),
+        ([], "pp", False),
+    ],
+)
+def test_a_pipe_in_a_directory_whose_name_has_a_character_that_is_not_seen(
+    tmp_path, monkeypatch, capsys, names, pipe, said
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    d = _holding(tmp_path, *names).rename(tmp_path / "pin\u3164v")
+    os.mkfifo(d / pipe)
+    why = (
+        f"{f', {_ENDLESS}' if said else ''}; no command is printed, as the directory's name has"
+        " a character that is not seen as what it is: U+3164"
+    )
+    alone = (
+        f"aicomply: '{d}' is a directory, and directories are not scanned."
+        f" Name each file to scan{why}.\n"
+    )
+    assert run(["scan", str(d)]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("", alone)
+    reason = f"a directory, and directories are not scanned; name each file to scan{why}"
+    clean = _holding(tmp_path, "clean.txt") / "clean.txt"
+    assert run(["scan", str(clean), str(d)]) == 2
+    assert f"  UNREADABLE {d}   {reason}\n" in capsys.readouterr().out
+    assert run(["scan", str(clean), str(d), "--json"]) == 2
+    assert json.loads(capsys.readouterr().out)[1]["error"] == reason
+    assert run(["scan", str(clean), str(d), "--quiet"]) == 2
+    assert capsys.readouterr().err == alone
+
+
 def test_the_command_for_a_directory_reports_a_file_beside_a_txt_file(
     tmp_path, monkeypatch, capsys
 ):
@@ -2185,16 +2226,17 @@ def test_a_name_that_is_not_utf8_is_reported(tmp_path):
 # The command for such a directory held the escaped name, which a shell does not
 # read as the directory. macOS refuses to create the name, so the open and the
 # isdir are simulated. The TS CLI tests check the same line.
-def test_no_command_for_a_directory_whose_name_is_not_utf8(monkeypatch, capsys):
+@pytest.mark.parametrize(("endless", "why"), [(set(), ""), ({"*"}, f", {_ENDLESS}")])
+def test_no_command_for_a_directory_whose_name_is_not_utf8(monkeypatch, capsys, endless, why):
     monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
     monkeypatch.setattr(os.path, "isdir", lambda path: path == "\udce9")
     monkeypatch.setattr(
-        aicomply.cli, "_directory_files", lambda _directory: ("*.txt", False, False)
+        aicomply.cli, "_directory_files", lambda _directory: ("*.txt", False, endless)
     )
     assert run(["scan", "\udce9"]) == 2
     assert capsys.readouterr().err == (
         "aicomply: '\\udce9' is a directory, and directories are not scanned."
-        " Name each file to scan.\n"
+        f" Name each file to scan{why}.\n"
     )
 
 

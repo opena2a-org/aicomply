@@ -507,20 +507,17 @@ function unreadableFile(file: string, err: unknown): Source {
     // A name that is not valid UTF-8 cannot be printed as it is, and one with
     // a character that is not seen is not read as it is, so a command that
     // holds it would not name the directory.
-    const files = isNamedByACommand(file) ? directoryFiles(file) : undefined;
-    if (files === undefined) {
-      const why = noCommandFor(file);
+    const named = isNamedByACommand(file);
+    const files = directoryFiles(file);
+    // With no command to leave a pipe out, each one that `*` matches is left to
+    // the reader to leave out.
+    const endless = files !== undefined && files.endless.has(named ? files.pattern : '*');
+    if (files === undefined || !named || endless) {
+      const why = `${endless ? ENDLESS_LEFT_OUT : ''}${noCommandFor(file)}`;
       return unreadableSource(
         file,
         `a directory, and directories are not scanned; name each file to scan${why}`,
         `'${shown}' is a directory, and directories are not scanned. Name each file to scan${why}.`,
-      );
-    }
-    if (files.endless) {
-      return unreadableSource(
-        file,
-        `a directory, and directories are not scanned; name each file to scan${ENDLESS_LEFT_OUT}`,
-        `'${shown}' is a directory, and directories are not scanned. Name each file to scan${ENDLESS_LEFT_OUT}.`,
       );
     }
     const glob = filesGlob(file, files.pattern);
@@ -585,30 +582,31 @@ const DOT_FILES_LEFT_OUT = ', and each file whose name starts with a dot, which 
 /**
  * Follows `name each file to scan` when the pattern would match a pipe or a
  * device: the command would read it, and a pipe with no writer gives neither a
- * byte nor an end. The Python CLI gives the same words.
+ * byte nor an end. For a directory whose name keeps a command from being
+ * printed, the pattern is `*`. The Python CLI gives the same words.
  */
 const ENDLESS_LEFT_OUT = ', and leave out each pipe and device in it: reading one can wait without end';
 
 /**
  * The pattern for the files in `dir`, whether one of them has a name that
- * starts with a dot, which a shell leaves out of the pattern, and whether the
- * pattern matches a pipe or a device (`endless`), which no command printed here
- * is to read. The pattern is
- * `*.txt`, as in the help's example, when it matches every other file and
- * directory there, and `*` when it would leave one out: a scan of the files it
- * matches would say nothing of the rest. A directory that `*` matches is listed
- * as unreadable. undefined when neither matches a file, as in a directory that
- * is empty or holds only directories or names that start with a dot, and when
- * the directory cannot be listed.
+ * starts with a dot, which a shell leaves out of the pattern, and the patterns
+ * that match a pipe or a device (`endless`), which no command printed here is to
+ * read. The pattern is `*.txt`, as in the help's example, when it matches every
+ * other file and directory there, and `*` when it would leave one out: a scan of
+ * the files it matches would say nothing of the rest. A directory that `*`
+ * matches is listed as unreadable. undefined when neither matches a file, as in
+ * a directory that is empty or holds only directories or names that start with a
+ * dot, and when the directory cannot be listed.
  */
-function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean; endless: boolean } | undefined {
+function directoryFiles(
+  dir: string,
+): { pattern: FilePattern; dotFile: boolean; endless: ReadonlySet<FilePattern> } | undefined {
   let pattern: FilePattern = '*.txt';
   let matched = false;
   let dotFile = false;
-  // The patterns that match a pipe or a device.
   const endless = new Set<FilePattern>();
   try {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    for (const entry of readdirSync(pathOf(dir), { withFileTypes: true })) {
       const path = `${dir}/${entry.name}`;
       const link = entry.isSymbolicLink();
       const file = entry.isFile() || (link && isFile(path));
@@ -625,7 +623,7 @@ function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean; 
   } catch {
     return undefined;
   }
-  return matched ? { pattern, dotFile, endless: endless.has(pattern) } : undefined;
+  return matched ? { pattern, dotFile, endless } : undefined;
 }
 
 /** A pipe or a device: reading one can wait for bytes, or give them, without end. */
@@ -635,7 +633,7 @@ function isEndless(entry: Stats | Dirent): boolean {
 
 function isEndlessPath(path: string): boolean {
   try {
-    return isEndless(statSync(path));
+    return isEndless(statSync(pathOf(path)));
   } catch {
     return false;
   }
@@ -643,7 +641,7 @@ function isEndlessPath(path: string): boolean {
 
 function isFile(path: string): boolean {
   try {
-    return statSync(path).isFile();
+    return statSync(pathOf(path)).isFile();
   } catch {
     return false;
   }

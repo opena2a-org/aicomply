@@ -44,6 +44,7 @@ function capture(): { out: string[]; err: string[]; restore: () => void } {
 const realFstatSync = fs.fstatSync;
 const realReadFileSync = fs.readFileSync;
 const realStatSync = fs.statSync;
+const realReaddirSync = fs.readdirSync;
 
 /** fstat of descriptor 0 returns the stats of `path` until the mocks are restored. */
 function stdinIs(path: string): void {
@@ -899,6 +900,31 @@ describe('aicomply CLI', () => {
       const pipes = holding();
       execFileSync('mkfifo', [join(pipes, 'p')]);
       expect((await scan(pipes)).err).toContain('Name each file to scan.\n');
+    });
+
+    // The name of the directory kept it from being looked into, so the message
+    // said nothing of the pipe. There is no command to leave the pipe out, so it
+    // is named beside only .txt files too.
+    pipeIt.each([
+      ['a file and a pipe', ['a.md'], 'pp', true],
+      ['a .txt file and a pipe', ['a.txt'], 'pp', true],
+      ['a .txt file and a pipe called p.txt', ['a.txt'], 'p.txt', true],
+      ['a file and a pipe whose name starts with a dot', ['a.md'], '.p', false],
+      ['a pipe and no file', [], 'pp', false],
+    ])('and says to leave a pipe out when its own name has a character that is not seen, with %s', async (_title, names, pipe, said) => {
+      const d = join(holding(), 'pin\u3164v');
+      fs.renameSync(holding(...names), d);
+      execFileSync('mkfifo', [join(d, pipe)]);
+      const why =
+        `${said ? `, ${ENDLESS}` : ''}; no command is printed, as the directory's name has ` +
+        'a character that is not seen as what it is: U+3164';
+      const alone = `aicomply: '${d}' is a directory, and directories are not scanned. Name each file to scan${why}.\n`;
+      expect(await scan(d)).toEqual({ code: 2, out: '', err: alone });
+      const reason = `a directory, and directories are not scanned; name each file to scan${why}`;
+      const clean = join(holding('clean.txt'), 'clean.txt');
+      expect((await scan(clean, d)).out).toContain(`  UNREADABLE ${d}   ${reason}\n`);
+      expect(JSON.parse((await scan(clean, d, '--json')).out)[1]).toMatchObject({ source: d, error: reason });
+      expect((await scan(clean, d, '--quiet')).err).toBe(alone);
     });
 
     it('and reports what a file beside a .txt file holds, and names the one it leaves out', async () => {
@@ -2958,11 +2984,13 @@ require.extensions['.ts'] = (module, filename) => {
      * `files` are the files with a name in bytes, a directory where the content
      * is undefined. `cmdline` is what /proc/self/cmdline holds, by default the
      * arguments as they were given; null is a system without it.
+     * `pipe` is the name of a named pipe in each directory.
      */
     async function scanBytes(
       given: Array<string | Buffer>,
       files: Array<[Buffer, string | undefined]>,
       cmdline?: Buffer | null,
+      pipe?: string,
     ) {
       const args = given.map((arg) => Buffer.from(arg as string));
       const line = cmdline === undefined
@@ -2974,6 +3002,7 @@ require.extensions['.ts'] = (module, filename) => {
         if (content === undefined) {
           mkdirSync(path);
           writeFileSync(join(path, 'in.txt'), 'hello\n');
+          if (pipe !== undefined) execFileSync('mkfifo', [join(path, pipe)]);
         } else writeFileSync(path, content);
         standIns.set(name.toString('hex'), path);
       });
@@ -2985,6 +3014,7 @@ require.extensions['.ts'] = (module, filename) => {
         return line;
       }) as typeof fs.readFileSync);
       jest.spyOn(fs, 'statSync').mockImplementation(((path: fs.PathLike, options?: any) => realStatSync(at(path), options)) as typeof fs.statSync);
+      jest.spyOn(fs, 'readdirSync').mockImplementation(((path: fs.PathLike, options?: any) => realReaddirSync(at(path), options)) as typeof fs.readdirSync);
       const cwd = process.cwd();
       const cap = capture();
       process.chdir(work);
@@ -3075,6 +3105,18 @@ require.extensions['.ts'] = (module, filename) => {
         code: 2,
         out: '',
         err: "aicomply: '\\udce9' is a directory, and directories are not scanned. Name each file to scan.\n",
+      });
+    });
+
+    // mkfifo is POSIX-only.
+    (process.platform === 'win32' ? it.skip : it)('says to leave out a pipe that such a directory holds', async () => {
+      const name = Buffer.from('\xe9', 'latin1');
+      expect(await scanBytes(['scan', name], [[name, undefined]], undefined, 'p')).toEqual({
+        code: 2,
+        out: '',
+        err:
+          "aicomply: '\\udce9' is a directory, and directories are not scanned. Name each file to scan, " +
+          'and leave out each pipe and device in it: reading one can wait without end.\n',
       });
     });
 

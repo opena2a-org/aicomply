@@ -67,10 +67,12 @@
  * recorded in fixtures/backslash-name-results.json.
  * The 2.3.15 notes give the commands with a directory whose name has a character
  * that is not seen as what it is, for which 2.3.14 prints no command and does not
- * say why, as recorded in fixtures/unseen-reason-results.json. 2.3.15 is not
- * released: its notes are held to this tree as well, so a change that gives a
- * recorded call, input or command another result fails here until the notes of
- * the next version give it.
+ * say why, as recorded in fixtures/unseen-reason-results.json.
+ * The 2.3.16 notes give the commands with such a directory that holds a named
+ * pipe, which 2.3.15 does not say to leave out, as recorded in
+ * fixtures/unseen-pipe-results.json. 2.3.16 is not released: its notes are held
+ * to this tree as well, so a change that gives a recorded call, input or command
+ * another result fails here until the notes of the next version give it.
  * Each version has its file: the version in package.json needs one.
  */
 
@@ -87,7 +89,7 @@ import * as guardAdapter from '../classifier/guard-client/nanomind-adapter';
 
 const ROOT = join(__dirname, '..', '..');
 
-type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9' | '2.3.10' | '2.3.11' | '2.3.12' | '2.3.13' | '2.3.14' | '2.3.15';
+type Version = '2.2.3' | '2.3.0' | '2.3.1' | '2.3.2' | '2.3.3' | '2.3.4' | '2.3.5' | '2.3.6' | '2.3.7' | '2.3.8' | '2.3.9' | '2.3.10' | '2.3.11' | '2.3.12' | '2.3.13' | '2.3.14' | '2.3.15' | '2.3.16';
 type Recorded = Record<'2.2.3' | '2.3.0' | '2.3.1', string>;
 
 const { calls, places } = JSON.parse(
@@ -243,6 +245,14 @@ const unseenReason = JSON.parse(
   commits: Record<'2.3.14' | '2.3.15', string>;
   directory: { files: string[]; directories: string[] };
   commands: Array<Record<'command' | '2.3.14' | '2.3.15', string>>;
+};
+
+const unseenPipe = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures', 'unseen-pipe-results.json'), 'utf8'),
+) as {
+  commits: Record<'2.3.15' | '2.3.16', string>;
+  directory: { files: string[]; pipes: string[] };
+  commands: Array<Record<'command' | '2.3.15' | '2.3.16', string>>;
 };
 
 const read = (...path: string[]): string => readFileSync(join(ROOT, ...path), 'utf8');
@@ -1508,6 +1518,48 @@ describe('the 2.3.15 release notes', () => {
   });
 });
 
+describe('the 2.3.16 release notes', () => {
+  const { commands, commits, directory } = unseenPipe;
+  const heading = 'The message for a directory says to leave out a pipe when no command is printed';
+  const endless = ', and leave out each pipe and device in it: reading one can wait without end';
+  const reason = "; no command is printed, as the directory's name has a character that is not seen as what it is: U+3164";
+
+  it('say before the first section what changes, from which commits, and that no verdict does', () => {
+    const intro = flat(notes('2.3.16').slice(0, notes('2.3.16').indexOf('\n## ')));
+    expect(intro).toContain(
+      'For a directory that holds a named pipe or a device beside its files, and whose own name keeps a command from being printed, `aicomply scan` says to leave out each pipe and device, where 2.3.15 says only to name each file to scan.',
+    );
+    expect(intro).toContain('The exit code is `2` in both. It changes no verdict.');
+    expect(intro).toContain('(./2.3.15.md)');
+    for (const commit of Object.values(commits)) expect(intro).toContain(`\`${commit}\``);
+    for (const name of [...directory.files, ...directory.pipes]) expect(intro).toContain(`\`${name}\``);
+  });
+
+  it('give each command the result recorded for each version', () => {
+    expect(rows(section('2.3.16', heading))).toEqual(
+      commands.map(({ command, ...results }) => ({ Command: command, ...results })),
+    );
+  });
+
+  it('show the directory of the release walk with its pipe named, as docs/commands.md does, and ones that stay as they are', () => {
+    const turned = commands.filter((c) => c['2.3.15'] !== c['2.3.16']);
+    expect(turned.map((c) => c.command)).toContain('aicomply scan pin\u3164v');
+    for (const c of turned) {
+      expect(c['2.3.15']).toMatch(/^name each file to scan;/i);
+      expect(c['2.3.15'].slice(1)).toBe(`ame each file to scan${reason}, exit 2`);
+      expect(c['2.3.16'].slice(1)).toBe(`ame each file to scan${endless}${reason}, exit 2`);
+    }
+    const same = commands.filter((c) => !turned.includes(c));
+    expect(same.map((c) => c.command)).toEqual(['aicomply scan in\u3164v', 'aicomply scan plainpipe', 'aicomply scan beside']);
+    expect(flat(read('docs', 'commands.md'))).toContain(`\`name each file to scan${endless}${reason}\``);
+  });
+
+  // A released version keeps its notes: what changes after its release is not written into them.
+  it('leave the 2.3.15 notes without the change that 2.3.15 does not have', () => {
+    expect(flat(notes('2.3.15'))).not.toContain('leave out each pipe');
+  });
+});
+
 // The newest notes describe this tree until the next version has notes. A change
 // that gives one of their calls another result fails here: it comes with its
 // entry in the notes of the next version, and the results recorded for a version
@@ -1640,6 +1692,13 @@ describe('this tree, which the newest release notes describe', () => {
     // The directory the results were recorded in: the files and the directory the notes name.
     expect(await directoryHints(directoryLeftOut.directory, directoryLeftOut.commands)).toEqual(
       directoryLeftOut.commands.map((c) => [c.command, c['2.3.13']]),
+    );
+  });
+
+  // mkfifo is POSIX-only.
+  (process.platform === 'win32' ? it.skip : it)('gives each command of the 2.3.16 notes the result they give 2.3.16', async () => {
+    expect(await directoryHints(unseenPipe.directory, unseenPipe.commands)).toEqual(
+      unseenPipe.commands.map((c) => [c.command, c['2.3.16']]),
     );
   });
 
@@ -1856,8 +1915,8 @@ describe('this tree, which the newest release notes describe', () => {
 describe('the release notes in docs/releases', () => {
   const files = readdirSync(join(ROOT, 'docs', 'releases'));
 
-  it('are there for each release from 2.3.0 to 2.3.14, each headed by its version', () => {
-    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8', '2.3.9', '2.3.10', '2.3.11', '2.3.12', '2.3.13', '2.3.14'];
+  it('are there for each release from 2.3.0 to 2.3.15, each headed by its version', () => {
+    const versions: Version[] = ['2.3.0', '2.3.1', '2.3.2', '2.3.3', '2.3.4', '2.3.5', '2.3.6', '2.3.7', '2.3.8', '2.3.9', '2.3.10', '2.3.11', '2.3.12', '2.3.13', '2.3.14', '2.3.15'];
     expect(files).toEqual(expect.arrayContaining(versions.map((version) => `${version}.md`)));
     for (const file of files) {
       expect(read('docs', 'releases', file).split('\n')[0]).toBe(`# aicomply ${file.replace(/\.md$/, '')}`);

@@ -456,7 +456,8 @@ _DOT_FILES_LEFT_OUT = (
 
 # Follows ``name each file to scan`` when the pattern would match a pipe or a
 # device: the command would read it, and a pipe with no writer gives neither a
-# byte nor an end. The TS CLI gives the same words.
+# byte nor an end. For a directory whose name keeps a command from being
+# printed, the pattern is ``*``. The TS CLI gives the same words.
 _ENDLESS_LEFT_OUT = (
     ", and leave out each pipe and device in it: reading one can wait without end"
 )
@@ -471,11 +472,11 @@ def _is_endless(path: str) -> bool:
     return stat.S_ISFIFO(mode) or stat.S_ISCHR(mode) or stat.S_ISBLK(mode)
 
 
-def _directory_files(directory: str) -> tuple[str, bool, bool] | None:
+def _directory_files(directory: str) -> tuple[str, bool, set[str]] | None:
     """The pattern for the files in ``directory``, whether one of them has a
     name that starts with a dot, which a shell leaves out of the pattern, and
-    whether the pattern matches a pipe or a device, which no command printed
-    here is to read.
+    the patterns that match a pipe or a device, which no command printed here is
+    to read.
 
     The pattern is ``*.txt``, as in the help's example, when it matches every
     other file and directory there, and ``*`` when it would leave one out: a
@@ -488,8 +489,7 @@ def _directory_files(directory: str) -> tuple[str, bool, bool] | None:
     pattern = "*.txt"
     matched = False
     dot_file = False
-    # The patterns that match a pipe or a device.
-    endless = set()
+    endless: set[str] = set()
     try:
         with os.scandir(directory) as entries:
             for entry in entries:
@@ -506,7 +506,7 @@ def _directory_files(directory: str) -> tuple[str, bool, bool] | None:
                         endless.add("*.txt")
     except OSError:
         return None
-    return (pattern, dot_file, pattern in endless) if matched else None
+    return (pattern, dot_file, endless) if matched else None
 
 
 # The escapes of a printf format that are shorter to read than octal bytes.
@@ -571,21 +571,18 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
         # A name that is not valid UTF-8 holds a surrogate and cannot be printed
         # as it is, and one with a character that is not seen is not read as it
         # is, so a command that holds it would not name the directory.
-        files = _directory_files(f) if _is_named_by_a_command(f) else None
-        if files is None:
-            why = _no_command_for(f)
+        named = _is_named_by_a_command(f)
+        files = _directory_files(f)
+        # With no command to leave a pipe out, each one that ``*`` matches is
+        # left to the reader to leave out.
+        endless = files is not None and (files[0] if named else "*") in files[2]
+        if files is None or not named or endless:
+            why = f"{_ENDLESS_LEFT_OUT if endless else ''}{_no_command_for(f)}"
             unreadable = _Unreadable(
                 reason="a directory, and directories are not scanned;"
                 f" name each file to scan{why}",
                 message=f"'{shown}' is a directory, and directories are not scanned."
                 f" Name each file to scan{why}.",
-            )
-        elif files[2]:
-            unreadable = _Unreadable(
-                reason="a directory, and directories are not scanned;"
-                f" name each file to scan{_ENDLESS_LEFT_OUT}",
-                message=f"'{shown}' is a directory, and directories are not scanned."
-                f" Name each file to scan{_ENDLESS_LEFT_OUT}.",
             )
         else:
             pattern, dot_file, _ = files
