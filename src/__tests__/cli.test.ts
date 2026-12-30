@@ -1168,10 +1168,64 @@ describe('aicomply CLI', () => {
         const got = await runWith(CONTROL_NAME, state, ['scan', 'ok.txt', '{name}', '--json']);
         const payload = JSON.parse(got.out);
         expect(payload.map((entry: { source: string }) => entry.source)).toEqual(['ok.txt', CONTROL_NAME]);
-        if (state === 'directory') expect(payload[1].error).toContain(`aicomply scan '${CONTROL_NAME}'/*.txt`);
+        // The command in it is the one the report prints, on one line.
+        if (state === 'directory') expect(payload[1].error).toContain(`aicomply scan ${filesGlob(CONTROL_NAME, '*.txt')}`);
         expect(got.code).toBe(state === 'missing' || state === 'directory' ? 2 : 0);
       });
     }
+
+    // The command held the escaped name in single quotes, 'nl\nx'/*, which a
+    // shell reads as a backslash and an n: the command named no file. Each
+    // shell of this machine runs the command, as a user who pastes it does.
+    describe('the command for a directory whose name is escaped finds the directory', () => {
+      const shells = ['/bin/sh', '/bin/dash', '/bin/bash', '/bin/zsh', '/bin/ksh'].filter((shell) => fs.existsSync(shell));
+      const cases: Array<[string, string]> = [
+        ['nl\nx', `"$(printf 'nl\\nx/')"*`],
+        ['tab\tx', `"$(printf 'tab\\tx/')"*`],
+        ['ends\n', `"$(printf 'ends\\n/')"*`],
+        ['-dash\n', `"$(printf './-dash\\n/')"*`],
+        ['it\'s 100%\n\\n "$HOME" `x`!)', `"$(printf 'it\\047s 100%%\\n\\\\n "$HOME" \`x\`\\041)/')"*`],
+        ['\u00e9\u001b[2K\u202e7\u2028*', `"$(printf '\u00e9\\033[2K\\342\\200\\2567\\342\\200\\250*/')"*`],
+      ];
+      for (const [name, glob] of cases) {
+        createIt(`${JSON.stringify(name)}`, async () => {
+          const work = mkdtempSync(join(dir, 'escaped-'));
+          mkdirSync(join(work, name));
+          writeFileSync(join(work, name, 'a.md'), 'SSN 078-05-1120\n');
+          const cwd = process.cwd();
+          process.chdir(work);
+          try {
+            const arg = name.startsWith('-') ? ['--', name] : [name];
+            const cap = capture();
+            const code = await run(['scan', ...arg]);
+            cap.restore();
+            expect({ code, out: cap.out.join(''), err: cap.err.join('') }).toEqual({
+              code: 2,
+              out: '',
+              err:
+                `aicomply: '${terminalText(name)}' is a directory, and directories are not scanned. Name the files in it:\n` +
+                `  aicomply scan ${glob}\n`,
+            });
+            const words = cap.err.join('').split('\n')[1].replace(/^ {2}aicomply scan /, '');
+            const file = `${name.startsWith('-') ? './' : ''}${name}/a.md`;
+            for (const shell of shells) {
+              const files = execFileSync(shell, ['-c', `printf '%s\\0' ${words}`], { encoding: 'utf8' });
+              expect({ shell, files }).toEqual({ shell, files: `${file}\0` });
+            }
+            const scan = capture();
+            const scanned = await run(['scan', file, '-q']);
+            scan.restore();
+            expect({ scanned, out: scan.out.join(''), err: scan.err.join('') }).toEqual({
+              scanned: 1,
+              out: 'VIOLATION\n',
+              err: '',
+            });
+          } finally {
+            process.chdir(cwd);
+          }
+        });
+      }
+    });
 
     unreadableIt('escapes the name of a file it may not read', async () => {
       const f = fixture('no\nread.txt', 'x\n');
@@ -1450,6 +1504,9 @@ describe('aicomply CLI', () => {
       ["it's a dir", "it's a dir"],
       ['$HOME and `x`', '$HOME and `x`'],
       ['-dash dir', './-dash dir'],
+      ['two\nlines', 'two\nlines'],
+      ['tab\tdir//', 'tab\tdir'],
+      ['ends\n', 'ends\n'],
     ];
     for (const [name, read] of cases) {
       // set -f stops the shell expanding the glob, so it prints the word itself.

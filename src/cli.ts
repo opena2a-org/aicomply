@@ -475,9 +475,8 @@ interface Source {
    * Set for a named file that could not be read or decoded, and for stdin
    * whose read ended with an error; neither is scanned: `reason` is what the
    * report and --json give for it, and `message` the usage error when no
-   * input could be scanned. `reason` can hold the name as it was given, which
-   * the report escapes; in `message` it is escaped already, as the message can
-   * hold line breaks of its own.
+   * input could be scanned. A name in either is escaped already: --json gives
+   * `reason` as the report does, and `message` can hold line breaks of its own.
    */
   unreadable?: { reason: string; message: string };
 }
@@ -528,7 +527,7 @@ function unreadableFile(file: string, err: unknown): Source {
       file,
       `a directory, and directories are not scanned; name the files in it${rest}: aicomply scan ${glob}`,
       `'${shown}' is a directory, and directories are not scanned. Name the files in it${rest}:\n` +
-        `  aicomply scan ${terminalText(glob)}`,
+        `  aicomply scan ${glob}`,
     );
   }
   let why: string;
@@ -648,16 +647,47 @@ function isFile(path: string): boolean {
   }
 }
 
+/** The escapes of a printf format that are shorter to read than octal bytes. */
+const PRINTF_ESCAPES: Readonly<Record<string, string>> = {
+  '%': '%%',
+  '\\': '\\\\',
+  '\b': '\\b',
+  '\t': '\\t',
+  '\n': '\\n',
+  '\f': '\\f',
+  '\r': '\\r',
+};
+
+/**
+ * The format with which printf writes `text`, to be put in single quotes: each
+ * character that terminalText() escapes is an escape of printf, as are the
+ * single quote and `!`, which an interactive shell can read as history.
+ */
+function printfFormat(text: string): string {
+  return Array.from(text, (character) => {
+    if (!/[%\\'!]/.test(character) && terminalText(character) === character) return character;
+    return (
+      PRINTF_ESCAPES[character] ??
+      Array.from(Buffer.from(character), (byte) => `\\${byte.toString(8).padStart(3, '0')}`).join('')
+    );
+  }).join('');
+}
+
 /**
  * The glob `pattern` for the files in `dir`, as in the help's `src/*.txt`,
  * written as one POSIX shell word: trailing slashes dropped, `./` put before a
  * name that starts with -, and the name single-quoted unless it holds only
- * letters, digits and `_@%+=:,./-`.
+ * letters, digits and `_@%+=:,./-`. A name with a character that terminalText()
+ * escapes, such as a line break, is written by printf, as in
+ * `"$(printf 'a\nb/')"*`: in single quotes the shell would read the escape as a
+ * backslash and a letter. The slash is inside, as `$(...)` drops a line break
+ * at its end. terminalText() leaves the word as it is.
  */
 export function filesGlob(dir: string, pattern: FilePattern): string {
   const trimmed = dir.replace(/\/+$/, '');
   if (trimmed === '') return `/${pattern}`;
   const name = trimmed.startsWith('-') ? `./${trimmed}` : trimmed;
+  if (terminalText(name) !== name) return `"$(printf '${printfFormat(name)}/')"${pattern}`;
   const word = /^[A-Za-z0-9_@%+=:,./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'"'"'`)}'`;
   return `${word}/${pattern}`;
 }

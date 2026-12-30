@@ -1,0 +1,60 @@
+{
+  "comment": "What each command, run by /bin/sh, says to scan in place of a directory, and its exit code, recorded on 2026-12-30 under Node.js v26.13.1 with /dev/null as stdin, in a directory that holds the files named under 'directory' and nothing else. Each result is the text after 'directories are not scanned' and the mark that follows it, on the stream that carries it, with the command on the next line joined by a space. Neither version was installed from npm: each result comes from a build of the commit named here, run as node dist/cli.js. 2.3.13 is its release commit, 2.3.14 the source the 2.3.14 notes were written against. A released version does not change, so a change to the source is no reason to edit a result here: a change that gives one of these commands another result belongs in the notes of the next version. Read by src/__tests__/release-notes.test.ts.",
+  "commits": {
+    "2.3.13": "22ea20b",
+    "2.3.14": "70cf029"
+  },
+  "directory": {
+    "files": [
+      "clean.txt",
+      "nl\nx/a.md",
+      "tab\tx/a.txt",
+      "ends\n/a.md",
+      "two words/a.md",
+      "docs/a.md"
+    ],
+    "directories": []
+  },
+  "commands": [
+    {
+      "command": "aicomply scan \"$(printf 'nl\\nx')\"",
+      "2.3.13": "Name the files in it: aicomply scan 'nl\\nx'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan \"$(printf 'nl\\nx/')\"*, exit 2"
+    },
+    {
+      "command": "aicomply scan \"$(printf 'nl\\nx/')\"",
+      "2.3.13": "Name the files in it: aicomply scan 'nl\\nx'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan \"$(printf 'nl\\nx/')\"*, exit 2"
+    },
+    {
+      "command": "aicomply scan \"$(printf 'tab\\tx')\"",
+      "2.3.13": "Name the files in it: aicomply scan 'tab\\tx'/*.txt, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan \"$(printf 'tab\\tx/')\"*.txt, exit 2"
+    },
+    {
+      "command": "aicomply scan \"$(printf 'ends\\n/')\"",
+      "2.3.13": "Name the files in it: aicomply scan 'ends\\n'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan \"$(printf 'ends\\n/')\"*, exit 2"
+    },
+    {
+      "command": "aicomply scan clean.txt \"$(printf 'nl\\nx')\"",
+      "2.3.13": "name the files in it: aicomply scan 'nl\\nx'/*, exit 2",
+      "2.3.14": "name the files in it: aicomply scan \"$(printf 'nl\\nx/')\"*, exit 2"
+    },
+    {
+      "command": "aicomply scan --quiet clean.txt \"$(printf 'nl\\nx')\"",
+      "2.3.13": "Name the files in it: aicomply scan 'nl\\nx'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan \"$(printf 'nl\\nx/')\"*, exit 2"
+    },
+    {
+      "command": "aicomply scan 'two words'",
+      "2.3.13": "Name the files in it: aicomply scan 'two words'/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan 'two words'/*, exit 2"
+    },
+    {
+      "command": "aicomply scan docs",
+      "2.3.13": "Name the files in it: aicomply scan docs/*, exit 2",
+      "2.3.14": "Name the files in it: aicomply scan docs/*, exit 2"
+    }
+  ]
+}

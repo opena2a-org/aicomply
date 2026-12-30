@@ -122,7 +122,7 @@
         "{name}"
       ],
       "code": 2,
-      "line": "  UNREADABLE a\\nb\\rc\\u001b[2Kd\\u202ee.txt   a directory, and directories are not scanned; name the files in it: aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt",
+      "line": "  UNREADABLE a\\nb\\rc\\u001b[2Kd\\u202ee.txt   a directory, and directories are not scanned; name the files in it: aicomply scan \"$(printf 'a\\nb\\rc\\033[2Kd\\342\\200\\256e.txt/')\"*.txt",
       "stderr": ""
     },
     {
@@ -147,7 +147,7 @@
       ],
       "code": 2,
       "line": null,
-      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt\n"
+      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan \"$(printf 'a\\nb\\rc\\033[2Kd\\342\\200\\256e.txt/')\"*.txt\n"
     },
     {
       "title": "a 0-byte file alone",
@@ -187,7 +187,7 @@
       ],
       "code": 2,
       "line": "INCOMPLETE",
-      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt'/*.txt\n"
+      "stderr": "aicomply: 'a\\nb\\rc\\u001b[2Kd\\u202ee.txt' is a directory, and directories are not scanned. Name the files in it:\n  aicomply scan \"$(printf 'a\\nb\\rc\\033[2Kd\\342\\200\\256e.txt/')\"*.txt\n"
     },
     {
       "title": "an unknown option",

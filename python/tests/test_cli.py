@@ -1972,13 +1972,58 @@ def test_a_name_on_the_terminal_is_the_golden_text(_run_with, golden):
     assert (out.count("\n"), err.count("\n")) == (plain_out.count("\n"), plain_err.count("\n"))
 
 
+# The command held the escaped name in single quotes, 'nl\nx'/*, which a shell
+# reads as a backslash and an n: the command named no file. The TS CLI tests
+# check the same names.
+@pytest.mark.skipif(sys.platform == "win32", reason="no file can be created with these names")
+@pytest.mark.parametrize(
+    ("name", "glob"),
+    [
+        ("nl\nx", r'''"$(printf 'nl\nx/')"*'''),
+        ("tab\tx", r'''"$(printf 'tab\tx/')"*'''),
+        ("ends\n", r'''"$(printf 'ends\n/')"*'''),
+        ("-dash\n", r'''"$(printf './-dash\n/')"*'''),
+        (
+            "it's 100%\n\\n \"$HOME\" `x`!)",
+            r'''"$(printf 'it\047s 100%%\n\\n "$HOME" `x`\041)/')"*''',
+        ),
+        (
+            "\u00e9\u001b[2K\u202e7\u2028*",
+            "\"$(printf '\u00e9\\033[2K\\342\\200\\2567\\342\\200\\250*/')\"*",
+        ),
+    ],
+)
+def test_the_command_for_a_directory_whose_name_is_escaped_finds_it(
+    tmp_path, monkeypatch, capsys, name, glob
+):
+    monkeypatch.setattr(aicomply.cli, "_unread_stdin", lambda: None)
+    (tmp_path / name).mkdir()
+    (tmp_path / name / "a.md").write_text("SSN 078-05-1120\n")
+    monkeypatch.chdir(tmp_path)
+    assert run(["scan", "--", name]) == 2
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == (
+        "",
+        f"aicomply: '{_terminal_text(name)}' is a directory, and directories are not scanned."
+        f" Name the files in it:\n  aicomply scan {glob}\n",
+    )
+    words = captured.err.split("\n")[1].replace("  aicomply scan ", "", 1)
+    file = f"{'./' if name.startswith('-') else ''}{name}/a.md"
+    assert _sh(f"printf '%s\\0' {words}") == f"{file}\0"
+    assert run(["scan", file, "-q"]) == 1
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("VIOLATION\n", "")
+
+
 @pytest.mark.parametrize("state", ["missing", "clean", "empty", "directory"])
 def test_json_carries_the_exact_name(_run_with, state):
     code, out, _ = _run_with(_CONTROL_NAME, state, ["scan", "ok.txt", "{name}", "--json"])
     payload = json.loads(out)
     assert [entry["source"] for entry in payload] == ["ok.txt", _CONTROL_NAME]
     if state == "directory":
-        assert f"aicomply scan '{_CONTROL_NAME}'/*.txt" in payload[1]["error"]
+        # The command in it is the one the report prints, on one line.
+        glob = _files_glob(_CONTROL_NAME, "*.txt")
+        assert f"aicomply scan {glob}" in payload[1]["error"]
     assert code == (2 if state in ("missing", "directory") else 0)
 
 
@@ -2279,6 +2324,9 @@ def test_directory_glob_is_one_shell_word_that_names_the_directory():
         ("it's a dir", "it's a dir"),
         ("$HOME and `x`", "$HOME and `x`"),
         ("-dash dir", "./-dash dir"),
+        ("two\nlines", "two\nlines"),
+        ("tab\tdir//", "tab\tdir"),
+        ("ends\n", "ends\n"),
     ]
     for name, read in cases:
         # set -f stops the shell expanding the glob, so it prints the word itself.

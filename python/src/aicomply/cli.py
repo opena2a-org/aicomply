@@ -393,8 +393,8 @@ def _stream_at_end_of_file() -> bool:
 
 @dataclass
 class _Unreadable:
-    # What the report and --json give for the input. It can hold the name as it
-    # was given, which the report escapes.
+    # What the report and --json give for the input. A name in it is escaped
+    # already: both give the same text.
     reason: str
     # The usage error when no input could be scanned. The name in it is escaped
     # already, as the message can hold line breaks of its own.
@@ -481,17 +481,51 @@ def _directory_files(directory: str) -> tuple[str, bool, bool] | None:
     return (pattern, dot_file, pattern in endless) if matched else None
 
 
+# The escapes of a printf format that are shorter to read than octal bytes.
+_PRINTF_ESCAPES = {
+    "%": "%%",
+    "\\": "\\\\",
+    "\b": "\\b",
+    "\t": "\\t",
+    "\n": "\\n",
+    "\f": "\\f",
+    "\r": "\\r",
+}
+
+
+def _printf_format(text: str) -> str:
+    """The format with which printf writes ``text``, to be put in single quotes.
+
+    Each character that ``_terminal_text()`` escapes is an escape of printf, as
+    are the single quote and ``!``, which an interactive shell can read as
+    history. The TS CLI's ``printfFormat()`` returns the same.
+    """
+    return "".join(
+        ch
+        if ch not in "%\\'!" and _terminal_text(ch) == ch
+        else _PRINTF_ESCAPES.get(ch) or "".join(f"\\{byte:03o}" for byte in ch.encode())
+        for ch in text
+    )
+
+
 def _files_glob(directory: str, pattern: str) -> str:
     """The glob ``pattern`` for the files in ``directory``, as in the help's
     ``src/*.txt``.
 
     Written as one POSIX shell word: trailing slashes dropped, ``./`` put before
-    a name that starts with -, and the name quoted by ``shlex.quote``.
+    a name that starts with -, and the name quoted by ``shlex.quote``. A name
+    with a character that ``_terminal_text()`` escapes, such as a line break, is
+    written by printf, as in ``"$(printf 'a\\nb/')"*``: in single quotes the
+    shell would read the escape as a backslash and a letter. The slash is
+    inside, as ``$(...)`` drops a line break at its end. ``_terminal_text()``
+    leaves the word as it is.
     """
     trimmed = directory.rstrip("/")
     if not trimmed:
         return f"/{pattern}"
     name = f"./{trimmed}" if trimmed.startswith("-") else trimmed
+    if _terminal_text(name) != name:
+        return f"\"$(printf '{_printf_format(name)}/')\"{pattern}"
     return f"{shlex.quote(name)}/{pattern}"
 
 
@@ -529,7 +563,7 @@ def _unreadable_file(f: str, err: OSError) -> _Source:
                 reason="a directory, and directories are not scanned;"
                 f" name the files in it{rest}: aicomply scan {glob}",
                 message=f"'{shown}' is a directory, and directories are not scanned."
-                f" Name the files in it{rest}:\n  aicomply scan {_terminal_text(glob)}",
+                f" Name the files in it{rest}:\n  aicomply scan {glob}",
             )
     # PermissionError covers EACCES and EPERM, the two codes the TS CLI checks.
     elif isinstance(err, PermissionError):
