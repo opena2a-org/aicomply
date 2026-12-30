@@ -22,7 +22,7 @@
 
 import { constants as bufferConstants, isUtf8 } from 'buffer';
 import { StringDecoder } from 'string_decoder';
-import { createReadStream, fstatSync, readdirSync, readFileSync, statSync, writeSync, type Stats } from 'fs';
+import { createReadStream, fstatSync, readdirSync, readFileSync, statSync, writeSync, type Dirent, type Stats } from 'fs';
 import { comply } from './index';
 import { DEFAULT_NANOMIND_DAEMON_URL } from './classifier/guard-client/nanomind-adapter';
 import { PATTERN_NOT_EVALUATED } from './classifier/regex';
@@ -515,6 +515,13 @@ function unreadableFile(file: string, err: unknown): Source {
         `'${shown}' is a directory, and directories are not scanned. Name each file to scan.`,
       );
     }
+    if (files.endless) {
+      return unreadableSource(
+        file,
+        `a directory, and directories are not scanned; name each file to scan${ENDLESS_LEFT_OUT}`,
+        `'${shown}' is a directory, and directories are not scanned. Name each file to scan${ENDLESS_LEFT_OUT}.`,
+      );
+    }
     const glob = filesGlob(file, files.pattern);
     const rest = files.dotFile ? DOT_FILES_LEFT_OUT : '';
     return unreadableSource(
@@ -575,8 +582,17 @@ type FilePattern = '*.txt' | '*';
 const DOT_FILES_LEFT_OUT = ', and each file whose name starts with a dot, which the command leaves out';
 
 /**
- * The pattern for the files in `dir`, and whether one of them has a name that
- * starts with a dot, which a shell leaves out of the pattern. The pattern is
+ * Follows `name each file to scan` when the pattern would match a pipe or a
+ * device: the command would read it, and a pipe with no writer gives neither a
+ * byte nor an end. The Python CLI gives the same words.
+ */
+const ENDLESS_LEFT_OUT = ', and leave out each pipe and device in it: reading one can wait without end';
+
+/**
+ * The pattern for the files in `dir`, whether one of them has a name that
+ * starts with a dot, which a shell leaves out of the pattern, and whether the
+ * pattern matches a pipe or a device (`endless`), which no command printed here
+ * is to read. The pattern is
  * `*.txt`, as in the help's example, when it matches every other file and
  * directory there, and `*` when it would leave one out: a scan of the files it
  * matches would say nothing of the rest. A directory that `*` matches is listed
@@ -584,10 +600,12 @@ const DOT_FILES_LEFT_OUT = ', and each file whose name starts with a dot, which 
  * is empty or holds only directories or names that start with a dot, and when
  * the directory cannot be listed.
  */
-function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean } | undefined {
+function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean; endless: boolean } | undefined {
   let pattern: FilePattern = '*.txt';
   let matched = false;
   let dotFile = false;
+  // The patterns that match a pipe or a device.
+  const endless = new Set<FilePattern>();
   try {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = `${dir}/${entry.name}`;
@@ -598,12 +616,28 @@ function directoryFiles(dir: string): { pattern: FilePattern; dotFile: boolean }
       } else if (file || entry.isDirectory() || (link && isDirectory(path))) {
         matched ||= file;
         if (!entry.name.endsWith('.txt')) pattern = '*';
+      } else if (isEndless(entry) || (link && isEndlessPath(path))) {
+        endless.add('*');
+        if (entry.name.endsWith('.txt')) endless.add('*.txt');
       }
     }
   } catch {
     return undefined;
   }
-  return matched ? { pattern, dotFile } : undefined;
+  return matched ? { pattern, dotFile, endless: endless.has(pattern) } : undefined;
+}
+
+/** A pipe or a device: reading one can wait for bytes, or give them, without end. */
+function isEndless(entry: Stats | Dirent): boolean {
+  return entry.isFIFO() || entry.isCharacterDevice() || entry.isBlockDevice();
+}
+
+function isEndlessPath(path: string): boolean {
+  try {
+    return isEndless(statSync(path));
+  } catch {
+    return false;
+  }
 }
 
 function isFile(path: string): boolean {

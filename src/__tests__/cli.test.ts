@@ -852,6 +852,55 @@ describe('aicomply CLI', () => {
       }
     });
 
+    // The command matched the pipe, and running it waited with no output. mkfifo
+    // is POSIX-only.
+    const pipeIt = process.platform === 'win32' ? it.skip : it;
+    const ENDLESS = 'and leave out each pipe and device in it: reading one can wait without end';
+
+    pipeIt.each([
+      ['a .txt file, another file and a pipe', ['a.txt', 'b.md'], 'p'],
+      ['a file and a pipe', ['b.md'], 'p'],
+      ['a .txt file and a pipe called p.txt', ['a.txt'], 'p.txt'],
+      ['a .txt file, a directory and a pipe', ['a.txt', 'sub/'], 'p'],
+      ['a file, a name that starts with a dot and a pipe', ['.env', 'b.md'], 'p'],
+    ])('and prints no command that would read a pipe, with %s', async (_title, names, pipe) => {
+      const d = holding(...names);
+      execFileSync('mkfifo', [join(d, pipe)]);
+      expect(await scan(d)).toEqual({
+        code: 2,
+        out: '',
+        err: `aicomply: '${d}' is a directory, and directories are not scanned. Name each file to scan, ${ENDLESS}.\n`,
+      });
+      // The reason beside another input, in the report and in --json, says it too.
+      const reason = `a directory, and directories are not scanned; name each file to scan, ${ENDLESS}`;
+      const clean = join(holding('clean.txt'), 'clean.txt');
+      expect((await scan(clean, d)).out).toContain(`  UNREADABLE ${d}   ${reason}\n`);
+      expect(JSON.parse((await scan(clean, d, '--json')).out)[1]).toMatchObject({ source: d, error: reason });
+    });
+
+    pipeIt('and prints no command that would read a pipe or a device through a link', async () => {
+      const pipes = holding();
+      execFileSync('mkfifo', [join(pipes, 'p')]);
+      for (const target of [join(pipes, 'p'), '/dev/zero']) {
+        const d = holding('a.txt', 'b.md');
+        fs.symlinkSync(target, join(d, 'linked'));
+        expect((await scan(d)).err).toContain(`Name each file to scan, ${ENDLESS}.\n`);
+      }
+    });
+
+    pipeIt('and prints the command when it does not match the pipe', async () => {
+      const d = holding('a.txt');
+      execFileSync('mkfifo', [join(d, 'p'), join(d, '.p')]);
+      expect((await scan(d)).err).toContain(`Name the files in it:\n  aicomply scan ${d}/*.txt\n`);
+      const hidden = holding('a.txt', 'b.md');
+      execFileSync('mkfifo', [join(hidden, '.p')]);
+      expect((await scan(hidden)).err).toContain(`Name the files in it:\n  aicomply scan ${hidden}/*\n`);
+      // With no file in it there is none to name beside the pipe.
+      const pipes = holding();
+      execFileSync('mkfifo', [join(pipes, 'p')]);
+      expect((await scan(pipes)).err).toContain('Name each file to scan.\n');
+    });
+
     it('and reports what a file beside a .txt file holds, and names the one it leaves out', async () => {
       const d = holding('b.txt', '.env');
       writeFileSync(join(d, 'a.md'), 'SSN 078-05-1120\n');
