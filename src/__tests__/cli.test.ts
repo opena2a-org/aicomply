@@ -1232,18 +1232,36 @@ describe('aicomply CLI', () => {
     // example of an unknown command leaves such a name out: the Hangul filler,
     // the Braille blank, the combining grapheme joiner, a variation selector
     // after a heart, a no-break space, an ideographic space and a zero-width
-    // joiner. The Python CLI tests check the same names.
-    const NOT_SEEN = ['in\u3164v', 'a\u2800b', 'a\u034fb', '\u2764\ufe0f', 'a\u00a0b', 'a\u3000b', 'a\u200db'];
+    // joiner. The message then showed the name as it is and gave no reason, so
+    // it names each such character by its code point, once and in the order of
+    // the name; a line break is shown escaped and is not one of them. The Python
+    // CLI tests check the same names.
+    const ONE = "; no command is printed, as the directory's name has a character that is not seen as what it is: ";
+    const MORE = "; no command is printed, as the directory's name has characters that are not seen as what they are: ";
+    const NOT_SEEN: Array<[string, string]> = [
+      ['in\u3164v', `${ONE}U+3164`],
+      ['a\u2800b', `${ONE}U+2800`],
+      ['a\u034fb', `${ONE}U+034F`],
+      ['\u2764\ufe0f', `${ONE}U+FE0F`],
+      ['a\u00a0b', `${ONE}U+00A0`],
+      ['a\u3000b', `${ONE}U+3000`],
+      ['a\u200db', `${ONE}U+200D`],
+      ['a\u{e0100}b', `${ONE}U+E0100`],
+      ['a\u3164b\u3164', `${ONE}U+3164`],
+      ['\u2764\ufe0f\u200d\u{1f525}', `${MORE}U+FE0F, U+200D`],
+      ['a\nb\u3164', `${ONE}U+3164`],
+    ];
     const code = (name: string) => [...name].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
-    it.each(NOT_SEEN.map((name) => [code(name), name]))(
-      'prints no command for a directory whose name has a character that is not seen (%s)',
-      async (_code, name) => {
-        const alone = `aicomply: '${name}' is a directory, and directories are not scanned. Name each file to scan.\n`;
+    it.each(NOT_SEEN.map(([name, why]) => [code(name), name, why]))(
+      'prints no command for a directory whose name has a character that is not seen, and says why (%s)',
+      async (_code, name, why) => {
+        const shown = name.replace('\n', '\\n');
+        const alone = `aicomply: '${shown}' is a directory, and directories are not scanned. Name each file to scan${why}.\n`;
         expect(await runWith(name, 'directory', ['scan', '{name}'])).toEqual({ code: 2, out: '', err: alone });
-        const reason = 'a directory, and directories are not scanned; name each file to scan';
+        const reason = `a directory, and directories are not scanned; name each file to scan${why}`;
         const report = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}']);
         expect({ code: report.code, err: report.err }).toEqual({ code: 2, err: '' });
-        expect(report.out.split('\n')).toContain(`  UNREADABLE ${name}   ${reason}`);
+        expect(report.out.split('\n')).toContain(`  UNREADABLE ${shown}   ${reason}`);
         const json = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}', '--json']);
         expect(JSON.parse(json.out)[1]).toMatchObject({ source: name, error: reason });
         const quiet = await runWith(name, 'directory', ['scan', 'ok.txt', '{name}', '--quiet']);
